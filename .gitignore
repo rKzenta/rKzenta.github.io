@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.tsbuildinfo
+# raw image model output; only processed art in public/art is committed
+tools/art/out/
+__pycache__/
