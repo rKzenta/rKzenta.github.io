@@ -1,0 +1,80 @@
+import type { GlowSpot } from "../bar/Glow";
+
+/*
+ * Overlay coordinates for the generated scenes, in percent of each layer (measured on public/art/*.png).
+ * If the art is regenerated, look at the new images and move these.
+ */
+
+/**
+ * The street: three 3:1 layers on one art grid (1152x384), far (sky + skyline), mid (buildings across the canal,
+ * viaduct) and near (the gallery). Sprites are snapped to the art-pixel height they occupy here, so one art pixel is
+ * the same size on screen for the walls and for her. Y values are art pixels from the top; x is percent of the layer.
+ */
+export const street = {
+  grid: { w: 1152, h: 384 },
+  /** Top of the railing's top rail and the walkway line under it (street-near.png). */
+  railTopY: 180,
+  floorY: 308,
+  /**
+   * Pose at the railing: 200 scene px tall, hands at 32.5% from the top rest on the top rail. Sprites are snapped at
+   * 2x the scene grid (bartender-railing.png is 400 px tall), so her pixels are half the size of the walls'.
+   */
+  railing: { x: 30, feetY: 316, height: 200 },
+  /** Pose at the bar door: 185 scene px (the door is about 210); bartender-street.png is 370 px. */
+  door: { x: 79.5, feetY: 313, height: 185 },
+  /** The blank board over the door, where the neon name goes (percent of the near layer). */
+  sign: { x: 81.6, y: 13.5, w: 15.5, h: 12 },
+  nearGlows: [
+    { x: 67.1, y: 27, w: 7, h: 20, color: "#ff5fb8", mode: "flicker", strength: 0.55 },
+    { x: 72.8, y: 50, w: 9, h: 46, color: "#22d3ee", mode: "pulse", delay: 1.2, strength: 0.3 },
+    { x: 82.5, y: 25, w: 9, h: 14, color: "#fbbf24", mode: "steady", strength: 0.45 },
+    { x: 97, y: 39, w: 5, h: 22, color: "#ff5fb8", mode: "pulse", delay: 2.4, strength: 0.45 },
+    { x: 81.6, y: 13.5, w: 18, h: 18, color: "#ff5fb8", mode: "flicker", delay: 2.5, strength: 0.4 },
+  ] satisfies GlowSpot[],
+  midGlows: [
+    { x: 7.5, y: 34, w: 5, h: 26, color: "#ff5fb8", mode: "pulse", strength: 0.4 },
+    { x: 25.6, y: 37, w: 5, h: 20, color: "#22d3ee", mode: "blink", delay: 1, strength: 0.35 },
+    { x: 37.7, y: 38, w: 3, h: 20, color: "#ff5fb8", mode: "flicker", delay: 2, strength: 0.4 },
+    { x: 52.5, y: 35, w: 5, h: 26, color: "#c084fc", mode: "pulse", delay: 3.1, strength: 0.4 },
+    { x: 17, y: 56, w: 30, h: 8, color: "#fbbf24", mode: "pulse", delay: 0.6, strength: 0.25 },
+  ] satisfies GlowSpot[],
+};
+
+/**
+ * bar-back.png: the back wall (512x341), the bar's point-and-click hub. Its window is transparent; the display shelf,
+ * the blind slats and the chalkboard word are drawn in code. Rects are {x, y, w, h} from the top-left, in percent.
+ */
+export const barBack = {
+  grid: { w: 512, h: 341 },
+  window: { left: 2.9, top: 17.3, right: 17.8, bottom: 55.7 },
+  /** The blinds' headrail over the window (art), where the code-drawn slats hang from. */
+  headrail: { x: 1.8, y: 13.6, w: 17.2, h: 3.4 },
+  /** TV screen corners (x, y) in percent of the back wall, clockwise from top-left (the TV hangs at an angle). */
+  tv: [[82.6, 11.7], [96.6, 8.5], [98, 23.3], [84, 25.3]] as const,
+  /** The blank chalkboard under the TV (its dark inside). */
+  board: { x: 84.6, y: 34.9, w: 12.7, h: 14.1 },
+  /** The jukebox radio on the back counter under the window. */
+  radio: { x: 2.4, y: 52.6, w: 10.4, h: 17.6 },
+  /**
+   * The lit display shelf in the cabinet, left empty in the art for the project glasses: its inner span (x0..x1),
+   * the LED strip at its top and the plank the glasses stand on (y, percent from the top).
+   */
+  display: { x0: 48.5, x1: 79.5, top: 30.5, y: 44.2, slots: 5 },
+  /** Where she stands (center, percent): on the plain wall left of the cabinet, so the display shelf stays in view. */
+  bartender: { x: 34.5 },
+  /** Middle of the display shelf, where the camera zooms in on the way to the projects. */
+  shelves: { x: 64, y: 37.5 },
+  glows: [
+    { x: 24.7, y: 23, w: 12, h: 16, color: "#ff5fb8", mode: "pulse" },
+    { x: 39.7, y: 23, w: 12, h: 16, color: "#ff5fb8", mode: "pulse", delay: 1.4 },
+    { x: 32.9, y: 31, w: 10, h: 16, color: "#ff5fb8", mode: "flicker", strength: 0.6 },
+    { x: 84.6, y: 29.3, w: 8, h: 12, color: "#e879f9", mode: "flicker", delay: 3.1, strength: 0.6 },
+    { x: 64, y: 37.5, w: 36, h: 18, color: "#fb923c", mode: "pulse", delay: 0.7, strength: 0.22 },
+    { x: 7.2, y: 61, w: 10, h: 14, color: "#fbbf24", mode: "pulse", delay: 2.2, strength: 0.35 },
+    { x: 41.7, y: 63.5, w: 6, h: 12, color: "#fbbf24", mode: "flicker", delay: 1.9, strength: 0.5 },
+    { x: 57.3, y: 4, w: 10, h: 10, color: "#ff5fb8", mode: "pulse", delay: 2.8, strength: 0.4 },
+    { x: 94.4, y: 4, w: 8, h: 10, color: "#c084fc", mode: "pulse", delay: 0.4, strength: 0.4 },
+  ] satisfies GlowSpot[],
+  /** The light the window throws into the room; dims when the blinds are down. */
+  windowGlow: { x: 10.4, y: 36.5, w: 22, h: 46, color: "#22d3ee", mode: "steady", strength: 0.12 } satisfies GlowSpot,
+};
