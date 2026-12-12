@@ -176,6 +176,18 @@ def main(argv):
     elif cmd == "bar2-recolor":
         edit([OUT / "scene-bar2-cat.png", OUT / "scene-bar-back.png"], prompts.BAR2_RECOLOR, "scene-bar2-violet",
              size="1536x1024", background="opaque")
+    elif cmd == "avatar":
+        # GitHub avatar variants (avatar-<name>.png), the relit bar pose as the character reference.
+        names = args or list(prompts.AVATAR)
+        with ThreadPoolExecutor(len(names)) as pool:
+            list(pool.map(lambda n: edit([OUT / "relit-bar.png"], prompts.AVATAR_BASE + prompts.AVATAR[n], f"avatar-{n}",
+                                         size="1024x1024", background="opaque"), names))
+    elif cmd == "avatar-cutout":
+        # the avatar's character alone (avatar-<name>-cut.png), for the 2x composite
+        names = args or list(prompts.AVATAR)
+        with ThreadPoolExecutor(len(names)) as pool:
+            list(pool.map(lambda n: edit([OUT / f"avatar-{n}.png"], prompts.AVATAR_CUTOUT, f"avatar-{n}-cut",
+                                         size="1024x1024", background="transparent"), names))
     elif cmd == "brick":
         generate(prompts.BRICK, "brick", size="1024x1024", background="opaque")
     elif cmd == "railing":

@@ -136,3 +136,6 @@ aesthetic everywhere, inspired by VA-11 Hall-A but with an original bartender (n
     orange). `generate.py brick` makes the shelf
     wall tile.
   - `generate.py railing <ref>` made the railing pose.
+  - `generate.py avatar [look|glass]` makes GitHub avatar variants (`prompts.AVATAR`, the relit bar pose as reference);
+    `avatar-cutout` cuts the character out, and `avatar2x.py <full> <cut> <out>` composites the background on a 128
+    grid with her on a 256 grid (the 2x sprite rule), shown at 512.

@@ -381,3 +381,26 @@ BAR2_RECOLOR = (
     "they are; only the colors and lighting change. The middle display shelf stays completely empty, the "
     "chalkboard stays blank, the window glass stays flat pure green #00FF00."
 )
+
+# GitHub avatar: a square bust in the bar, made for a small circle (face centered, big and readable).
+AVATAR_BASE = (
+    "Square profile picture. Highly detailed anime pixel art in the style of late-80s Japanese PC-98 visual novels "
+    "and modern cyberpunk pixel art: small crisp pixels as on a 128x128 canvas, hard pixel edges, no anti-aliasing, "
+    "ordered dithering, clean dark outlines. " + SAME +
+    "Head and shoulders, the face large and centered with a little room above the hair, so it still reads inside a "
+    "small circle. Behind her a dark, cozy neon bar: softly out-of-focus shelves of glowing bottles, warm amber "
+    "strip lights, violet shadows. Strong magenta and pink neon rim light on her hair and shoulder, a soft pink "
+    "spotlight from above, the background darker than her. Palette of deep violet, plum, magenta, hot pink, lilac "
+    "and warm skin tones. No text, no letters, no watermark, no animals."
+)
+AVATAR = {
+    "look": " She looks straight at the viewer with a calm, slightly amused half-smile, chin a little lowered.",
+    "glass": " She looks at the viewer over a martini glass of pink cocktail she holds up near her face in a white "
+             "gloved hand, a faint knowing smile.",
+}
+# The avatar's character on her own, so she can be snapped at 2x the background's pixel density.
+AVATAR_CUTOUT = (
+    "Edit the input image: remove the whole background and keep only the character, exactly as she is (same pose, "
+    "framing, face, hair, clothes, hand and glass, same pixels and colors, same position in the frame). Everything "
+    "behind her becomes fully transparent. No new objects, no text."
+)
