@@ -1,0 +1,202 @@
+"""Generate bartender and cocktail art with the OpenAI Images API.
+
+Runs locally by hand, never in CI: it costs money and the output changes on every run.
+Needs OPENAI_API_KEY in the environment. Raw results go to tools/art/out/ (not committed).
+
+    python tools/art/generate.py concepts
+    python tools/art/generate.py round2..round5   (cheap draft model)
+    python tools/art/generate.py pose <ref.png> idle|shake|portrait
+    python tools/art/generate.py pixel <ref.png> <name>
+    python tools/art/generate.py pixel-batch <ref.png>...
+    python tools/art/generate.py scenes [final] [name...]   (street and bar background layers)
+    python tools/art/generate.py scenes3 [name...] | scenes3 final <name>=<variant>...   (round 3 street)
+    python tools/art/generate.py brick   (tileable brick wall for the shelves)
+    python tools/art/generate.py relight [railing|street|bar]   (the finals relit for the dark scenes)
+    python tools/art/generate.py final <ref.png>   (bar, street and portrait from the chosen character)
+    python tools/art/generate.py cocktail <slug> "<description>"
+
+Set OPENAI_IMAGE_MODEL to override the model (default gpt-image-2.6-sunburst, the precision tier that keeps
+characters more consistent across edits).
+"""
+import base64
+import json
+import os
+import sys
+import urllib.request
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import prompts
+
+API = "https://api.openai.com/v1/images"
+MODEL = os.environ.get("OPENAI_IMAGE_MODEL", "gpt-image-2.6-sunburst")
+# Cheap settings for exploring ideas; switch to MODEL + "high" for the final art.
+DRAFT_MODEL, DRAFT_QUALITY = "gpt-image-2.6-flare", "medium"
+OUT = Path(__file__).resolve().parent / "out"
+
+
+def _key():
+    key = os.environ.get("OPENAI_API_KEY")
+    if not key:
+        sys.exit("OPENAI_API_KEY is not set")
+    return key
+
+
+def _post(url, body, content_type):
+    req = urllib.request.Request(url, data=body, method="POST", headers={
+        "Authorization": f"Bearer {_key()}", "Content-Type": content_type})
+    try:
+        with urllib.request.urlopen(req, timeout=600) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        sys.exit(f"{e.code}: {e.read().decode(errors='replace')}")
+
+
+def _save(result, name):
+    OUT.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for i, item in enumerate(result["data"]):
+        path = OUT / (f"{name}.png" if len(result["data"]) == 1 else f"{name}-{i}.png")
+        path.write_bytes(base64.b64decode(item["b64_json"]))
+        paths.append(path)
+        print("saved", path)
+    return paths
+
+
+def generate(prompt, name, size="1024x1536", quality="high", model=None, background="transparent", n=1):
+    body = json.dumps({"model": model or MODEL, "prompt": prompt, "size": size, "quality": quality,
+                       "background": background, "output_format": "png", "n": n}).encode()
+    return _save(_post(f"{API}/generations", body, "application/json"), name)
+
+
+def edit(refs, prompt, name, size="1024x1536", quality="high", background="transparent"):
+    """Edit call: the first image is the subject, the others are references."""
+    boundary = uuid.uuid4().hex
+    parts = []
+    fields = {"model": MODEL, "prompt": prompt, "size": size, "quality": quality,
+              "background": background, "output_format": "png", "n": "1"}
+    for k, v in fields.items():
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+    for ref in refs:
+        ref = Path(ref)
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="image[]"; filename="{ref.name}"\r\n'
+                     f'Content-Type: image/png\r\n\r\n'.encode() + ref.read_bytes() + b"\r\n")
+    parts.append(f"--{boundary}--\r\n".encode())
+    return _save(_post(f"{API}/edits", b"".join(parts), f"multipart/form-data; boundary={boundary}"), name)
+
+
+def main(argv):
+    if not argv:
+        sys.exit(__doc__)
+    cmd, args = argv[0], argv[1:]
+    if cmd == "concepts":
+        jobs = {name: f"{prompts.STYLE} {prompts.BARTENDER} {desc}" for name, desc in prompts.CONCEPTS.items()}
+        with ThreadPoolExecutor(len(jobs)) as pool:
+            list(pool.map(lambda kv: generate(kv[1], f"concept-{kv[0]}"), jobs.items()))
+    elif cmd == "round2":
+        jobs = {n: f"{prompts.STYLE} {prompts.CHARACTER} {d}" for n, d in prompts.ROUND2.items()}
+        with ThreadPoolExecutor(len(jobs)) as pool:
+            list(pool.map(lambda kv: generate(kv[1], f"r2-{kv[0]}", quality=DRAFT_QUALITY, model=DRAFT_MODEL),
+                          jobs.items()))
+    elif cmd == "round3":
+        jobs = {f"{h}-{o}": f"{prompts.STYLE} {hair} {prompts.FEATURES} {outfit}"
+                for h, hair in prompts.HAIR.items() for o, outfit in prompts.OUTFIT.items()}
+        with ThreadPoolExecutor(len(jobs)) as pool:
+            list(pool.map(lambda kv: generate(kv[1], f"r3-{kv[0]}", quality=DRAFT_QUALITY, model=DRAFT_MODEL),
+                          jobs.items()))
+    elif cmd == "round4":
+        jobs = {f"{h}-{o}": f"{prompts.STYLE} {hair} {prompts.FEATURES4} {outfit}"
+                for h, hair in prompts.HAIR4.items() for o, outfit in prompts.OUTFIT4.items()}
+        with ThreadPoolExecutor(len(jobs)) as pool:
+            list(pool.map(lambda kv: generate(kv[1], f"r4-{kv[0]}", quality=DRAFT_QUALITY, model=DRAFT_MODEL),
+                          jobs.items()))
+    elif cmd == "round5":
+        jobs = {n: f"{prompts.PIXEL_STYLE} {prompts.STRICT} {d}" for n, d in prompts.ROUND5.items()}
+        with ThreadPoolExecutor(len(jobs)) as pool:
+            list(pool.map(lambda kv: generate(kv[1], f"r5-{kv[0]}", quality=DRAFT_QUALITY, model=DRAFT_MODEL),
+                          jobs.items()))
+    elif cmd == "final":
+        ref = args[0]
+        sizes = {"portrait": "1024x1024"}
+        with ThreadPoolExecutor(len(prompts.FINAL)) as pool:
+            list(pool.map(lambda kv: edit([ref], f"{prompts.PIXEL_STYLE} {prompts.SAME} {kv[1]}", f"final-{kv[0]}",
+                                          size=sizes.get(kv[0], "1024x1536")), prompts.FINAL.items()))
+    elif cmd == "scenes":
+        # Drafts by default; "scenes final <name>..." renders the chosen ones with the precision model.
+        # The final pass edits the chosen draft, so the composition the user approved stays.
+        final = args[:1] == ["final"]
+        names = (args[1:] if final else args) or list(prompts.SCENES)
+        big = {"1536x512": "2304x768"}
+        def one(name):
+            size, desc = prompts.SCENES[name]
+            if final:
+                edit([OUT / f"draft-{name}.png"], f"{prompts.SCENE_STYLE} {desc}{prompts.KEEP_LAYOUT}", f"scene-{name}",
+                     size=big.get(size, size))
+            else:
+                generate(f"{prompts.SCENE_STYLE} {desc}", f"draft-{name}", size=size, quality=DRAFT_QUALITY,
+                         model=DRAFT_MODEL)
+        with ThreadPoolExecutor(len(names)) as pool:
+            list(pool.map(one, names))
+    elif cmd == "scenes3":
+        # Round 3 street, three parallax layers. Drafts: two variants each (draft3-<name>-0/1).
+        # "scenes3 final <name>=<variant>..." redraws the chosen variant with the precision model.
+        final = args[:1] == ["final"]
+        picks = args[1:] if final else (args or list(prompts.STREET3))
+        def one(pick):
+            name, _, variant = pick.partition("=")
+            size, bg, desc = prompts.STREET3[name]
+            keep = ""
+            if bg == "key":  # drawn opaque on flat green, keyed out by pixelate.py --key
+                bg, keep = "opaque", " Keep the flat solid pure green #00FF00 chroma key areas exactly flat green."
+            if final:
+                edit([OUT / f"draft3-{name}-{variant or 0}.png"], f"{prompts.STREET3_STYLE} {desc}{prompts.STREET3_FINAL}{keep}",
+                     f"scene3-{name}", size="2304x768", background=bg)
+            else:
+                generate(f"{prompts.STREET3_STYLE} {desc}", f"draft3-{name}", size=size, quality=DRAFT_QUALITY,
+                         model=DRAFT_MODEL, background=bg, n=2)
+        with ThreadPoolExecutor(len(picks)) as pool:
+            list(pool.map(one, picks))
+    elif cmd == "relight":
+        # Round 4: the chosen poses relit for the dark scenes, finer pixels. Subject: the current finals.
+        names = args or list(prompts.RELIGHT)
+        with ThreadPoolExecutor(len(names)) as pool:
+            list(pool.map(lambda n: edit([OUT / f"final-{n}.png"], prompts.RELIGHT_BASE + prompts.RELIGHT[n] + prompts.RELIGHT_ISOLATE,
+                                         f"relit-{n}"), names))
+    elif cmd == "bar2":
+        # Round 5 bar wall. Drafts: draft-bar2-0/1. "bar2 final <variant>" redraws the chosen one (scene-bar2.png).
+        if args[:1] == ["final"]:
+            edit([OUT / f"draft-bar2-{args[1] if len(args) > 1 else 0}.png"], prompts.BAR2 + prompts.BAR2_FINAL + prompts.BAR2_COZY,
+                 "scene-bar2", size="1536x1024", background="opaque")
+        else:
+            generate(prompts.BAR2, "draft-bar2", size="1536x1024", quality=DRAFT_QUALITY, model=DRAFT_MODEL,
+                     background="opaque", n=2)
+    elif cmd == "bar2-cat":
+        edit([OUT / "scene-bar2.png"], prompts.BAR2_CAT, "scene-bar2-cat", size="1536x1024", background="opaque")
+    elif cmd == "bar2-recolor":
+        edit([OUT / "scene-bar2-cat.png", OUT / "scene-bar-back.png"], prompts.BAR2_RECOLOR, "scene-bar2-violet",
+             size="1536x1024", background="opaque")
+    elif cmd == "brick":
+        generate(prompts.BRICK, "brick", size="1024x1024", background="opaque")
+    elif cmd == "railing":
+        edit([args[0]], f"{prompts.PIXEL_STYLE} {prompts.RAILING}", "final-railing")
+    elif cmd == "pixel-batch":
+        # Final quality: every given draft redrawn as pixel art with the precision model.
+        with ThreadPoolExecutor(len(args)) as pool:
+            list(pool.map(lambda ref: edit([ref], prompts.PIXEL, f"pixel-{Path(ref).stem}"), args))
+    elif cmd == "pose":
+        ref, pose = args
+        edit([ref], f"{prompts.STYLE} {prompts.POSES[pose]}", f"pose-{pose}",
+             size="1024x1024" if pose == "portrait" else "1024x1536")
+    elif cmd == "pixel":
+        ref, name = args
+        edit([ref], prompts.PIXEL, f"pixel-{name}", size="1024x1024" if "portrait" in name else "1024x1536")
+    elif cmd == "cocktail":
+        slug, desc = args
+        generate(prompts.COCKTAIL.format(desc=desc), f"cocktail-{slug}", size="1024x1024")
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
