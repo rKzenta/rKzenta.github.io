@@ -19,7 +19,7 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 03 | [03-bar-final-stop.md](03-bar-final-stop.md) | #1 bar is the end of the scroll | 01 | done |
 | 04 | [04-skill-bottles.md](04-skill-bottles.md) | #3a skills as bottles | 02, 03 | done |
 | 05 | [05-menu-orders-featured.md](05-menu-orders-featured.md) | #3b, #4, #5 menus, ordering, featured | 04 | done |
-| 06 | [06-bartender-poses.md](06-bartender-poses.md) | #2 poses + pose state machine | 02 (05 uses it) | todo |
+| 06 | [06-bartender-poses.md](06-bartender-poses.md) | #2 poses + pose state machine | 02 (05 uses it) | done |
 | 07 | [07-object-states.md](07-object-states.md) | #9 on/off variants | 02 | todo |
 | 08 | [08-tipsy-v2.md](08-tipsy-v2.md) | #7 drunkenness and street | 05 | todo |
 | 09 | [09-side-rooms-camera.md](09-side-rooms-camera.md) | #10 left/right rooms, #11 camera turn | 02, 07 | todo |
@@ -45,6 +45,8 @@ touches the kit; remove it once copied. Planned: `effects.ts` (08),
 - `VnDialog.tsx`: a node's `lines` may be a function, called once per entry (phase 05).
 - `pixelFont.ts`: the 3x5 font, `SMALL_GLYPHS`, `drawSmall`, `smallWidth` (phase 05).
 - `audio/room.ts`, `audio/useMixer.ts`: `rattle(seconds)`, ice in a shaker (phase 05).
+- `PoseSprite.tsx` (new): a posed character sprite in one canvas with a dither crossfade and blinks (phase 06).
+- `VnDialog.tsx`: a node's `pose` hint and the `onState` callback (phase 06).
 
 ## References to look at (Pinterest / games)
 VA-11 Hall-A, Coffee Talk (bar + VN dialog), Necrobarista, Kathy Rain / Gemini Rue / Blackwell (2D point-and-click room changes and hotspot reveal), Thimbleweed Park (verb-free hotspots, edge exits). Pinterest searches: "pixel art bar interior", "pixel art arcade corner", "pixel liquor shelf", "pixel art chalkboard menu", "cyberpunk bar pixel crowd silhouettes", "pixel art snow street night".

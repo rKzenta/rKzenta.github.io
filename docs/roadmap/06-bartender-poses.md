@@ -11,3 +11,30 @@ Part of the roadmap, see [README](README.md) for the decisions and the phase ord
 **Code:** `bartenderPose` in `BarHub`, driven by events (order sequence, dialog node `pose` field, tipsy level, idle timer). `dialog.ts` nodes get an optional `pose`.
 
 **Done when:** ≥4 poses in the build, the order sequence uses them, the pose slot never jumps.
+
+**Checklist**
+- [x] `generate.py poses` (drafts, cheap tier through the edits endpoint) and `poses final <name>=<variant>`;
+      `prompts.POSE_BASE`/`POSES2`/`POSE_FINAL`. Also fixed the interleaved `avatar`/`bar-plate` branches.
+- [x] `tools/art/poses.py` + `poses.json`: every pose snapped whole onto one 300x450 canvas, blink patches cut from
+      closed-eyes versions (`generate.py blink`), `src/data/poseArt.ts` generated; `--sheet` and `--preview`.
+- [x] Batch 1: idle (polishing a coupe), talk, shake, serve, reach (variant 1 of each), plus the old sprite as pour.
+- [x] Kit: `PoseSprite` (dither crossfade, blink, one canvas), `VnDialog` `pose` + `onState`.
+- [x] `BarHub.pose`: order steps → serve → dialog (`node.pose` or talk; cutoff at max tipsy) → idle / pour now and then;
+      `POSE_FALLBACK` for poses without art (listen, laugh, cutoff, wave).
+- [x] Round 2 after review: she is drawn into one canvas (pose, dithered pose change, closed-eyes layer): a separate
+      blink image or a CSS breath transform made the browser re-raster her on another pixel grid (measured: ~14k
+      pixels outside the eyes changed per blink); breathing is dropped, since a 1 px shift at a non-integer scale moves
+      the doubled rows across her face. The semi-transparent-outline idea was checked and ruled out (alpha is 0/255,
+      the eye layer never touches the outline). `useSettledPose`
+      and a 12 s conversation hold stop the talk/idle flicker, serve holds until the dialog leaves the served node,
+      and the served glass / taken bottle stand on the counter right of the dialog box (`CounterTop`, measured live;
+      on the box's edge where there is no room).
+- [x] Checked in the browser: an order plays reach → shake → pour → serve (held until a reply) → talk with the sprite
+      box unchanged (the only move is the 1 px breath); the conversation stays in talk without flips; the glass lands
+      on the counter at 1440, on the box edge at 1280 and narrower.
+
+**Done (2026-12-13):** the poses share the model's canvas, so the body stays put (the hips line up within 3 px) while
+the head moves with the pose, as it should. Blinks drawn in code (skin fill and a lash line) were rejected; each
+pose with visible eyes (all but shake, whose eyes are already closed) has a generated closed-eyes version instead. `reach` came out as a three-quarter view with the arm up rather than a
+turned back. Still to draw in a later batch: listen, laugh (`drink`, `sipped`, `lastcall` already ask for it), cutoff,
+wave. Reduced motion (instant swaps, no blink, no breath) was checked in the code only.

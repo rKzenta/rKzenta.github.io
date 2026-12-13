@@ -45,7 +45,14 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     action?}` nodes; replies show as pixel buttons once a node's lines are out, keys 1-9 pick one while the box is on
     screen, arrows move focus, the current line goes to an `aria-live` region. Lines freeze on entering a node, choices
     are read live; `lines` may be a function, called once per entry (a line drawn fresh each visit). Actions go to
-    `onAction`.
+    `onAction`. A node's `pose` is a hint for the scene; `onState({id, pose, speaking})` reports the node and whether
+    its lines are still being said.
+  - `PoseSprite`: a character in a scene from poses on one shared canvas (`PoseArt` `{src, blink?}`), all drawn into
+    one `<canvas>` at sprite size: a pose change dithers the old pose out (Bayer cells per sprite px), and she blinks
+    now and then (the pose's closed eyes, a transparent layer of the same size). The element never moves or changes:
+    a CSS transform or a second image over it made the browser re-raster her on another pixel grid (she twitched), and
+    a 1 px breath at a non-integer scale moves the doubled rows across her face, so there is no breathing. Reduced
+    motion swaps at once and doesn't blink.
   - `Cocktail` v2: 20x24 glass templates (martini, coupe, rocks, highball, flute, shot, mug, tiki, snifter), liquid as a
     Bayer-dithered 2-3 stop gradient, outline traced automatically, garnish on the rim; `level` drains it. `SPRITE_W/H`.
     `cocktailGrid(spec, level)` returns the sprite as rows of colors (outline included) for canvas drawing; `Cocktail`
@@ -89,10 +96,17 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       door ("come in");
     - a dither dissolve straight into the full-screen bar, then the bar with the HUD (dialog; drawer with time,
       weather, tab and `Jukebox`) from `T.hold` to the end of the page. The bar is a point-and-click hub (`BarHub`
-      context: served glass or taken bottle, the order in the making, blinds, hide UI, `say(node)`, the open panel, the
-      menu page (`card`) and label card, phone view): `BackBar` draws the skill bottles on the cabinet's two shelves (`barBack.cabinet`, one wall px per
+      context: served glass or taken bottle, the order in the making, her pose, blinds, hide UI, `say(node)`, the open
+      panel, the menu page (`card`) and label card, phone view): she is a `PoseSprite` (`Bartender`; `pose` by priority:
+      the order step reach / shake / pour, `serve` while she holds the glass out (`handing`, until the dialog leaves
+      `served:<slug>`), the conversation (the node's `pose` or talk, cutoff at the last tipsy level) until 12 s after
+      the dialog last moved or while the UI is hidden or a panel open, else idle wiping a glass with now and then a pour
+      for someone else; `useSettledPose` lets the order steps and serve switch at once and holds anything else 300 ms
+      and at least 1 s after the last switch, so she never flips; poses without art fall back through
+      `POSE_FALLBACK`, `poseSprite()`); `BackBar` draws the skill bottles on the cabinet's two shelves (`barBack.cabinet`, one wall px per
       bottle px, 40% ABV and up on top; hover lifts it with a neon outline and a "name · ABV" plate; a click takes it
-      down onto the dialog box, she talks about it and its label card opens; one thing on the box at a time), the
+      down onto the counter (`CounterTop`), she talks about it and its label card opens; one thing on the counter at a
+      time), the
       strength legend (a brass plate on the cabinet's left drawer, → `REMARK.abv`), the bar tools (the dev tools as a
       code-drawn shaker, bar spoon, jigger, strainer, tip jar and ice bucket on a mat on the back counter, each a hotspot
       with her line), and
@@ -109,12 +123,16 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       the business cards right of the dialog box (→ contacts) and the closed menu booklet left of it (→ the menu); the
       box covers both below about 1440 px and on phones. A decanter or glass click, the menu's Order and the board's
       order all call `order(slug)`: she says `making:<slug>`, the ingredient bottles light up and lift in recipe order
-      (reach), the shaker jiggles on the mat with `rattle` (shake), the decanter rises and glows (pour), then the glass
-      dithers onto the top edge of the dialog box with its brass plate (the shelf glass leaves, a decanter stays),
+      (reach), the shaker jiggles on the mat with `rattle` (shake), the decanter rises and glows (pour), she holds the
+      glass out (serve; the shelf glass leaves, a decanter stays), and once the dialog moves on it dithers onto the
+      counter (`CounterTop`: right of the dialog box, measured live from `data-bar-wall` and the box around
+      `data-bar-dialog`, up to `barBack.counter.xMax` before the cards; a hotspot back to the `served` node; where the
+      box leaves no room, phones and windows under about 1440 px, `OnTheBox` stands it on the box's top edge with its
+      brass plate),
       `bar.orders` counts it and she says `served:<slug>` (her pitch the first time a session, a story line; drink it /
-      tell me more / open / GitHub / recipe / put it back); `ORDER_MS` times the steps, reduced motion serves at once,
-      and `making.step` is what phase 06 maps to poses.
-      After a drink the glass drains, she takes the empty one away (it dithers off the box) and a full one is back on
+      tell me more / open / GitHub / recipe / put it back); `ORDER_MS` times the steps (each is her pose), reduced
+      motion serves at once.
+      After a drink the glass drains, she takes the empty one away (it dithers off) and a full one is back on
       the shelf; put back and scrolling back out send it back the same way. On phones (a third of the wall fits) `◂ ▸`
       and a swipe move between four views (window, her, display shelf, TV and board).
       A scroll that stops just short of the door or in the dissolve, while going down, snaps to the door
@@ -166,7 +184,8 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   the cabinet's bottle shelves (span, plank lines, legend plate, in wall px), the card holder and the menu booklet on the
   counter, the bar tools' mat on the back counter (2 px headroom for the shaking shaker),
   glows in % (a glow with `prop` is placed in % of that prop's box and hides with it); re-measure if the art is
-  regenerated), `barLayers.ts` (generated by `slice.py`: the plate, the atlas and every prop's place; never edit).
+  regenerated), `barLayers.ts` (generated by `slice.py`: the plate, the atlas and every prop's place; never edit),
+  `poseArt.ts` (generated by `poses.py`: her bar poses, their shared size and blink layers; never edit).
 - `public/art/`: processed art.
   - Street: `street-far.png` (opaque sky and skyline), `street-mid.png` (buildings across the canal, viaduct; transparent
     sky) and `street-near.png` (the gallery; transparent above and through the railing). All three are 1152x384
@@ -176,8 +195,9 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     transparent) as layers from `slice.py`: `bar-plate.png` (the room with every prop cut out and the empty wall from
     the AI plate under them) and `bar-props.png` (the props' atlas); `bar-counter.png` (512 wide, transparent above
     the counter).
-  - Bartender: `bartender-railing.png`, `bartender-street.png`, `bartender-bar.png`, `bartender-portrait.png`,
-    `avatar.png` (GitHub, 460x460).
+  - Bartender: `bartender-railing.png`, `bartender-street.png`, `bartender-portrait.png`, `avatar.png` (GitHub,
+    460x460); the bar poses in `bartender/` (`<pose>.png`, 300x450 each on one canvas, `<pose>-blink.png`): pour, idle,
+    talk, shake, serve, reach.
   - **Sprites at 2x the scene grid**: a sprite is snapped to exactly twice the art-pixel height it occupies in its
     scene, so her pixels are half the size of the walls' (finer face and hands, like VN characters over a background):
     400 / 370 px for the 200 / 185 px slots on the 384-high street, 450 px over the 341-high bar wall. Its slot
@@ -200,8 +220,15 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   white gloves, drop earrings, white shirt, slim black tie, black waistcoat; long plum coat with white fur collar outside.
 - `pixelate.py` snaps model output to a real grid (box downscale + palette quantize + binary alpha); `--avatar` makes
   the square avatar. Raw output goes to `tools/art/out/` (gitignored).
-- Bar pose: the relit `relit-bar.png` has no counter, so it is pixelated whole (the old `final-bar.png` needed the
-  counter strip cropped off, rows above ~1415).
+- Bar poses: `relit-bar.png` (pour) is the reference. `generate.py poses` makes two drafts per pose
+  (`prompts.POSE_BASE` + `POSES2`: same canvas, scale and framing, the bar lighting), `poses final <name>=<variant>`
+  redraws the chosen ones (refs: the draft, then `relit-bar.png`). `poses.py` snaps every pose listed in
+  `tools/art/poses.json` whole (no crop) to 450 px with 96 colors and `--tone=1.1`, so all share one canvas and anchor
+  (`dx`/`dy` nudge one, its hair line is printed against pour's), takes each blink layer from the pose's closed-eyes
+  version (`generate.py blink`, `prompts.BLINK`; only what changed inside the `eyes` boxes, aligned by the ring around
+  them, mapped to the open sprite's palette, on a transparent full-size canvas) and writes `public/art/bartender/` and
+  `src/data/poseArt.ts`; `--sheet` puts the drafts side by side, `--preview` each pose over pour, `--blink-preview` a
+  GIF of the heads blinking. A new pose: add its prompt and a manifest line, rerun.
 - Scenes: no people and no readable text in scenes; real signs are drawn in code.
   - Street: `generate.py scenes3` makes drafts (two variants per layer, `prompts.STREET3`, dark low-key style
     `STREET3_STYLE`), and `scenes3 final <name>=<variant>` redraws the chosen ones with the precision model.
