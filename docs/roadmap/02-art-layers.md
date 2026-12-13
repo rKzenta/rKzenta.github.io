@@ -16,4 +16,20 @@ Part of the roadmap, see [README](README.md) for the decisions and the phase ord
 
 **Done when:** the bar renders pixel-identical (or better) from layers; any prop can be hidden, moved or swapped from data; `CLAUDE.md` art pipeline section documents `slice.py` and the layer manifest.
 
+**Checklist**
+- [x] `generate.py bar-plate` (`prompts.BAR_PLATE`): one precision edit of the wall's source with the props removed.
+- [x] Run it, pixelate to `tools/art/layers/bar-plate-ai.png`, slice, review `out/layers-preview.png` (dark props on
+      the dark wall take `threshold: 14-18`; the cabinet plant's rect stops above the bottles so they hide whole).
+- [x] `tools/art/layers/layers.json` (19 props) + `slice.py` (aligned plate diff masks, atlas, generated
+      `src/data/barLayers.ts`, pixel-exact check, `--preview`, `--sheet`).
+- [x] `SceneLayer` / `composeLayers` in the kit; the bar wall, the blinds mask, the radio hotspot, prop glows and the
+      TV screen run on the layers; `?layers=-<id>` hides props in dev.
+- [x] `CLAUDE.md` documents the layers and the pipeline.
+
+Notes: the plate is the source outside the prop masks, so plate + props equal the old `bar-back.png` exactly; the AI
+plate only shows under a hidden prop. Overlapping props may both hold a pixel, so keep a prop's rect off its neighbours where one should hide alone.
+Hiding the cabinet's glasses or candle leaves a slightly blocky ledge (the AI cabinet top sits a few px higher). Hotspots
+bind to props through `propRect(id)` (the radio); the board keeps its own inner rect (where the chalk is drawn).
+States (`states?` on a prop) are left for phase 07.
+
 **Open:** whether to regenerate the cabinet bigger (more shelf space for bottles): decide after counting skills in phase 04.
