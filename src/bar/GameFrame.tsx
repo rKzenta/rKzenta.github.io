@@ -68,17 +68,17 @@ export function GameFrame({
       <div className="pointer-events-none absolute inset-0" style={{ opacity: hud }} inert={!live}>
         <div className={`absolute inset-0 transition-opacity duration-300 ${hidden ? "opacity-0" : ""}`} inert={!shown}>
           <div className="absolute right-5 bottom-5 left-5 sm:right-7 sm:bottom-7 sm:left-7">
-            <div className={`mx-auto max-w-3xl ${shown ? "pointer-events-auto" : ""}`}>{dialog}</div>
+            <div data-hud className={`mx-auto max-w-3xl ${shown ? "pointer-events-auto" : ""}`}>{dialog}</div>
           </div>
 
           {drawer && (
-            <aside className={`pixel-bevel absolute top-[4.5rem] right-5 left-5 max-h-[60vh] overflow-y-auto bg-[#120a1b]/95 p-3 sm:right-auto sm:w-[260px] ${shown ? "pointer-events-auto" : ""}`}>
+            <aside data-hud className={`pixel-bevel absolute top-[4.5rem] right-5 left-5 max-h-[60vh] overflow-y-auto bg-[#120a1b]/95 p-3 sm:right-auto sm:w-[260px] ${shown ? "pointer-events-auto" : ""}`}>
               {panel}
             </aside>
           )}
         </div>
 
-        <div className={`absolute top-5 left-5 flex gap-2 ${live ? "pointer-events-auto" : ""}`}>
+        <div data-hud className={`absolute top-5 left-5 flex gap-2 ${live ? "pointer-events-auto" : ""}`}>
           {!hidden && (
             <button
               type="button"

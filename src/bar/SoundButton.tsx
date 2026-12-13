@@ -30,7 +30,7 @@ export function SoundButton() {
   }, [open, setOpen]);
 
   return (
-    <div ref={root} data-sound-toggle className="fixed top-3 right-3 z-[60]">
+    <div ref={root} data-sound-toggle data-hud className="fixed top-3 right-3 z-[60]">
       <button
         ref={button}
         type="button"
@@ -46,7 +46,7 @@ export function SoundButton() {
         ♪
       </button>
       {open && (
-        <div id={panelId} className="pixel-bevel absolute top-full right-0 mt-3 w-72 max-w-[calc(100vw-1.5rem)] bg-panel p-3">
+        <div id={panelId} data-hud className="pixel-bevel absolute top-full right-0 mt-3 w-72 max-w-[calc(100vw-1.5rem)] bg-panel p-3">
           <Jukebox />
         </div>
       )}

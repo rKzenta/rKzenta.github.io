@@ -266,12 +266,12 @@ const BarScene = memo(function BarScene({ drop, zoom, barmaidOut, brick, hideGla
       {narrow && live && (
         <>
           {view > 0 && (
-            <button type="button" onClick={() => go(-1)} aria-label="Look left" className="pixel-bevel absolute top-[58%] left-4 cursor-pointer bg-cell/90 px-2 py-3 font-pixel text-sm text-text hover:text-hot">
+            <button type="button" data-hud onClick={() => go(-1)} aria-label="Look left" className="pixel-bevel absolute top-[58%] left-4 cursor-pointer bg-cell/90 px-2 py-3 font-pixel text-sm text-text hover:text-hot">
               ◂
             </button>
           )}
           {view < VIEWS.length - 1 && (
-            <button type="button" onClick={() => go(1)} aria-label="Look right" className="pixel-bevel absolute top-[58%] right-4 cursor-pointer bg-cell/90 px-2 py-3 font-pixel text-sm text-text hover:text-hot">
+            <button type="button" data-hud onClick={() => go(1)} aria-label="Look right" className="pixel-bevel absolute top-[58%] right-4 cursor-pointer bg-cell/90 px-2 py-3 font-pixel text-sm text-text hover:text-hot">
               ▸
             </button>
           )}
