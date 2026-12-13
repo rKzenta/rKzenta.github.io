@@ -48,6 +48,10 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     Bayer-dithered 2-3 stop gradient, outline traced automatically, garnish on the rim; `level` drains it. `SPRITE_W/H`.
     `cocktailGrid(spec, level)` returns the sprite as rows of colors (outline included) for canvas drawing; `Cocktail`
     is an `<img>` of a cached data URL (hundreds of SVG rects per glass were too slow).
+  - `Bottle`: the skill bottles, built like `Cocktail`: shape templates (longneck, wine, liqueur, gin, whisky,
+    decanter, absinthe, flask) stacked from cap/neck/body/base rows on a 14x44 grid (`BOTTLE_W/H`, bottom-aligned),
+    Bayer-dithered liquid, a label in its own color with the ABV in a 3x5 digit font, outline traced (neon when `lit`,
+    the hover look); `bottleGrid`, `bottleUrl` (cached data URL), `<Bottle>`.
   - `PixelRain` (low-res canvas rain with floor splashes, fixed 30 fps), `Glow` (blended light spots: flicker/pulse/blink; `still` stops them),
     `DitherDissolve` (`ditherStyle(progress)` mask, `DitherIn` reveal on scroll), `Tv` (the bar TV: a 92x60 canvas at
     the wall's own pixel size, 1 px overscan, warped onto the screen's four corners with `perspective.ts` `quadMatrix`,
@@ -81,7 +85,13 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       door ("come in");
     - a dither dissolve straight into the full-screen bar, then the bar with the HUD (dialog; drawer with time,
       weather, tab and `Jukebox`) from `T.hold` to the end of the page. The bar is a point-and-click hub (`BarHub`
-      context: served glass, blinds, hide UI, `say(node)`, the open panel and recipe card, phone view): `BackBar` draws
+      context: served glass or taken bottle, blinds, hide UI, `say(node)`, the open panel, recipe card and label card,
+      phone view): `BackBar` draws the skill bottles on the cabinet's two shelves (`barBack.cabinet`, one wall px per
+      bottle px, 40% ABV and up on top; hover lifts it with a neon outline and a "name · ABV" plate; a click takes it
+      down onto the dialog box, she talks about it and its label card opens; one thing on the box at a time), the
+      strength legend (a brass plate on the cabinet's left drawer, → `REMARK.abv`), the bar tools (the dev tools as a
+      code-drawn shaker, bar spoon, jigger, strainer, tip jar and ice bucket on a mat on the back counter, each a hotspot
+      with her line), and
       the project glasses on the lit display shelf behind her (one slot per project up to `barBack.display.slots`,
       clean empty glasses in the rest, each set down on the plank by its `footPad`), the window blinds (venetian slats
       on a canvas in wall pixels; three states cycled by a click, half → down → up, saved in `bar.blinds`; each a pose
@@ -103,10 +113,13 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   - `BarPanels` (rendered once inside `BarHub` by `Story`): the panels over the bar, each a `BarModal` (a native
     `<dialog>`: Esc, ✕ or the backdrop close it; no animation, so the same under reduced motion; content mounted only
     while open): `ProjectsPanel` (every project as a glass on a plank with a `BrassPlate`, dusty "soon" bottles fill the
-    last row; a glass opens its card), `SkillsPanel` (the skill cocktails and bar tools, until phase 04), `ContactsPanel`
-    (the business card, `contacts` from `profile.ts`, `.selectable`), `LastCall` (the shot roulette), and `RecipeCard`
-    on top (a project's recipe). What is open is kept in the hash with `replaceState`: `#on-tap` projects, `#menu`
-    skills, `#contact` contacts, `#last-call` the shots, `#drink/<slug>` a card; a link with one of them (also on a
+    last row; a glass opens its card), `SkillsPanel` (the two bottle shelves up close, the strength scale and the bar
+    tools; a bottle opens its label), `ContactsPanel`
+    (the business card, `contacts` from `profile.ts`, `.selectable`), `LastCall` (the shot roulette), `RecipeCard`
+    over them (a project's recipe; its ingredients open their labels) and `LabelCard` on top of all (a skill bottle's
+    label: ABV and what it means, category, note, years when `since` is set, "in cocktails" → recipe cards, put it
+    back). What is open is kept in the hash with `replaceState`: `#on-tap` projects, `#menu` skills, `#contact`
+    contacts, `#last-call` the shots, `#drink/<slug>` a card, `#bottle/<id>` a label; a link with one of them (also on a
     fresh load) jumps to `#inside` and opens it.
   - `BartenderDialog`: the HUD dialog, a `VnDialog` on `dialog.ts` with actions wired to `useMixer`, `useTipsy` and
     the hub (served glass, panels); its `ref` (`VnDialogHandle.go`) is the hub's `dialog`, so the scene can make her
@@ -115,14 +128,21 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   `bar.visits` and tipsy level; `bartenderScript` with the branches: the root always offers "What's on the menu?"
   (projects), "What do you pour?" (skills), "Who are you?", "How do I reach you?" (contacts), music while it is off and
   "Just a drink" (which leads on to "Last call?", the shot game); a `project:<slug>` node per glass on the back bar
-  (lines from `Project.pitch`) and `REMARK` nodes for the room's objects; actions `music`/`github`/`drink`/
-  `projects`/`skills`/`contacts`/`lastcall` (panels)/`card`/`open`/`repo`/`sip`/`putBack`; a drink is poured by the
-  reply that leads to the `drink` node, since a node with choices fires no action of its own), `skills.ts` (menu sprites ported 1:1 from the README generator), `projects.ts`,
+  (lines from `Project.pitch`), a `skill:<id>` node per bottle, a `tool:<id>` node per bar tool and `REMARK` nodes
+  for the room's objects; actions `music`/`github`/`drink`/`projects`/`skills`/`contacts`/`lastcall` (panels)/`card`/
+  `open`/`repo`/`sip`/`putBack` (the served glass)/`label`/`shelve` (the taken bottle); a drink is poured by the
+  reply that leads to the `drink` node, since a node with choices fires no action of its own), `skills.ts` (the
+  skills as bottles: `Skill {id, name, category, abv, note, line?, since?, bottle?}`; ABV 4..70 is how fundamental it
+  is, `strength(abv)` the drink and meaning, `bottleOf` the shape by ABV and label color by category, `shelves` the
+  two cabinet shelves, `projectsWith(id)`; `barTools` the dev tools as bar tools), `projects.ts` (`ingredients` are
+  skill ids),
   `scenes.ts` (`street`: art grid, railing/floor lines and pose placement in art pixels, sign board and glows in %;
   `barWall`: the bar wall as `SceneLayer` layers, `propRect(id)` (a prop's box in %, for hotspots) and `propShown(id)`;
-  in dev `?layers=-tv,-bottles-top` hides props; `barBack`: window, headrail, TV corners (the screen shows only with
-  the `tv` prop), board, radio (= the `jukebox` prop), the display shelf span and plank line, her x, the shelf view point, the
-  card holder on the counter,
+  `bottles-top`/`bottles-bottom` are always hidden (the skill bottles replace them), in dev `?layers=-tv,-lantern`
+  hides more; `barBack`: window, headrail, TV corners (the screen shows only with
+  the `tv` prop), board, radio (= the `jukebox` prop), the display shelf span and plank line, her x, the shelf view point,
+  the cabinet's bottle shelves (span, plank lines, legend plate, in wall px), the card holder on the counter, the bar
+  tools' mat on the back counter,
   glows in % (a glow with `prop` is placed in % of that prop's box and hides with it); re-measure if the art is
   regenerated), `barLayers.ts` (generated by `slice.py`: the plate, the atlas and every prop's place; never edit).
 - `public/art/`: processed art.

@@ -23,6 +23,21 @@ The label shows a pixel "ABV %" so the scale reads without explanation; an in-sc
 
 **Done when:** every skill is a bottle; strength reads at a glance; each bottle opens a card with links to projects; works on phones (the shelf view).
 
+**Checklist**
+- [x] `skills.ts`: 16 skills (one per README item) with ABV, category, note (drafts, to review), optional line and
+      year; `strength`, `bottleOf`, `shelves`, `projectsWith`; `barTools` as bar tools. `Project.ingredients` are ids.
+- [x] `src/bar/Bottle.tsx`: 8 templates on 14x44, dithered liquid, ABV digits on the label, `lit` neon outline.
+- [x] Bottles on both cabinet shelves (the art's `bottles-top`/`bottles-bottom` hidden), hover tag, click → on the
+      dialog box + label card + her line; put back; one thing on the box at a time.
+- [x] Strength legend plate on the cabinet's left drawer; bar tools on a mat on the back counter.
+- [x] `LabelCard` (`#bottle/<id>`), `SkillsPanel` as the shelves up close, recipe ingredients open labels.
+- [x] Desktop and phone (shelf view) checked in the browser.
+
+**Done (2026-12-13):** the bottles are drawn at one wall pixel per sprite pixel, standing on the planks at wall y 95
+and 217. The bar tools went to the back counter in front of the cabinet's drawers: the front counter's free space next
+to the dialog box is taken by the art's tap and bottles. The notes in `skills.ts` are drafts from the README and
+NeoDock and `since` is empty until the user fills them in. The README's skill sprites are no longer used by the site.
+
 ## Notes from the code (2026-12-13)
 - `src/data/skills.ts` today holds 6 *grouped* skill cocktails with 16x16 sprites ported from the profile README
   generator: C# Neat (C#, .NET, NativeAOT), Native Shell on the Rocks (C++, COM shell extensions, Win32), XAML Spritz

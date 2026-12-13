@@ -32,4 +32,4 @@ Hiding the cabinet's glasses or candle leaves a slightly blocky ledge (the AI ca
 bind to props through `propRect(id)` (the radio); the board keeps its own inner rect (where the chalk is drawn).
 States (`states?` on a prop) are left for phase 07.
 
-**Open:** whether to regenerate the cabinet bigger (more shelf space for bottles): decide after counting skills in phase 04.
+**Settled in phase 04:** no need to regenerate the cabinet bigger: the 16 skill bottles fit its two shelves (8 each).

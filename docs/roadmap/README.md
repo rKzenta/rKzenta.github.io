@@ -17,7 +17,7 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 01 | [01-quick-fixes.md](01-quick-fixes.md) | #6 overlaps, #8 no select/drag | — | done |
 | 02 | [02-art-layers.md](02-art-layers.md) | layering the bar into sprites (prep) | — | done |
 | 03 | [03-bar-final-stop.md](03-bar-final-stop.md) | #1 bar is the end of the scroll | 01 | done |
-| 04 | [04-skill-bottles.md](04-skill-bottles.md) | #3a skills as bottles | 02, 03 | todo |
+| 04 | [04-skill-bottles.md](04-skill-bottles.md) | #3a skills as bottles | 02, 03 | done |
 | 05 | [05-menu-orders-featured.md](05-menu-orders-featured.md) | #3b, #4, #5 menus, ordering, featured | 04 | todo |
 | 06 | [06-bartender-poses.md](06-bartender-poses.md) | #2 poses + pose state machine | 02 (05 uses it) | todo |
 | 07 | [07-object-states.md](07-object-states.md) | #9 on/off variants | 02 | todo |
@@ -34,12 +34,13 @@ Phases 06 and 07 can run in parallel with 04/05 (different files).
 
 ## Kit sync log
 Files added or changed in `src/bar/` that `NeoDock/site/src/bar/` doesn't have yet. Add a line when a phase
-touches the kit; remove it once copied. Planned: `Bottle.tsx` (04), `effects.ts` (08),
+touches the kit; remove it once copied. Planned: `effects.ts` (08),
 `PixelWeather` (12).
 
 - `Hotspot.tsx`: the tag is placed clear of `[data-hud]` elements and the screen edges (phase 01).
 - `GameFrame.tsx`, `SoundButton.tsx`: `data-hud` on the HUD boxes (phase 01).
 - `SceneLayer.tsx` (new): a layered scene (plate + atlas props) in one canvas, `composeLayers` (phase 02).
+- `Bottle.tsx` (new): procedural pixel bottles with an ABV label, `bottleGrid`/`bottleUrl`/`<Bottle>` (phase 04).
 
 ## References to look at (Pinterest / games)
 VA-11 Hall-A, Coffee Talk (bar + VN dialog), Necrobarista, Kathy Rain / Gemini Rue / Blackwell (2D point-and-click room changes and hotspot reveal), Thimbleweed Park (verb-free hotspots, edge exits). Pinterest searches: "pixel art bar interior", "pixel art arcade corner", "pixel liquor shelf", "pixel art chalkboard menu", "cyberpunk bar pixel crowd silhouettes", "pixel art snow street night".

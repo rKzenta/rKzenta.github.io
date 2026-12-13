@@ -20,6 +20,7 @@ Part of the roadmap, see [README](README.md) for the decisions and the phase ord
 ## Notes from the code (2026-12-13)
 - `src/data/projects.ts` has one project (NeoDock / "Dock Flight"). The board, the "most ordered" top 3, the sort modes
   and the pinned decanters must look right with 1–2 entries (no empty ranking rows, no "top 3" heading over one drink).
-- `Project.ingredients` is free text (`["C#", "NativeAOT", "Avalonia", "Win32"]`): migrate it to skill ids from phase 04.
+- `Project.ingredients` are skill ids since phase 04 (`SkillId[]`); the recipe card already links them to the label
+  cards, and `projectsWith(id)` gives a bottle's cocktails.
 - The stats fetch goes into the existing `.github/workflows/deploy.yml`, before the build step; the site must still
   build when the API call fails (keep the last committed `projects.stats.json` or fall back to zeros).
