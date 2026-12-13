@@ -254,8 +254,8 @@ function Chalkboard() {
   );
 }
 
-/** Everything clickable on the wall. `live`: the HUD is up and the camera is at rest. */
-export const BackBar = memo(function BackBar({ live, hideGlasses = false }: { live: boolean; hideGlasses?: boolean }) {
+/** Everything clickable on the wall. `live`: the HUD is up and the camera is at rest; `still`: the camera is moving. */
+export const BackBar = memo(function BackBar({ live, hideGlasses = false, still = false }: { live: boolean; hideGlasses?: boolean; still?: boolean }) {
   const { blinds, toggleBlinds, radio, say, served, putBack } = useHub();
   // Leaving the bar (scrolling on), the glass goes back on the shelf, so the zoom finds it there.
   useEffect(() => {
@@ -267,7 +267,7 @@ export const BackBar = memo(function BackBar({ live, hideGlasses = false }: { li
   const hr = barBack.headrail;
   return (
     <>
-      <Glow spots={[{ ...barBack.windowGlow, strength: (barBack.windowGlow.strength ?? 0.12) * (1 - 0.8 * cover) }]} />
+      <Glow still={still} spots={[{ ...barBack.windowGlow, strength: (barBack.windowGlow.strength ?? 0.12) * (1 - 0.8 * cover) }]} />
       <Blinds state={blinds} onCover={setCover} />
       <Hotspot
         rect={{ x: hr.x, y: hr.y, w: hr.w, h: win.bottom - hr.y }}

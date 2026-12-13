@@ -14,8 +14,11 @@ export type GlowSpot = {
   strength?: number;
 };
 
-/** Colored light spots blended over generated art, so signs and lamps in a still picture come alive. */
-export const Glow = memo(function Glow({ spots, className = "" }: { spots: GlowSpot[]; className?: string }) {
+/**
+ * Colored light spots blended over generated art, so signs and lamps in a still picture come alive. `still` stops the
+ * animations, e.g. while the camera moves and every animated spot would be its own huge GPU layer.
+ */
+export const Glow = memo(function Glow({ spots, className = "", still = false }: { spots: GlowSpot[]; className?: string; still?: boolean }) {
   return (
     <div className={`pointer-events-none absolute inset-0 ${className}`} aria-hidden>
       {spots.map((s, i) => {
@@ -29,7 +32,7 @@ export const Glow = memo(function Glow({ spots, className = "" }: { spots: GlowS
           ["--glow-on" as string]: s.strength ?? 0.55,
           animationDelay: s.delay ? `${-s.delay}s` : undefined,
         };
-        return <span key={i} className={`absolute mix-blend-screen glow-${s.mode ?? "pulse"}`} style={style} />;
+        return <span key={i} className={`absolute mix-blend-screen glow-${still ? "steady" : (s.mode ?? "pulse")}`} style={style} />;
       })}
     </div>
   );

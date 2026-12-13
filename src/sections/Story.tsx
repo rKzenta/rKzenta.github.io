@@ -171,7 +171,7 @@ type BarProps = {
   drop: number;
   zoom: number;
   barmaidOut: number;
-  /** The brick wall of the projects over the scene (0..1). */
+  /** The brick wall of the projects over the scene (0..1); at 1 the bar is gone and stops costing anything. */
   brick: number;
   /** `ShelfStage` has taken over the glasses. */
   hideGlasses: boolean;
@@ -196,6 +196,9 @@ const BarScene = memo(function BarScene({ drop, zoom, barmaidOut, brick, hideGla
   const { view, setView } = useHub();
   const [vw, vh] = useViewport();
   const narrow = 1.5 * vh > 1.2 * vw;
+  // while the camera moves, nothing animates on the wall: each animated light would be a huge layer of its own,
+  // and a phone runs out of GPU memory and paints black tiles
+  const moving = zoom > 0;
   const z = zoom * zoom * (3 - 2 * zoom);
   // the end scale puts the display shelf across the screen; `shelfLayout` uses the same numbers
   const s = 1 + (zoomEnd(vw, vh).s - 1) * z;
@@ -207,7 +210,7 @@ const BarScene = memo(function BarScene({ drop, zoom, barmaidOut, brick, hideGla
   const go = (d: number) => setView(Math.max(0, Math.min(VIEWS.length - 1, view + d)));
   return (
     <div
-      className="absolute inset-0 overflow-hidden bg-bg"
+      className="absolute inset-0 overflow-hidden bg-bg [contain:paint]"
       onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
       onTouchEnd={(e) => {
         const x0 = touch.current;
@@ -218,8 +221,10 @@ const BarScene = memo(function BarScene({ drop, zoom, barmaidOut, brick, hideGla
       }}
     >
       <div
-        className="absolute top-1/2 left-1/2 transition-[translate] duration-500 ease-out"
+        // the glide is only for looking around: during the zoom it would restart on every scroll frame
+        className={`absolute top-1/2 left-1/2 ${live && !moving ? "transition-[translate] duration-500 ease-out" : ""}`}
         style={{
+          display: brick >= 1 ? "none" : undefined,
           width: BW,
           height: BH,
           translate: `${look} 0`,
@@ -242,9 +247,9 @@ const BarScene = memo(function BarScene({ drop, zoom, barmaidOut, brick, hideGla
         />
         {/* dim the room a little more; the lights below are blended on top, so they still read */}
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_55%_40%,transparent_35%,rgba(5,2,12,0.5))]" />
-        <Glow spots={barBack.glows} />
+        <Glow spots={barBack.glows} still={moving} />
         <Tv quad={barBack.tv} />
-        <BackBar live={live} hideGlasses={hideGlasses} />
+        <BackBar live={live} hideGlasses={hideGlasses} still={moving} />
         <img
           src="/art/bartender-bar.png"
           alt="The bartender behind the counter, pouring a cocktail"
