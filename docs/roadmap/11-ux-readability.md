@@ -12,4 +12,8 @@ Part of the roadmap, see [README](README.md) for the decisions and the phase ord
 - Performance: lazy-load side rooms and games; budget the first load.
 - Telemetry not needed.
 
+**Name plates (user feedback, 2026-12-13):** the hover tags (`BrassPlate` "BLAZOR · 14%", the glass and tool tags,
+the plate on the dialog box) don't look good enough: redesign them so they read better and fit the pixel style (font,
+size, contrast, the brass look, how name and ABV are laid out). Keep one component for all of them.
+
 **Final pass tasks:** a first-visit test with someone who hasn't seen the site (can they find projects/contacts in 30 s?), the phone check, the reduced-motion check, Lighthouse accessibility ≥ 90.
