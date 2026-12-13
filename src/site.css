@@ -1,5 +1,14 @@
 /* Site-only styles (the shared kit is in bar/bar.css). */
 
+/* No page scrollbar: the scroll is the walk into the bar, not a document to measure (it still scrolls by wheel, touch
+   and keys; "scroll to come in" says so). */
+html {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+
 /* Nothing on the page can be selected, dragged out or long-press saved (it only discourages saving, it can't prevent
    it). `.selectable` opts text back in. */
 #root {
