@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useMixer } from "../bar/audio/useMixer";
 import { useTipsy } from "../bar/tipsy";
 import type { VnDialogHandle } from "../bar/VnDialog";
-import { projectNode, REMARK } from "../data/dialog";
+import { projectNode, REMARK, skillNode } from "../data/dialog";
 
 /*
  * The bar as a point-and-click hub: what is going on in the room, shared by the scene (hotspots, the back bar, the
@@ -27,6 +27,11 @@ export type Hub = {
   serve(slug: string): void;
   putBack(): void;
   sip(): void;
+  /** The skill bottle she took off the cabinet shelf (shown on the dialog box instead of a glass). */
+  bottle: string | null;
+  /** Takes a bottle down: it goes on the box, she talks about it and its label card opens. */
+  takeBottle(id: string): void;
+  shelveBottle(): void;
   blinds: BlindsState;
   /** Next blinds state: half → down → up → half. */
   toggleBlinds(): void;
@@ -40,6 +45,10 @@ export type Hub = {
   openPanel(kind: PanelKind): void;
   openCard(slug: string): void;
   closeCard(): void;
+  /** The skill whose label card is open (on top of everything). */
+  label: string | null;
+  openLabel(id: string): void;
+  closeLabel(): void;
   /** Closes the panel and any card over it. */
   closePanel(): void;
   /** Phones see a third of the wall: which part (0 window, 1 her, 2 display shelf, 3 TV and board). */
@@ -69,6 +78,8 @@ export function BarHub({ children }: { children: ReactNode }) {
   const [view, setView] = useState(1);
   const [panel, setPanel] = useState<PanelKind | null>(null);
   const [card, setCard] = useState<string | null>(null);
+  const [bottle, setBottle] = useState<string | null>(null);
+  const [label, setLabel] = useState<string | null>(null);
   const sipping = useRef(0);
   const takeAway = useRef(0);
 
@@ -89,6 +100,7 @@ export function BarHub({ children }: { children: ReactNode }) {
     (slug: string) => {
       cancelAnimationFrame(sipping.current);
       clearTimeout(takeAway.current);
+      setBottle(null);
       setServed(slug);
       setFill(1);
       clink();
@@ -121,6 +133,21 @@ export function BarHub({ children }: { children: ReactNode }) {
     sipping.current = requestAnimationFrame(step);
   }, [drink, putBack]);
 
+  // One thing on the box at a time: taking a bottle puts the glass back.
+  const takeBottle = useCallback(
+    (id: string) => {
+      cancelAnimationFrame(sipping.current);
+      clearTimeout(takeAway.current);
+      setServed(null);
+      setBottle(id);
+      clink();
+      say(skillNode(id));
+      setLabel(id);
+    },
+    [clink, say],
+  );
+  const shelveBottle = useCallback(() => setBottle(null), []);
+
   const toggleBlinds = useCallback(() => {
     const next = NEXT_BLINDS[blinds];
     setBlinds(next);
@@ -139,22 +166,32 @@ export function BarHub({ children }: { children: ReactNode }) {
   }, [on, toggle, setJukeboxOpen, say]);
 
   const openPanel = useCallback((kind: PanelKind) => {
+    setLabel(null);
     setCard(null);
     setPanel(kind);
   }, []);
-  const openCard = useCallback((slug: string) => setCard(slug), []);
+  const openCard = useCallback((slug: string) => {
+    setLabel(null);
+    setCard(slug);
+  }, []);
+  const openLabel = useCallback((id: string) => setLabel(id), []);
+  const closeLabel = useCallback(() => setLabel(null), []);
   const closeCard = useCallback(() => setCard(null), []);
   const closePanel = useCallback(() => {
+    setLabel(null);
     setCard(null);
     setPanel(null);
   }, []);
 
   const value = useMemo<Hub>(
     () => ({
-      uiHidden, setUiHidden, served, fill, serve, putBack, sip, blinds, toggleBlinds, radio, say, dialog,
-      panel, card, openPanel, openCard, closeCard, closePanel, view, setView,
+      uiHidden, setUiHidden, served, fill, serve, putBack, sip, bottle, takeBottle, shelveBottle, blinds, toggleBlinds,
+      radio, say, dialog, panel, card, openPanel, openCard, closeCard, closePanel, label, openLabel, closeLabel, view, setView,
     }),
-    [uiHidden, served, fill, serve, putBack, sip, blinds, toggleBlinds, radio, say, panel, card, openPanel, openCard, closeCard, closePanel, view],
+    [
+      uiHidden, served, fill, serve, putBack, sip, bottle, takeBottle, shelveBottle, blinds, toggleBlinds, radio, say,
+      panel, card, openPanel, openCard, closeCard, closePanel, label, openLabel, closeLabel, view,
+    ],
   );
   return <HubContext.Provider value={value}>{children}</HubContext.Provider>;
 }

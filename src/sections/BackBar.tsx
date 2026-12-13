@@ -6,7 +6,9 @@ import { Hotspot } from "../bar/Hotspot";
 import { composeLayers } from "../bar/SceneLayer";
 import { drawText, textWidth } from "../bar/pixelFont";
 import { useReducedMotion } from "../bar/useScrollProgress";
-import { REMARK } from "../data/dialog";
+import { Bottle, BOTTLE_H, BOTTLE_W } from "../bar/Bottle";
+import { REMARK, toolNode } from "../data/dialog";
+import { barTools, bottleOf, shelves, TOOL_NAMES, type BarToolKind, type Skill } from "../data/skills";
 import { projects, type Project } from "../data/projects";
 import { barBack, barWall } from "../data/scenes";
 import { useHub, type BlindsState } from "./BarHub";
@@ -14,7 +16,8 @@ import { BrassPlate } from "./BrassPlate";
 
 /*
  * The interactive parts of the bar's back wall, drawn at the wall's own pixel size inside its box (so they zoom with
- * it): the project glasses on the lit display shelf, the window blinds, the chalkboard, and the jukebox radio.
+ * it): the project glasses on the lit display shelf, the skill bottles on the cabinet shelves with their strength
+ * legend, the window blinds, the chalkboard, the jukebox radio, and (over the counter) the bar tools and the cards.
  */
 
 const G = barBack.grid;
@@ -111,6 +114,98 @@ function ProjectGlass({ project, i, live }: { project: Project; i: number; live:
     </Hotspot>
   );
 }
+
+const C = barBack.cabinet;
+const pct = (x: number, y: number, w: number, h: number) => ({ x: (x / G.w) * 100, y: (y / G.h) * 100, w: (w / G.w) * 100, h: (h / G.h) * 100 });
+
+/** Bottle `i` of `n` on a cabinet shelf: spread evenly along it, standing on its plank, one wall pixel per sprite pixel. */
+function bottleRect(shelf: number, i: number, n: number) {
+  const step = (C.x1 - C.x0) / n;
+  const x = Math.round(C.x0 + (i + 0.5) * step - BOTTLE_W / 2);
+  return pct(x, C.planks[shelf] - BOTTLE_H, BOTTLE_W, BOTTLE_H);
+}
+
+function SkillBottle({ skill, rect, live }: { skill: Skill; rect: ReturnType<typeof pct>; live: boolean }) {
+  const { bottle, takeBottle } = useHub();
+  const taken = bottle === skill.id;
+  const away = useTween(taken ? 1 : 0, 420);
+  const spec = bottleOf(skill);
+  return (
+    <Hotspot
+      rect={rect}
+      label={`${skill.name}, ${skill.abv}% ABV. Take it down and read the label.`}
+      tag={
+        <BrassPlate>
+          {skill.name} · {skill.abv}%
+        </BrassPlate>
+      }
+      onClick={() => takeBottle(skill.id)}
+      live={live && !taken}
+    >
+      <span
+        className="absolute inset-0 transition-[translate] duration-150 group-hover:-translate-y-[2.2%] group-focus-visible:-translate-y-[2.2%]"
+        style={ditherStyle(1 - away, 2)}
+      >
+        <Bottle spec={spec} style={{ width: "100%", height: "100%", display: "block" }} />
+        <Bottle
+          spec={spec}
+          lit
+          className="absolute inset-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+          style={{ width: "100%", height: "100%", filter: "drop-shadow(0 0 4px #ff5fb8)" }}
+        />
+      </span>
+    </Hotspot>
+  );
+}
+
+/** The strength legend: a small brass plate on the cabinet's left drawer. */
+const LEGEND = { w: 26, h: 5 };
+function drawLegend(ctx: CanvasRenderingContext2D) {
+  const { w, h } = LEGEND;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#1a0e08";
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#e0b25a";
+  ctx.fillRect(1, 1, w - 2, h - 2);
+  ctx.fillStyle = "#ffe7a3";
+  ctx.fillRect(1, 1, w - 2, 1);
+  // engraving: a row of bottles growing stronger, left to right
+  ctx.fillStyle = "#6b4a1c";
+  for (let i = 0; i < 6; i++) ctx.fillRect(3 + i * 4, 3 - Math.min(1, i >> 1), 2, 1 + Math.min(1, i >> 1));
+}
+
+function StrengthLegend({ live }: { live: boolean }) {
+  const { say } = useHub();
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = ref.current?.getContext("2d");
+    if (ctx) drawLegend(ctx);
+  }, []);
+  return (
+    <Hotspot
+      rect={pct(C.legend.x, C.legend.y, LEGEND.w, LEGEND.h)}
+      label="Brass plate: the stronger, the more fundamental"
+      tag={<BrassPlate>the stronger, the more fundamental</BrassPlate>}
+      tagAt="bottom"
+      onClick={() => say(REMARK.abv)}
+      live={live}
+    >
+      <canvas ref={ref} width={LEGEND.w} height={LEGEND.h} className="pixelated pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
+    </Hotspot>
+  );
+}
+
+/** The skill bottles on both cabinet shelves, and the legend under them. */
+const SkillShelves = memo(function SkillShelves({ live }: { live: boolean }) {
+  return (
+    <>
+      {shelves.map((row, shelf) =>
+        row.map((skill, i) => <SkillBottle key={skill.id} skill={skill} rect={bottleRect(shelf, i, row.length)} live={live} />),
+      )}
+      <StrengthLegend live={live} />
+    </>
+  );
+});
 
 /** Blinds poses: `drop` is the share of the window covered, `tilt` 0 = slats open (city between), 1 = shut. */
 const POSES: Record<BlindsState, { drop: number; tilt: number }> = {
@@ -327,13 +422,173 @@ export const CardHolder = memo(function CardHolder({ live }: { live: boolean }) 
   );
 });
 
+/** The bar tools' sprites, in wall pixels: [width, height, draw at (x, y) = top-left]. */
+type Px = (color: string, x: number, y: number, w?: number, h?: number) => void;
+const TOOL_ART: Record<BarToolKind, { w: number; h: number; draw(px: Px): void }> = {
+  // a Boston shaker: steel tin, glass on top
+  shaker: {
+    w: 7, h: 16,
+    draw(px) {
+      px("#bfe9ff", 1, 0, 5, 1);
+      px("#8fb3c8", 1, 1, 5, 5);
+      px("#dff4ff", 2, 1, 1, 5);
+      px("#4a5a6a", 0, 6, 7, 1);
+      px("#c9d3dc", 0, 7, 7, 8);
+      px("#ffffff", 1, 7, 1, 8);
+      px("#7a8794", 5, 7, 2, 8);
+      px("#4a5a6a", 0, 15, 7, 1);
+    },
+  },
+  // a bar spoon standing in a mixing glass
+  spoon: {
+    w: 7, h: 16,
+    draw(px) {
+      px("#e9dcff", 4, 0, 2, 1);
+      px("#c9bdf0", 4, 1, 1, 7);
+      px("#c9bdf0", 0, 7, 7, 1);
+      px("#7a6aa8", 0, 8, 1, 8);
+      px("#7a6aa8", 6, 8, 1, 8);
+      px("#3a2650", 1, 8, 5, 7);
+      px("#c9bdf0", 4, 8, 1, 6);
+      px("#7a6aa8", 0, 15, 7, 1);
+    },
+  },
+  // a double jigger
+  jigger: {
+    w: 5, h: 9,
+    draw(px) {
+      px("#e0e6ee", 0, 0, 5, 1);
+      px("#aab6c2", 1, 1, 3, 2);
+      px("#7a8794", 2, 3, 1, 2);
+      px("#aab6c2", 1, 5, 3, 3);
+      px("#e0e6ee", 0, 8, 5, 1);
+    },
+  },
+  // a Hawthorne strainer lying flat, its spring showing
+  strainer: {
+    w: 9, h: 4,
+    draw(px) {
+      px("#aab6c2", 0, 1, 6, 2);
+      px("#e0e6ee", 1, 1, 4, 1);
+      px("#7a8794", 6, 2, 3, 1);
+      for (let x = 0; x < 6; x += 2) px("#ffffff", x, 3, 1, 1);
+    },
+  },
+  // a tip jar with a few coins
+  tipjar: {
+    w: 8, h: 11,
+    draw(px) {
+      px("#c9bdf0", 1, 0, 6, 1);
+      px("#7a6aa8", 0, 1, 1, 9);
+      px("#7a6aa8", 7, 1, 1, 9);
+      px("#241634", 1, 1, 6, 9);
+      px("#ffe7a3", 2, 7, 4, 3);
+      px("#e0b25a", 3, 6, 2, 1);
+      px("#f3e9f7", 2, 3, 4, 2);
+      px("#7a6aa8", 0, 10, 8, 1);
+    },
+  },
+  // an ice bucket with ice peeking out
+  bucket: {
+    w: 11, h: 10,
+    draw(px) {
+      px("#e8f6ff", 2, 0, 3, 2);
+      px("#bfe9ff", 5, 0, 3, 2);
+      px("#5a6a7a", 0, 2, 11, 1);
+      px("#aab6c2", 1, 3, 9, 6);
+      px("#e0e6ee", 2, 3, 1, 6);
+      px("#7a8794", 8, 3, 2, 6);
+      px("#5a6a7a", 1, 9, 9, 1);
+    },
+  },
+};
+
+/** One bar tool drawn on its own, for the shelves panel. */
+export function BarToolArt({ tool, px = 4 }: { tool: BarToolKind; px?: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const art = TOOL_ART[tool];
+  useEffect(() => {
+    const ctx = ref.current?.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, art.w, art.h);
+    art.draw((color, x, y, w = 1, h = 1) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+    });
+  }, [art]);
+  return <canvas ref={ref} width={art.w} height={art.h} className="pixelated" style={{ width: art.w * px, height: art.h * px }} aria-hidden />;
+}
+
+/** The tools on the mat, left to right, each standing on the mat's top (x in mat pixels). */
+const MAT = barBack.barTools;
+const TOOL_SPOTS = (() => {
+  let x = 3;
+  return barTools.map((t) => {
+    const art = TOOL_ART[t.tool];
+    const spot = { tool: t, x, y: MAT.h - 3 - art.h };
+    x += art.w + 2;
+    return spot;
+  });
+})();
+
+/** The bar mat and its tools in one small canvas (MAT.w x MAT.h). */
+function drawBarTools(ctx: CanvasRenderingContext2D) {
+  ctx.clearRect(0, 0, MAT.w, MAT.h);
+  const at = (ox: number, oy: number): Px => (color, x, y, w = 1, h = 1) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(ox + x, oy + y, w, h);
+  };
+  // the rubber mat
+  const m = at(0, MAT.h - 3);
+  m("#0c0614", 0, 0, MAT.w, 3);
+  m("#2a1838", 1, 0, MAT.w - 2, 2);
+  for (let x = 2; x < MAT.w - 2; x += 3) m("#3e2658", x, 0, 1, 1);
+  for (const s of TOOL_SPOTS) TOOL_ART[s.tool.tool].draw(at(s.x, s.y));
+}
+
+/** The bar tools (the dev tools) on a mat on the back counter: a name tag on hover, a line from her on click. */
+const BarTools = memo(function BarTools({ live }: { live: boolean }) {
+  const { say } = useHub();
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = ref.current?.getContext("2d");
+    if (ctx) drawBarTools(ctx);
+  }, []);
+  return (
+    <>
+      <canvas
+        ref={ref}
+        width={MAT.w}
+        height={MAT.h}
+        className="pixelated pointer-events-none absolute"
+        style={{ left: `${(MAT.x / G.w) * 100}%`, top: `${(MAT.y / G.h) * 100}%`, width: `${(MAT.w / G.w) * 100}%`, height: `${(MAT.h / G.h) * 100}%` }}
+        aria-hidden
+      />
+      {TOOL_SPOTS.map(({ tool, x, y }) => {
+        const art = TOOL_ART[tool.tool];
+        return (
+          <Hotspot
+            key={tool.id}
+            rect={pct(MAT.x + x, MAT.y + y, art.w, art.h)}
+            label={`${tool.name}, the ${TOOL_NAMES[tool.tool]}`}
+            tag={<BrassPlate>{tool.name}</BrassPlate>}
+            onClick={() => say(toolNode(tool.id))}
+            live={live}
+          />
+        );
+      })}
+    </>
+  );
+});
+
 /** Everything clickable on the wall. `live`: the HUD is up and the room can be clicked. */
 export const BackBar = memo(function BackBar({ live }: { live: boolean }) {
-  const { blinds, toggleBlinds, radio, say, served, putBack } = useHub();
-  // Leaving the bar (scrolling back out), the glass goes back on the shelf.
+  const { blinds, toggleBlinds, radio, say, served, putBack, bottle, shelveBottle } = useHub();
+  // Leaving the bar (scrolling back out), the glass or the bottle goes back on its shelf.
   useEffect(() => {
     if (!live && served) putBack();
-  }, [live, served, putBack]);
+    if (!live && bottle) shelveBottle();
+  }, [live, served, putBack, bottle, shelveBottle]);
   const [cover, setCover] = useState(0);
   const next = { half: "close", down: "raise", up: "lower" }[blinds];
   const win = barBack.window;
@@ -361,6 +616,8 @@ export const BackBar = memo(function BackBar({ live }: { live: boolean }) {
       <Hotspot rect={barBack.board} label="Menu board" tag={<span className="pixel-bevel block bg-cell px-2 py-1 font-pixel text-[10px] text-hot">▸ menu</span>} onClick={() => say(REMARK.board)} live={live}>
         <Chalkboard />
       </Hotspot>
+      <SkillShelves live={live} />
+      <BarTools live={live} />
       {Array.from({ length: D.slots }, (_, i) => {
         const p = shelfProjects[i];
         if (p) return <ProjectGlass key={p.slug} project={p} i={i} live={live} />;

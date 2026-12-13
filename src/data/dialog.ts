@@ -1,5 +1,6 @@
 import { MAX_TIPSY, TIPSY_LINES } from "../bar/tipsy";
 import type { Project } from "./projects";
+import { barTools, skills, strength } from "./skills";
 import type { DialogChoice as Choice, DialogNode as Node, DialogScript as Script } from "../bar/VnDialog";
 
 /** Things a reply can make happen outside the dialog. `BartenderDialog` wires them up. */
@@ -17,7 +18,10 @@ export type DialogAction =
   | "open"
   | "repo"
   | "sip"
-  | "putBack";
+  | "putBack"
+  /** The bottle on the counter: its label card, put it back on the shelf. */
+  | "label"
+  | "shelve";
 
 export type DialogChoice = Choice<DialogAction>;
 export type DialogNode = Node<DialogAction>;
@@ -48,6 +52,11 @@ export function greetingLine({ hour, visits, tipsy }: Greeting): string {
 /** The node a glass on the back bar leads to. */
 export const projectNode = (slug: string) => `project:${slug}`;
 
+/** The node a skill bottle leads to. */
+export const skillNode = (id: string) => `skill:${id}`;
+/** The node a bar tool on the counter leads to. */
+export const toolNode = (id: string) => `tool:${id}`;
+
 /** Short remarks for the things in the room; `BarScene` hotspots jump to these. */
 export const REMARK = {
   blindsDown: "blinds:down",
@@ -57,6 +66,7 @@ export const REMARK = {
   radioOff: "radio:off",
   board: "board",
   cards: "cards",
+  abv: "abv",
 } as const;
 
 /** What she says when you order another one at `level` drinks in. */
@@ -137,10 +147,11 @@ export function bartenderScript({
       id: "pour",
       lines: [
         "Everything on the shelves behind me. Every bottle is something I work with.",
-        "Off shift I mess with cryptography and chat bots. Here's the list.",
+        "The stronger it is, the deeper it goes. Top shelf is the hard stuff. Pick one and I'll pour you the story.",
+        "Off shift I mess with cryptography and chat bots. The tools are on the counter.",
       ],
       choices: [
-        { label: "Show me", action: "skills", to: MORE },
+        { label: "Show me the shelves", action: "skills", to: MORE },
         { label: "Later", to: MORE },
       ],
     },
@@ -176,6 +187,34 @@ export function bartenderScript({
         { label: "Put it back", action: "putBack", to: MORE },
       ] satisfies DialogChoice[],
     })),
+    ...skills.map((s) => ({
+      id: skillNode(s.id),
+      lines: [s.line ?? `${s.name}. ${s.abv}%: ${strength(s.abv).meaning}.`],
+      choices: [
+        { label: "Read the label", action: "label", to: "bottle" },
+        { label: "Put it back", action: "shelve", to: MORE },
+      ] satisfies DialogChoice[],
+    })),
+    {
+      id: "bottle",
+      lines: ["Take your time with it."],
+      choices: [
+        { label: "Read the label", action: "label", to: "bottle" },
+        { label: "Put it back", action: "shelve", to: MORE },
+      ],
+    },
+    ...barTools.map((t) => ({ id: toolNode(t.id), lines: [t.line], next: MORE })),
+    {
+      id: REMARK.abv,
+      lines: [
+        "The proof's on every label. The stronger the bottle, the more fundamental the skill.",
+        "Beer's a library I picked up for one job. Cask strength is what everything else stands on.",
+      ],
+      choices: [
+        { label: "Show me the shelves", action: "skills", to: MORE },
+        { label: "Got it", to: MORE },
+      ],
+    },
     {
       id: "served",
       lines: ["It's yours as long as you like."],

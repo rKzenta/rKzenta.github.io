@@ -44,15 +44,18 @@ export const street = {
 
 const BAR_GRID = { w: 512, h: 341 };
 
-/** Dev only: `?layers=-tv,-bottles-top` leaves those props out of the bar wall. */
-const hiddenProps = new Set(
-  import.meta.env.DEV
+/** Props of the art that code draws instead: the cabinet's bottles are the skill bottles (`BackBar`). */
+const CODE_DRAWN = ["bottles-top", "bottles-bottom"];
+/** Left out of the bar wall: the code-drawn ones, and in dev `?layers=-tv,-lantern`. */
+const hiddenProps = new Set([
+  ...CODE_DRAWN,
+  ...(import.meta.env.DEV
     ? (new URLSearchParams(location.search).get("layers") ?? "")
         .split(",")
         .filter((s) => s.startsWith("-"))
         .map((s) => s.slice(1))
-    : [],
-);
+    : []),
+]);
 
 /** The bar's back wall as layers: the empty room plate and its props (`tools/art/slice.py`, `barLayers.ts`). */
 export const barWall: SceneLayers = { grid: BAR_GRID, plate: BAR_PLATE, atlas: BAR_ATLAS, props: BAR_PROPS, hidden: hiddenProps };
@@ -100,6 +103,12 @@ export const barBack = {
    * the LED strip at its top and the plank the glasses stand on (y, percent from the top).
    */
   display: { x0: 48.5, x1: 79.5, top: 30.5, y: 44.2, slots: 5 },
+  /**
+   * The cabinet's two bottle shelves (wall pixels): the inner span between the side posts and the top of each plank,
+   * top shelf first. The skill bottles stand on them; `legend` is the top-left of the strength plate on the left drawer
+   * of the cabinet's base.
+   */
+  cabinet: { x0: 250, x1: 404, planks: [95, 217] as const, legend: { x: 267, y: 229 } },
   /** Where she stands (center, percent): on the plain wall left of the cabinet, so the display shelf stays in view. */
   bartender: { x: 34.5 },
   /** Middle of the display shelf, the third phone view. */
@@ -109,6 +118,11 @@ export const barBack = {
    * at wall y 261) left of the two bottles on the right, where the dialog box doesn't cover it on desktop.
    */
   cardHolder: { x: (420 / BAR_GRID.w) * 100, y: (257 / BAR_GRID.h) * 100, w: (16 / BAR_GRID.w) * 100, h: (11 / BAR_GRID.h) * 100 },
+  /**
+   * The bar mat with the bar tools (code-drawn, wall pixels), on the back counter in front of the cabinet's drawers
+   * (its top at wall y 238), clear of her and above the dialog box.
+   */
+  barTools: { x: 336, y: 222, w: 68, h: 19 },
   /** Lights over the art: the ceiling, pendant and display ones belong to the plate, the rest to their prop. */
   glows: wallGlows([
     { x: 24.7, y: 23, w: 12, h: 16, color: "#ff5fb8", mode: "pulse" },

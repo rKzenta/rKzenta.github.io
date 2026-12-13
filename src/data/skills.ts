@@ -1,59 +1,218 @@
-import type { Palette } from "../bar/PixelSprite";
+import type { BottleShape, BottleSpec } from "../bar/Bottle";
+import { projects } from "./projects";
 
-export type Skill = { key: string; name: string; desc: string; tag: string; rows: string[]; palette: Palette };
+/*
+ * The skills, as bottles on the cabinet shelves behind the bartender. Strength (ABV) is how fundamental a skill is:
+ * beer for narrow libraries, wine for supporting tech, liqueur for frameworks, spirits for languages and runtimes, cask
+ * strength for the foundations. The bottle's shape follows the strength, its label color the category.
+ */
 
-// 16x16 sprites ported 1:1 from SPRITES in rKzenta/_variants/generators/gen4.py (the README skills menu).
-const BASE: Palette = { g: "#e9dcff", G: "#8f7fb0", w: "#ffffff" };
+export type SkillId =
+  | "csharp"
+  | "dotnet"
+  | "nativeaot"
+  | "cpp"
+  | "com"
+  | "win32"
+  | "wpf"
+  | "avalonia"
+  | "winforms"
+  | "aspnetcore"
+  | "blazor"
+  | "rest"
+  | "crypto"
+  | "pqc"
+  | "telegram"
+  | "discord";
+
+export type SkillCategory = "language" | "platform" | "framework" | "library" | "tool" | "domain";
+
+export type Skill = {
+  id: SkillId;
+  name: string;
+  category: SkillCategory;
+  /** 4..70: how fundamental the skill is. 40 and up stand on the top shelf. */
+  abv: number;
+  /** What I did with it, printed on the label card. */
+  note: string;
+  /** What she says when she takes the bottle down; defaults to the name and what its strength means. */
+  line?: string;
+  /** The year I started with it; the card shows the years only when it is set. */
+  since?: number;
+  /** Look overrides: shape, liquid, label or cap color. */
+  bottle?: Partial<BottleSpec>;
+};
 
 export const skills: Skill[] = [
   {
-    key: "neat", name: "C# Neat", desc: "C#, .NET, NativeAOT", tag: "house",
-    rows: ["................", "................", "................", "................",
-      "...........oo...", "..gggggggggogg..", "..g........o.g..", "..gPPPPPPPPPPg..",
-      "..gPiiiPPPPPPg..", "..gPiwiPPPPPPg..", "..gPiiiPPPpPPg..", "..gPPPPPPPPPPg..",
-      "..gPPPPPPPPPPg..", "..gggggggggggg..", "..GGGGGGGGGGGG..", "................"],
-    palette: { ...BASE, P: "#9d4edd", p: "#c084fc", i: "#bfe9ff", o: "#ff8a3d" },
+    id: "crypto", name: "Cryptography", category: "domain", abv: 66,
+    note: "Applied cryptography off the clock: AES, hashing, key handling, and getting the boring details right.",
+    line: "Cryptography. Absinthe: one wrong drop and the whole thing is poison.",
+    bottle: { liquid: ["#86efac", "#15803d"] },
   },
   {
-    key: "rocks", name: "Native Shell on the Rocks", desc: "C++, COM shell extensions, Win32", tag: "strong",
-    rows: ["................", "................", "...gggggggggg...", "...g........g...",
-      "...g.iii....g...", "...gRiwiRRRRg...", "...gRiiiRiiig...", "...gRRRRRiwig...",
-      "...gRRRRRiiig...", "...gRRRRRRRRg...", "...gRRrRRRRRg...", "...gRRRRRRRRg...",
-      "...gRRRRRRRRg...", "...gggggggggg...", "...GGGGGGGGGG...", "................"],
-    palette: { ...BASE, R: "#ff5fb8", r: "#ffd6ec", i: "#bfe9ff" },
+    id: "win32", name: "Win32", category: "platform", abv: 62,
+    note: "The layer under every Windows UI: windows, messages, hooks, monitors. NeoDock talks to it directly.",
+    line: "Win32. The oldest bottle on the shelf, and still the one everything else is made from.",
+    bottle: { shape: "gin", liquid: ["#7dd3fc", "#0369a1"] },
   },
   {
-    key: "spritz", name: "XAML Spritz", desc: "WPF, Avalonia, WinForms", tag: "smooth",
-    rows: ["...........oo...", "....ggggggggo...", "....g......g....", "....gOOOOOOg....",
-      "....gObOOOOg....", "....gOOOObOg....", "....gOOOOOOg....", ".....gObOOg.....",
-      "......gOOg......", ".......gg.......", ".......gg.......", ".......gg.......",
-      ".......gg.......", ".....gggggg.....", "................", "................"],
-    palette: { ...BASE, O: "#ff9f43", b: "#ffe0b3", o: "#4ade80" },
+    id: "com", name: "COM shell extensions", category: "platform", abv: 58,
+    note: "Shell extensions in C++: context menus and handlers that run inside Explorer itself.",
+    bottle: { liquid: ["#fb923c", "#9a3412"] },
   },
   {
-    key: "sunrise", name: "Blazor Sunrise", desc: "ASP.NET Core, Blazor, REST APIs", tag: "light",
-    rows: ["..........ss....", ".........s......", "....gggggsgg....", "....g....s.g....",
-      "....gYYYYsYg....", "....gYYYYYYg....", "....gyyyyyyg....", "....gOOOOOOg....",
-      "....gOOOOOOg....", "....gRRRRRRg....", "....gRRRRRRg....", "....gCCCCCCg....",
-      "....gCCCCCCg....", "....gggggggg....", "....GGGGGGGG....", "................"],
-    palette: { ...BASE, Y: "#fde68a", y: "#fbbf24", O: "#fb923c", R: "#f43f5e", C: "#be123c", s: "#c084fc" },
+    id: "nativeaot", name: "NativeAOT", category: "platform", abv: 55,
+    note: ".NET compiled ahead of time into one native binary: no runtime to install, instant start. NeoDock ships this way.",
+    line: "NativeAOT. Distilled down to one binary. Starts before you finish clicking.",
+    bottle: { liquid: ["#fde68a", "#d97706"] },
   },
   {
-    key: "sour", name: "Cipher Sour", desc: "applied cryptography, AES, post-quantum", tag: "bitter",
-    rows: ["................", "...........kk...", "..........k..k..", "..........kkkk..",
-      "..........kLkk..", ".gggggggggkkkkg.", ".gVVVVVVVVVVVVg.", "..gVVvVVVVVVVg..",
-      "...gVVVVVVVVg...", "....ggVVVVgg....", "......gggg......", ".......gg.......",
-      ".......gg.......", ".......gg.......", ".....gggggg.....", "................"],
-    palette: { ...BASE, V: "#4ade80", v: "#bbf7d0", k: "#fde68a", L: "#0a0510" },
+    id: "pqc", name: "Post-quantum crypto", category: "domain", abv: 55,
+    note: "Reading up on the new post-quantum standards and trying them out.",
+    line: "Post-quantum. Still in the lab flask. Ask me again in a few years.",
+    bottle: { shape: "flask", liquid: ["#a5f3fc", "#0e7490"] },
   },
   {
-    key: "fizz", name: "Bot Fizz", desc: "Telegram and Discord bots", tag: "sweet",
-    rows: ["........a.......", ".......aaa......", "......gBBg......", "......gBBg......",
-      "......gBBg......", ".....gBBBBg.....", "....gBBBBBBg....", "....gBeBBeBg....",
-      "....gBeBBeBg....", "....gBBBBBBg....", "....gBmmmmBg....", "....gBBBBBBg....",
-      "....gBbBBBBg....", "....gBBBbBBg....", "....gggggggg....", "................"],
-    palette: { ...BASE, B: "#22d3ee", b: "#e0f2fe", e: "#0a0510", m: "#0a0510", a: "#ff5fb8" },
+    id: "cpp", name: "C++", category: "language", abv: 45,
+    note: "For when something has to go fast or deep: native code next to the .NET side.",
+    bottle: { liquid: ["#fbbf24", "#b45309"] },
+  },
+  {
+    id: "csharp", name: "C#", category: "language", abv: 42,
+    note: "My main language: desktop apps, tools and services. NeoDock is all C#.",
+    line: "C#. The house spirit. Most of what I pour has some in it.",
+    bottle: { shape: "gin", liquid: ["#d8b4fe", "#7e22ce"] },
+  },
+  {
+    id: "dotnet", name: ".NET", category: "platform", abv: 40,
+    note: "The runtime under most of what I build, from WinForms tools to ASP.NET Core services.",
+    bottle: { shape: "whisky", liquid: ["#c084fc", "#5b21b6"] },
+  },
+  {
+    id: "aspnetcore", name: "ASP.NET Core", category: "framework", abv: 30,
+    note: "Web backends and APIs on .NET.",
+    bottle: { liquid: ["#c4b5fd", "#4c1d95"] },
+  },
+  {
+    id: "wpf", name: "WPF", category: "framework", abv: 28,
+    note: "XAML desktop UI for Windows apps.",
+    bottle: { liquid: ["#93c5fd", "#1d4ed8"] },
+  },
+  {
+    id: "avalonia", name: "Avalonia", category: "framework", abv: 26,
+    note: "Cross-platform XAML UI. NeoDock's dock is drawn with it.",
+    bottle: { liquid: ["#f9a8d4", "#be185d"] },
+  },
+  {
+    id: "winforms", name: "WinForms", category: "framework", abv: 22,
+    note: "The classic: quick Windows tools and utilities.",
+    line: "WinForms. Vermouth: old-fashioned, but half the classics need it.",
+    bottle: { shape: "wine", liquid: ["#fca5a5", "#991b1b"] },
+  },
+  {
+    id: "blazor", name: "Blazor", category: "framework", abv: 14,
+    note: "Web UI in C# instead of JavaScript.",
+    bottle: { liquid: ["#e9d5ff", "#7e22ce"] },
+  },
+  {
+    id: "rest", name: "REST APIs", category: "domain", abv: 12,
+    note: "HTTP APIs, to build and to talk to.",
+    bottle: { liquid: ["#fef3c7", "#ca8a04"] },
+  },
+  {
+    id: "telegram", name: "Telegram bots", category: "library", abv: 5,
+    note: "Chat bots for Telegram.",
+    bottle: { liquid: ["#7dd3fc", "#0284c7"] },
+  },
+  {
+    id: "discord", name: "Discord bots", category: "library", abv: 5,
+    note: "Chat bots for Discord.",
+    bottle: { liquid: ["#a5b4fc", "#4338ca"] },
   },
 ];
 
-export const barTools = "cs,dotnet,cpp,visualstudio,vscode,git,github,githubactions,windows";
+const byId = new Map(skills.map((s) => [s.id, s]));
+export const skillById = (id: string): Skill | undefined => byId.get(id as SkillId);
+
+/** What a strength means: the drink it pours like and the kind of skill. */
+export function strength(abv: number): { drink: string; meaning: string } {
+  if (abv < 10) return { drink: "beer", meaning: "a narrow library or SDK" };
+  if (abv < 18) return { drink: "wine", meaning: "supporting tech" };
+  if (abv < 35) return { drink: "liqueur", meaning: "a framework" };
+  if (abv < 50) return { drink: "spirit", meaning: "a language or runtime" };
+  return { drink: "cask strength", meaning: "a foundation: everything else stands on it" };
+}
+
+/** The strength scale, weakest first, for the legend. */
+export const STRENGTHS = [5, 12, 25, 42, 60].map((abv) => ({ abv, ...strength(abv) }));
+
+const SHAPE_BY_ABV: [number, BottleShape][] = [
+  [10, "longneck"],
+  [18, "wine"],
+  [35, "liqueur"],
+  [42, "gin"],
+  [50, "whisky"],
+  [60, "decanter"],
+  [Infinity, "absinthe"],
+];
+
+export const LABEL_COLOR: Record<SkillCategory, string> = {
+  language: "#ff5fb8",
+  platform: "#c084fc",
+  framework: "#fbbf24",
+  library: "#22d3ee",
+  tool: "#e9dcff",
+  domain: "#4ade80",
+};
+
+const specs = new Map<SkillId, BottleSpec>();
+/** The bottle a skill is poured from: shape by strength, label by category, overrides from `skill.bottle`. */
+export function bottleOf(s: Skill): BottleSpec {
+  let spec = specs.get(s.id);
+  if (!spec) {
+    spec = {
+      shape: SHAPE_BY_ABV.find(([max]) => s.abv < max)![1],
+      liquid: ["#fbbf24", "#b45309"],
+      label: LABEL_COLOR[s.category],
+      cap: s.abv >= 40 ? "#e0b25a" : s.abv < 10 ? "#c2185b" : "#b9a6c8",
+      abv: s.abv,
+      ...s.bottle,
+    };
+    specs.set(s.id, spec);
+  }
+  return spec;
+}
+
+/** The two bottle shelves of the cabinet, top first: 40% and up on top, strongest first, then by category. */
+export const shelves: [Skill[], Skill[]] = (() => {
+  const order: SkillCategory[] = ["language", "platform", "framework", "domain", "library", "tool"];
+  const sorted = [...skills].sort((a, b) => b.abv - a.abv || order.indexOf(a.category) - order.indexOf(b.category));
+  return [sorted.filter((s) => s.abv >= 40), sorted.filter((s) => s.abv < 40)];
+})();
+
+/** The projects (cocktails) a skill goes into. */
+export const projectsWith = (id: SkillId) => projects.filter((p) => p.ingredients.includes(id));
+
+/** Dev tools are not bottles: they are the bar tools on the counter. */
+export type BarToolKind = "shaker" | "spoon" | "jigger" | "strainer" | "tipjar" | "bucket";
+export type BarTool = { id: string; name: string; tool: BarToolKind; line: string };
+
+export const barTools: BarTool[] = [
+  { id: "visualstudio", name: "Visual Studio", tool: "shaker", line: "Visual Studio. The big shaker: anything heavy gets mixed in there." },
+  { id: "vscode", name: "VS Code", tool: "spoon", line: "VS Code. The bar spoon: light, quick, always within reach." },
+  { id: "git", name: "Git", tool: "jigger", line: "Git. The jigger: every pour measured, every change on record." },
+  { id: "githubactions", name: "GitHub Actions", tool: "strainer", line: "GitHub Actions. The strainer: nothing reaches the glass until the checks pass." },
+  { id: "github", name: "GitHub", tool: "tipjar", line: "GitHub. The tip jar. Stars are welcome." },
+  { id: "windows", name: "Windows", tool: "bucket", line: "Windows. The ice bucket: it goes into everything I serve." },
+];
+
+/** What a bar tool is, for its tag and the panel. */
+export const TOOL_NAMES: Record<BarToolKind, string> = {
+  shaker: "shaker",
+  spoon: "bar spoon",
+  jigger: "jigger",
+  strainer: "strainer",
+  tipjar: "tip jar",
+  bucket: "ice bucket",
+};

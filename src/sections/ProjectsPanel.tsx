@@ -64,7 +64,7 @@ export function ProjectsPanel() {
 }
 
 /** This slot's piece of a shelf plank (the pieces join into one shelf per row), with the warm strip light under it. */
-function Plank({ children }: { children?: ReactNode }) {
+export function Plank({ children }: { children?: ReactNode }) {
   return (
     <span className="relative flex h-6 w-full items-center justify-center bg-[linear-gradient(#8a5634_0_2px,#5a3420_2px,#3a1f12_70%,#2a160e)] shadow-[0_12px_28px_rgba(251,146,60,0.3)]">
       {children}

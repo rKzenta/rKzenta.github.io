@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { TIPSY_LINES, useTipsy } from "../bar/tipsy";
 import type { Project } from "../data/projects";
+import { skillById } from "../data/skills";
+import { useHub } from "./BarHub";
 import { BarModal } from "./BarModal";
 import { ProjectArt } from "./ProjectArt";
 
@@ -16,6 +18,7 @@ export function RecipeCard({ project, onClose }: { project: Project | null; onCl
 function Recipe({ p }: { p: Project }) {
   const [fill, setFill] = useState(1);
   const { level, drink } = useTipsy();
+  const { openLabel } = useHub();
 
   const sip = () => {
     if (fill <= 0) return setFill(1);
@@ -44,12 +47,22 @@ function Recipe({ p }: { p: Project }) {
             <dt className="font-pixel text-xs text-pink">ingredients</dt>
             <dd className="mt-1">
               <ul className="space-y-0.5">
-                {p.ingredients.map((i) => (
-                  <li key={i} className="flex justify-between border-b border-dashed border-edge">
-                    <span>{i}</span>
-                    <span className="text-dim">×1</span>
-                  </li>
-                ))}
+                {p.ingredients.map((id) => {
+                  const s = skillById(id);
+                  return (
+                    <li key={id} className="border-b border-dashed border-edge">
+                      <button
+                        type="button"
+                        onClick={() => openLabel(id)}
+                        className="flex w-full cursor-pointer justify-between text-left hover:text-pink"
+                        aria-label={`${s?.name ?? id}: read the bottle's label`}
+                      >
+                        <span>{s?.name ?? id}</span>
+                        <span className="text-dim">{s ? `${s.abv}%` : ""}</span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </dd>
           </div>

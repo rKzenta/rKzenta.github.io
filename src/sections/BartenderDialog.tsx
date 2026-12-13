@@ -7,6 +7,8 @@ import { ditherStyle } from "../bar/DitherDissolve";
 import { bartenderScript, greetingLine, START, type DialogAction } from "../data/dialog";
 import { profile } from "../data/profile";
 import { projects } from "../data/projects";
+import { bottleOf, skillById } from "../data/skills";
+import { Bottle } from "../bar/Bottle";
 import { GlassArt, shelfOverflow, shelfProjects } from "./BackBar";
 import { useHub } from "./BarHub";
 import { BrassPlate } from "./BrassPlate";
@@ -78,6 +80,12 @@ export function BartenderDialog({ active, className }: { active?: boolean; class
         case "putBack":
           hub.putBack();
           break;
+        case "label":
+          if (hub.bottle) hub.openLabel(hub.bottle);
+          break;
+        case "shelve":
+          hub.shelveBottle();
+          break;
       }
     },
     [on, toggle, drink, glass, hub],
@@ -86,6 +94,7 @@ export function BartenderDialog({ active, className }: { active?: boolean; class
   return (
     <div className="relative">
       <ServedGlass />
+      <ServedBottle />
       <VnDialog
       ref={hub.dialog}
       speaker={profile.handle}
@@ -101,28 +110,24 @@ export function BartenderDialog({ active, className }: { active?: boolean; class
 }
 
 /**
- * The glass she took off the shelf, standing on the dialog box's top edge with its brass plate. It dithers in when
- * served and out when it goes back (put back, or taken away after it was drunk); the last glass is kept for the exit.
+ * Dithers a thing onto the dialog box while `value` is set and off when it is cleared; the last value is kept for the
+ * exit. Returns what to show and the dither progress.
  */
-function ServedGlass() {
-  const { served, fill } = useHub();
+function useOnTheBox(value: string | null) {
   const reduced = useReducedMotion();
-  const [shown, setShown] = useState(served);
+  const [shown, setShown] = useState(value);
   const [p, setPState] = useState(0);
   const pNow = useRef(0);
-  const setP = (v: number) => {
-    pNow.current = v;
-    setPState(v);
-  };
-  const last = useRef(fill);
-  if (served) last.current = fill;
-
   useEffect(() => {
-    if (served) setShown(served);
-    const target = served ? 1 : 0;
+    const setP = (v: number) => {
+      pNow.current = v;
+      setPState(v);
+    };
+    if (value) setShown(value);
+    const target = value ? 1 : 0;
     if (reduced) {
       setP(target);
-      if (!served) setShown(null);
+      if (!value) setShown(null);
       return;
     }
     const start = performance.now();
@@ -132,21 +137,52 @@ function ServedGlass() {
       const t = Math.min(1, (performance.now() - start) / 420);
       setP(from + (target - from) * t);
       if (t < 1) timer = window.setTimeout(tick, 420 / 16);
-      else if (!served) setShown(null);
+      else if (!value) setShown(null);
     };
     tick();
     return () => clearTimeout(timer);
-  }, [served, reduced]);
+  }, [value, reduced]);
+  return [shown, p] as const;
+}
 
+const ON_THE_BOX = "pointer-events-none absolute right-6 bottom-full -mb-1 flex flex-col items-center sm:right-10";
+
+/**
+ * The glass she took off the shelf, standing on the dialog box's top edge with its brass plate. It dithers in when
+ * served and out when it goes back (put back, or taken away after it was drunk).
+ */
+function ServedGlass() {
+  const { served, fill } = useHub();
+  const [shown, p] = useOnTheBox(served);
+  const last = useRef(fill);
+  if (served) last.current = fill;
   const glass = projects.find((x) => x.slug === shown);
   if (!glass) return null;
   return (
-    <div className="pointer-events-none absolute right-6 bottom-full -mb-1 flex w-20 flex-col items-center sm:right-10 sm:w-24" style={ditherStyle(p, 4)} aria-hidden>
+    <div className={`${ON_THE_BOX} w-20 sm:w-24`} style={ditherStyle(p, 4)} aria-hidden>
       <div className="aspect-[20/24] w-full drop-shadow-[0_0_10px_rgba(255,95,184,0.45)]">
         <GlassArt project={glass} fill={served ? fill : last.current} />
       </div>
       <div className="-mt-0.5 mb-1">
         <BrassPlate>{glass.name}</BrassPlate>
+      </div>
+    </div>
+  );
+}
+
+/** The skill bottle she took down from the cabinet, in the same place on the box. */
+function ServedBottle() {
+  const { bottle } = useHub();
+  const [shown, p] = useOnTheBox(bottle);
+  const skill = shown ? skillById(shown) : undefined;
+  if (!skill) return null;
+  return (
+    <div className={`${ON_THE_BOX} w-24 sm:w-28`} style={ditherStyle(p, 4)} aria-hidden>
+      <div className="h-28 drop-shadow-[0_0_10px_rgba(255,95,184,0.35)] sm:h-32">
+        <Bottle spec={bottleOf(skill)} style={{ height: "100%", width: "auto", display: "block" }} />
+      </div>
+      <div className="-mt-0.5 mb-1">
+        <BrassPlate>{skill.name}</BrassPlate>
       </div>
     </div>
   );

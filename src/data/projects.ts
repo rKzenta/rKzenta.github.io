@@ -1,4 +1,5 @@
 import type { CocktailSpec } from "../bar/Cocktail";
+import type { SkillId } from "./skills";
 
 export type Project = {
   slug: string;
@@ -15,8 +16,8 @@ export type Project = {
   repo: string;
   /** Show a "Latest release" button (GitHub releases of the repo). */
   releases?: boolean;
-  /** Tech stack, shown as the recipe's ingredients. */
-  ingredients: string[];
+  /** The skill bottles it is made from (`skills.ts` ids), shown as the recipe's ingredients. */
+  ingredients: SkillId[];
   /** Short tags, shown as the drink's flavor. */
   flavor: string[];
   /** Procedural pixel cocktail, or a generated image in public/art/cocktails/. */
@@ -43,7 +44,7 @@ export const projects: Project[] = [
     url: "https://rkzenta.github.io/NeoDock/",
     repo: "https://github.com/rKzenta/NeoDock",
     releases: true,
-    ingredients: ["C#", "NativeAOT", "Avalonia", "Win32"],
+    ingredients: ["csharp", "nativeaot", "avalonia", "win32"],
     flavor: ["light", "instant", "neon"],
     cocktail: { glass: "martini", liquid: ["#ff5fb8", "#c2185b"], garnish: "cherry" },
   },

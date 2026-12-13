@@ -1,47 +1,83 @@
+import { Bottle } from "../bar/Bottle";
 import { NeonSign } from "../bar/NeonSign";
-import { PixelSprite } from "../bar/PixelSprite";
-import { barTools, skills } from "../data/skills";
+import { barTools, bottleOf, shelves, STRENGTHS, TOOL_NAMES } from "../data/skills";
+import { BarToolArt } from "./BackBar";
+import { useHub } from "./BarHub";
+import { BrassPlate } from "./BrassPlate";
+import { Plank } from "./ProjectsPanel";
 
-/** What she pours: the skills, the same drinks as the README menu. Temporary home until the skill bottles (roadmap
- * phase 04). */
+const SHELF_NAMES = ["top shelf: the hard stuff", "bottom shelf: frameworks, tech and libraries"];
+
+/** What she pours: the cabinet's two bottle shelves up close (a bottle opens its label card), the strength scale and
+ * the bar tools. */
 export function SkillsPanel() {
+  const { openLabel } = useHub();
   return (
     <div className="px-4 pt-8 pb-10 sm:px-8">
       <h2 id="skills-title" className="flex flex-col items-center gap-3">
         <NeonSign text="MENU" px={5} />
         <span className="sr-only">Menu: skills</span>
-        <span className="flex w-full max-w-sm items-center gap-4" aria-hidden>
-          <span className="h-0.5 flex-1 bg-pink/60" />
-          <span className="font-mono text-xs text-dim">house specials</span>
-          <span className="h-0.5 flex-1 bg-pink/60" />
-        </span>
+        <span className="font-mono text-sm text-dim">every bottle is something I work with. pick one.</span>
       </h2>
-      <ul className="mt-8 grid gap-3 md:grid-cols-2">
-        {skills.map((s) => (
-          <li key={s.key} className="flex items-center gap-4 rounded-xl border border-edge bg-panel p-3 transition-colors hover:border-pink/60">
-            <span className="grid size-16 shrink-0 place-items-center rounded-lg border border-edge-2 bg-cell">
-              <PixelSprite rows={s.rows} palette={s.palette} px={3} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-baseline justify-between gap-3">
-                <span className="font-mono text-lg font-bold text-hot [text-shadow:0_0_6px_var(--color-pink)]">{s.name}</span>
-                <span className="shrink-0 font-mono text-sm text-lilac-2">[{s.tag}]</span>
-              </span>
-              <span className="block font-mono text-sm text-text">{s.desc}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-10 flex flex-col items-center gap-4">
-        <h3 className="font-pixel text-sm text-lilac-2">bar tools</h3>
-        <img
-          draggable={false}
-          src={`https://skillicons.dev/icons?i=${barTools}&perline=9`}
-          alt="C#, .NET, C++, Visual Studio, VS Code, Git, GitHub, GitHub Actions, Windows"
-          className="max-w-full"
-          loading="lazy"
-        />
+
+      <div className="mt-6 flex flex-col items-center gap-2">
+        <BrassPlate>the stronger, the more fundamental</BrassPlate>
+        <ol className="flex flex-wrap justify-center gap-x-4 gap-y-1 font-mono text-xs text-dim">
+          {STRENGTHS.map((s) => (
+            <li key={s.abv}>
+              <span className="text-amber">{s.drink}</span> {s.meaning.split(":")[0]}
+            </li>
+          ))}
+        </ol>
       </div>
+
+      {shelves.map((row, i) => (
+        <section key={i} className="mt-8" aria-label={SHELF_NAMES[i]}>
+          <h3 className="mb-2 font-pixel text-xs text-lilac-2">{SHELF_NAMES[i]}</h3>
+          <ul className="grid grid-cols-4 gap-y-6 sm:grid-cols-8">
+            {row.map((s) => (
+              <li key={s.id} className="flex">
+                <button
+                  type="button"
+                  onClick={() => openLabel(s.id)}
+                  className="group flex w-full cursor-pointer flex-col items-center justify-start focus-visible:outline-offset-4"
+                  aria-label={`${s.name}, ${s.abv}% ABV. Read the label.`}
+                >
+                  {/* bottles are bottom-aligned in their sprite, so every plank of a row lines up */}
+                  <span className="relative block transition-transform duration-200 group-hover:-translate-y-2 group-focus-visible:-translate-y-2">
+                    <Bottle spec={bottleOf(s)} px={2} className="block" />
+                    <Bottle spec={bottleOf(s)} px={2} lit className="absolute inset-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />
+                  </span>
+                  <Plank />
+                  <span className="mt-2 text-center font-mono text-xs leading-tight text-text group-hover:text-hot">
+                    {s.name}
+                    <span className="block text-dim">{s.abv}%</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      <section className="mt-10" aria-labelledby="tools-title">
+        <h3 id="tools-title" className="mb-3 text-center font-pixel text-sm text-lilac-2">
+          bar tools
+        </h3>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {barTools.map((t) => (
+            <li key={t.id} className="flex items-center gap-3 rounded-lg border border-edge bg-panel p-2">
+              <span className="grid size-16 shrink-0 place-items-center rounded border border-edge-2 bg-cell">
+                <BarToolArt tool={t.tool} px={3} />
+              </span>
+              <span className="min-w-0 font-mono text-sm">
+                <span className="block text-hot">{t.name}</span>
+                <span className="block text-xs text-dim">the {TOOL_NAMES[t.tool]}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }
