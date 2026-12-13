@@ -60,7 +60,7 @@ function useTween(target: number, ms: number) {
 
 /** Empty sprite rows under a glass's foot, so it can be set down onto a plank instead of floating above it. */
 const pads = new WeakMap<CocktailSpec, number>();
-function footPad(spec: CocktailSpec | null): number {
+export function footPad(spec: CocktailSpec | null): number {
   if (!spec) return 0;
   let n = pads.get(spec);
   if (n === undefined) {

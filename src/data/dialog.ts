@@ -4,6 +4,11 @@ import { barTools, skills, strength } from "./skills";
 import { drawStory, firstServe } from "./stories";
 import type { DialogChoice as Choice, DialogNode as Node, DialogScript as Script } from "../bar/VnDialog";
 
+/*
+ * A node's `pose` is her pose while she says it (`BarHub` `BartenderPose`; one without art falls back to a drawn one).
+ * Without it she talks; an order's own steps and the serve override it.
+ */
+
 /** Things a reply can make happen outside the dialog. `BartenderDialog` wires them up. */
 export type DialogAction =
   | "music"
@@ -172,10 +177,11 @@ export function bartenderScript({
     { id: REMARK.cards, lines: ["My card. Take one, they're free."], next: MORE },
     { id: "music", lines: ["Jukebox takes no coins tonight."], action: "music", next: MORE },
     // the drink is poured by the reply that leads here, so the line is picked at the level before it
-    { id: "drink", lines: [...drinkLines(tipsy), "Last call's coming, by the way."], choices: afterDrink },
+    { id: "drink", lines: [...drinkLines(tipsy), "Last call's coming, by the way."], choices: afterDrink, pose: "laugh" },
     {
       id: "lastcall",
       lines: ["Six shots. One of them is spiked with a segfault. Feeling lucky?"],
+      pose: "laugh",
       choices: [
         { label: "Line them up", action: "lastcall", to: MORE },
         { label: "Not tonight", to: MORE },
@@ -191,7 +197,7 @@ export function bartenderScript({
         { label: "Put it back", action: "putBack", to: MORE },
       ];
       return [
-        // the order plays on while she talks; the serve jumps to the next node when it's done
+        // the order plays on while she talks (her pose follows the order); the serve jumps to the next node when it's done
         { id: makingNode(p.slug), lines: [`One ${p.drink}, coming up.`], next: MORE },
         {
           id: servedNode(p.slug),
@@ -238,7 +244,7 @@ export function bartenderScript({
         { label: "Put it back", action: "putBack", to: MORE },
       ],
     },
-    { id: "sipped", lines: [...drinkLines(tipsy), "I'll put a fresh one on the shelf."], next: MORE },
+    { id: "sipped", lines: [...drinkLines(tipsy), "I'll put a fresh one on the shelf."], next: MORE, pose: "laugh" },
     { id: REMARK.blindsDown, lines: ["Fine, no city tonight. Just us and the neon."], next: MORE },
     { id: REMARK.blindsUp, lines: ["There she is. Still raining."], next: MORE },
     { id: REMARK.blindsHalf, lines: ["Halfway. Just enough city to know it's still out there."], next: MORE },

@@ -127,6 +127,11 @@ export const barBack = {
    * The menu booklet (code-drawn, 24x9 wall px) lying on the counter top (its lacquer spans wall y 262..275), right of
    * the tap's pink reflection and left of the dialog box on wide screens.
    */
+  /**
+   * Where the served glass or the taken bottle stands on the counter (wall px): just right of the dialog box (measured
+   * live, `CounterTop`), no further right than `xMax` (the card holder starts at 420); the foot y on the lacquer.
+   */
+  counter: { xMax: 416, y: 268 },
   booklet: { x: (107 / BAR_GRID.w) * 100, y: (263 / BAR_GRID.h) * 100, w: (24 / BAR_GRID.w) * 100, h: (9 / BAR_GRID.h) * 100 },
   /** Lights over the art: the ceiling, pendant and display ones belong to the plate, the rest to their prop. */
   glows: wallGlows([

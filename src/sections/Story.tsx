@@ -6,16 +6,19 @@ import { Glow } from "../bar/Glow";
 import { Jukebox } from "../bar/Jukebox";
 import { NeonSign } from "../bar/NeonSign";
 import { PixelRain } from "../bar/PixelRain";
+import { PoseSprite } from "../bar/PoseSprite";
 import { SceneLayer } from "../bar/SceneLayer";
 import { useTipsy } from "../bar/tipsy";
 import { Tv } from "../bar/Tv";
 import { span, useReducedMotion, useScrollProgress } from "../bar/useScrollProgress";
 import { profile } from "../data/profile";
+import { POSE_SIZE, poseArt, type PoseName } from "../data/poseArt";
 import { barBack, barWall, propShown, street } from "../data/scenes";
 import { BackBar, CardHolder, MenuBooklet } from "./BackBar";
-import { BarHub, useHub } from "./BarHub";
+import { BarHub, poseSprite, useHub } from "./BarHub";
 import { BarPanels } from "./BarPanels";
 import { BartenderDialog } from "./BartenderDialog";
+import { CounterTop } from "./CounterTop";
 
 /*
  * One pinned stage for the opening: the street, then the bar, where the scroll ends. A single scroll timeline drives
@@ -155,6 +158,30 @@ const StreetScene = memo(function StreetScene({ q }: { q: number }) {
   );
 });
 
+const POSE_ALT: Record<PoseName, string> = {
+  idle: "The bartender behind the counter, polishing a glass",
+  talk: "The bartender leaning on the counter, talking to you",
+  shake: "The bartender shaking a cocktail shaker over her shoulder",
+  serve: "The bartender holding out a cocktail to you",
+  reach: "The bartender reaching up to the shelf behind her",
+  pour: "The bartender pouring a cocktail",
+};
+
+/** She stands behind the counter in the pose the hub picks; every pose shares one canvas, so her slot never moves. */
+const Bartender = memo(function Bartender() {
+  const pose = poseSprite(useHub().pose);
+  return (
+    <PoseSprite
+      poses={poseArt}
+      pose={pose}
+      size={POSE_SIZE}
+      alt={POSE_ALT[pose]}
+      className="pointer-events-none absolute bottom-[16%] h-[66%] -translate-x-1/2"
+      style={{ left: `${barBack.bartender.x}%` }}
+    />
+  );
+});
+
 /** Phone look-around: the part of the wall each view centers (percent of its width): window, her, the display shelf, TV and board. */
 const VIEWS = [12, barBack.bartender.x, barBack.shelves.x, 88];
 
@@ -186,6 +213,7 @@ const BarScene = memo(function BarScene({ live }: { live: boolean }) {
     >
       <div
         className={`absolute top-1/2 left-1/2 ${live ? "transition-[translate] duration-500 ease-out" : ""}`}
+        data-bar-wall
         style={{ width: BW, height: BH, transform: "translate(-50%, -50%)", translate: `${look} 0` }}
       >
         {/* the city behind the window, under the back wall (its window is transparent) */}
@@ -206,14 +234,9 @@ const BarScene = memo(function BarScene({ live }: { live: boolean }) {
         <Glow spots={barBack.glows} />
         {propShown("tv") && <Tv quad={barBack.tv} />}
         <BackBar live={live} />
-        <img
-          src="/art/bartender-bar.png"
-          alt="The bartender behind the counter, pouring a cocktail"
-          className="pixelated pointer-events-none absolute bottom-[16%] h-[66%] w-auto max-w-none -translate-x-1/2 select-none"
-          style={{ left: `${barBack.bartender.x}%` }}
-          draggable={false}
-        />
+        <Bartender />
         <img draggable={false} src="/art/bar-counter.png" alt="" className="pixelated pointer-events-none absolute bottom-0 left-0 w-full" />
+        <CounterTop live={live} />
         <CardHolder live={live} />
         <MenuBooklet live={live} />
         <div className="scanlines pointer-events-none absolute inset-0" />

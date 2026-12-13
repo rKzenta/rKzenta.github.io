@@ -2,9 +2,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useMixer } from "../bar/audio/useMixer";
 import { useTipsy } from "../bar/tipsy";
 import { useReducedMotion } from "../bar/useScrollProgress";
-import type { VnDialogHandle } from "../bar/VnDialog";
+import type { DialogState, VnDialogHandle } from "../bar/VnDialog";
+import { MAX_TIPSY } from "../bar/tipsy";
 import { makingNode, REMARK, servedNode, skillNode } from "../data/dialog";
 import { countOrder } from "../data/popularity";
+import { poseArt, type PoseName } from "../data/poseArt";
 
 /*
  * The bar as a point-and-click hub: what is going on in the room, shared by the scene (hotspots, the back bar, the
@@ -24,20 +26,67 @@ export type PanelKind = "projects" | "board" | "skills" | "contacts" | "lastcall
 
 /**
  * An order in the making, step by step: she reaches for the ingredient bottles (they light up), shakes, pours; then the
- * glass is served. Phase 06 maps the steps to her poses.
+ * glass is served. Each step is her pose (`ORDER_POSE`).
  */
 export type OrderStep = "reach" | "shake" | "pour";
 export type Making = { slug: string; step: OrderStep };
 /** How long each step takes, in ms. */
 export const ORDER_MS: Record<OrderStep, number> = { reach: 1100, shake: 1200, pour: 650 };
 
+/**
+ * Her poses behind the bar. Those without art yet stand in with a drawn one (`POSE_FALLBACK`), so a later batch of
+ * sprites only adds files to `tools/art/poses.json`.
+ */
+export type BartenderPose = PoseName | "listen" | "laugh" | "cutoff" | "wave";
+const POSE_FALLBACK: Record<BartenderPose, BartenderPose> = {
+  idle: "idle", talk: "talk", shake: "idle", serve: "talk", reach: "idle", pour: "idle",
+  listen: "idle", laugh: "talk", cutoff: "talk", wave: "talk",
+};
+/** The drawn pose to show for `pose`. */
+export function poseSprite(pose: BartenderPose): PoseName {
+  for (let p = pose, i = 0; i < 4; p = POSE_FALLBACK[p], i++) if (p in poseArt) return p as PoseName;
+  return "idle";
+}
+const ORDER_POSE: Record<OrderStep, BartenderPose> = { reach: "reach", shake: "shake", pour: "pour" };
+/** How long she keeps facing you after the dialog last moved, before she goes back to wiping glasses, in ms. */
+const CHAT_MS = 12000;
+/** A pose change waits this long for the target to hold still, and comes at least `HOLD_MS` after the last one. */
+const SETTLE_MS = 300;
+const HOLD_MS = 1000;
+
+/**
+ * The pose actually shown: `urgent` targets (the order's steps, the serve) switch at once; any other change waits
+ * until it has held for `SETTLE_MS` and the last switch is `HOLD_MS` old, and a newer target replaces a waiting one,
+ * so a burst of changes ends in one switch. A change between poses drawn by the same sprite is free.
+ */
+function useSettledPose(target: BartenderPose, urgent: boolean): BartenderPose {
+  const [shown, setShown] = useState(target);
+  const last = useRef(0);
+  useEffect(() => {
+    if (target === shown) return;
+    if (poseSprite(target) === poseSprite(shown)) return setShown(target);
+    const wait = urgent ? 0 : Math.max(SETTLE_MS, last.current + HOLD_MS - performance.now());
+    const t = window.setTimeout(() => {
+      last.current = performance.now();
+      setShown(target);
+    }, wait);
+    return () => clearTimeout(t);
+  }, [target, urgent, shown]);
+  return shown;
+}
+
 export type Hub = {
   /** The dialog and the drawer are put away so the scene can be looked at. */
   uiHidden: boolean;
   setUiHidden(hidden: boolean): void;
-  /** The project glass she served (shown on the dialog box), and how full it still is. */
+  /** The project glass she served, and how full it still is. */
   served: string | null;
   fill: number;
+  /**
+   * She still holds the served glass out (the serve pose) until the dialog moves past `served:<slug>`; then it stands
+   * on the counter.
+   */
+  handing: boolean;
   /** Orders a project's drink: she makes it (`making`), then serves it. Closes the panels. */
   order(slug: string): void;
   making: Making | null;
@@ -69,6 +118,15 @@ export type Hub = {
   closeLabel(): void;
   /** Closes the panel and any card over it. */
   closePanel(): void;
+  /**
+   * Her pose, by priority: the order in the making (reach, shake, pour), the glass held out (serve), the conversation
+   * (the current node's `pose`, else talk; cutoff at the last tipsy level) until `CHAT_MS` after the dialog last moved
+   * or while the UI is hidden or a panel is open, else idle, now and then pouring for someone else. Settled by
+   * `useSettledPose`, so she never flips back and forth.
+   */
+  pose: BartenderPose;
+  /** Fed by the dialog (`VnDialog` `onState`). */
+  setDialogState(state: DialogState): void;
   /** Phones see a third of the wall: which part (0 window, 1 her, 2 display shelf, 3 TV and board). */
   view: number;
   setView(view: number): void;
@@ -88,7 +146,7 @@ function loadBlinds(): BlindsState {
 export function BarHub({ children }: { children: ReactNode }) {
   const { on, toggle, setJukeboxOpen, clink, rattle } = useMixer();
   const reduced = useReducedMotion();
-  const { drink } = useTipsy();
+  const { drink, level } = useTipsy();
   const dialog = useRef<VnDialogHandle>(null);
   const [uiHidden, setUiHidden] = useState(false);
   const [served, setServed] = useState<string | null>(null);
@@ -100,6 +158,10 @@ export function BarHub({ children }: { children: ReactNode }) {
   const [bottle, setBottle] = useState<string | null>(null);
   const [label, setLabel] = useState<string | null>(null);
   const [making, setMaking] = useState<Making | null>(null);
+  const [talk, setDialogState] = useState<DialogState | null>(null);
+  const [serving, setServing] = useState<{ slug: string; seen: boolean } | null>(null);
+  const [chatting, setChatting] = useState(true);
+  const [elsewhere, setElsewhere] = useState(false);
   const sipping = useRef(0);
   const takeAway = useRef(0);
   const steps = useRef<number[]>([]);
@@ -120,10 +182,11 @@ export function BarHub({ children }: { children: ReactNode }) {
     dialog.current?.go(id);
   }, []);
 
-  // The glass lands on the dialog box (the shelf glass dithers off) and she talks about it.
+  // She holds the glass out (the shelf glass dithers off) and talks about it; it goes on the counter after.
   const serve = useCallback(
     (slug: string) => {
       setMaking(null);
+      setServing({ slug, seen: false });
       setServed(slug);
       setFill(1);
       clink();
@@ -232,15 +295,59 @@ export function BarHub({ children }: { children: ReactNode }) {
     setPanel(null);
   }, []);
 
+  // The serve pose lasts while she talks about the served drink: it ends once the dialog has been there and left.
+  useEffect(() => {
+    if (!serving || !talk) return;
+    const there = talk.id === servedNode(serving.slug);
+    if (there && !serving.seen) setServing({ ...serving, seen: true });
+    else if (!there && serving.seen) setServing(null);
+  }, [talk, serving]);
+  const handing = !!serving && serving.slug === served;
+
+  // She faces you while you talk, and for a while after the dialog last moved.
+  useEffect(() => {
+    setChatting(true);
+    const t = window.setTimeout(() => setChatting(false), CHAT_MS);
+    return () => clearTimeout(t);
+  }, [talk]);
+  const talking = chatting && !uiHidden && !panel;
+  const resting = !making && !handing && !talking;
+  // Left alone, she wipes a glass and now and then pours one for someone down the bar.
+  useEffect(() => {
+    setElsewhere(false);
+    if (!resting || reduced) return;
+    let timer = 0;
+    const rest = () => (timer = window.setTimeout(pourOne, 12000 + Math.random() * 8000));
+    const pourOne = () => {
+      setElsewhere(true);
+      timer = window.setTimeout(() => {
+        setElsewhere(false);
+        rest();
+      }, 3500);
+    };
+    rest();
+    return () => clearTimeout(timer);
+  }, [resting, reduced]);
+
+  const target: BartenderPose = making
+    ? ORDER_POSE[making.step]
+    : handing
+      ? "serve"
+      : talking
+        ? ((talk?.pose as BartenderPose | undefined) ?? (level >= MAX_TIPSY ? "cutoff" : "talk"))
+        : elsewhere
+          ? "pour"
+          : "idle";
+  const pose = useSettledPose(target, !!making || handing);
   const value = useMemo<Hub>(
     () => ({
-      uiHidden, setUiHidden, served, fill, order, making, putBack, sip, bottle, takeBottle, shelveBottle, blinds,
+      uiHidden, setUiHidden, served, fill, handing, order, making, putBack, sip, bottle, takeBottle, shelveBottle, blinds,
       toggleBlinds, radio, say, dialog, panel, card, openPanel, openCard, turnTo, closePanel, label, openLabel, closeLabel,
-      view, setView,
+      view, setView, pose, setDialogState,
     }),
     [
-      uiHidden, served, fill, order, making, putBack, sip, bottle, takeBottle, shelveBottle, blinds, toggleBlinds, radio,
-      say, panel, card, openPanel, openCard, turnTo, closePanel, label, openLabel, closeLabel, view,
+      uiHidden, served, fill, handing, order, making, putBack, sip, bottle, takeBottle, shelveBottle, blinds, toggleBlinds, radio,
+      say, panel, card, openPanel, openCard, turnTo, closePanel, label, openLabel, closeLabel, view, pose,
     ],
   );
   return <HubContext.Provider value={value}>{children}</HubContext.Provider>;
