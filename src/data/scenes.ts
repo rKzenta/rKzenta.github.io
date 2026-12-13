@@ -1,4 +1,6 @@
 import type { GlowSpot } from "../bar/Glow";
+import type { SceneLayers, SceneProp } from "../bar/SceneLayer";
+import { BAR_ATLAS, BAR_PLATE, BAR_PROPS } from "./barLayers";
 
 /*
  * Overlay coordinates for the generated scenes, in percent of each layer (measured on public/art/*.png).
@@ -40,21 +42,59 @@ export const street = {
   ] satisfies GlowSpot[],
 };
 
+const BAR_GRID = { w: 512, h: 341 };
+
+/** Dev only: `?layers=-tv,-bottles-top` leaves those props out of the bar wall. */
+const hiddenProps = new Set(
+  import.meta.env.DEV
+    ? (new URLSearchParams(location.search).get("layers") ?? "")
+        .split(",")
+        .filter((s) => s.startsWith("-"))
+        .map((s) => s.slice(1))
+    : [],
+);
+
+/** The bar's back wall as layers: the empty room plate and its props (`tools/art/slice.py`, `barLayers.ts`). */
+export const barWall: SceneLayers = { grid: BAR_GRID, plate: BAR_PLATE, atlas: BAR_ATLAS, props: BAR_PROPS, hidden: hiddenProps };
+
+const propById = new Map<string, SceneProp>(BAR_PROPS.map((p) => [p.id, p]));
+/** Whether a prop of the bar wall is drawn. */
+export const propShown = (id: string) => propById.has(id) && !hiddenProps.has(id);
+/** A bar wall prop's box in percent of the wall, for `Hotspot`s and overlays. */
+export function propRect(id: string) {
+  const p = propById.get(id);
+  if (!p) throw new Error(`no bar prop "${id}"`);
+  return { x: (p.x / BAR_GRID.w) * 100, y: (p.y / BAR_GRID.h) * 100, w: (p.w / BAR_GRID.w) * 100, h: (p.h / BAR_GRID.h) * 100 };
+}
+
+/** A light spot that belongs to a prop: x/y in percent of the prop's box, so it moves and hides with it. */
+type PropGlow = GlowSpot & { prop?: string };
+/** The glows in wall percent, without those of hidden props. */
+function wallGlows(spots: PropGlow[]): GlowSpot[] {
+  return spots.flatMap(({ prop, ...g }) => {
+    if (!prop) return [g];
+    if (!propShown(prop)) return [];
+    const r = propRect(prop);
+    return [{ ...g, x: r.x + (g.x / 100) * r.w, y: r.y + (g.y / 100) * r.h }];
+  });
+}
+
 /**
- * bar-back.png: the back wall (512x341), the bar's point-and-click hub. Its window is transparent; the display shelf,
- * the blind slats and the chalkboard word are drawn in code. Rects are {x, y, w, h} from the top-left, in percent.
+ * The bar's back wall (512x341), the point-and-click hub. Its window is transparent; the display shelf, the blind
+ * slats and the chalkboard word are drawn in code. Rects are {x, y, w, h} from the top-left, in percent.
  */
 export const barBack = {
-  grid: { w: 512, h: 341 },
+  grid: BAR_GRID,
   window: { left: 2.9, top: 17.3, right: 17.8, bottom: 55.7 },
   /** The blinds' headrail over the window (art), where the code-drawn slats hang from. */
   headrail: { x: 1.8, y: 13.6, w: 17.2, h: 3.4 },
-  /** TV screen corners (x, y) in percent of the back wall, clockwise from top-left (the TV hangs at an angle). */
+  /** TV screen corners (x, y) in percent of the back wall, clockwise from top-left (the TV hangs at an angle); the
+   * screen is drawn only while the `tv` prop is. */
   tv: [[82.6, 11.7], [96.6, 8.5], [98, 23.3], [84, 25.3]] as const,
   /** The blank chalkboard under the TV (its dark inside). */
   board: { x: 84.6, y: 34.9, w: 12.7, h: 14.1 },
   /** The jukebox radio on the back counter under the window. */
-  radio: { x: 2.4, y: 52.6, w: 10.4, h: 17.6 },
+  radio: propRect("jukebox"),
   /**
    * The lit display shelf in the cabinet, left empty in the art for the project glasses: its inner span (x0..x1),
    * the LED strip at its top and the plank the glasses stand on (y, percent from the top).
@@ -64,17 +104,18 @@ export const barBack = {
   bartender: { x: 34.5 },
   /** Middle of the display shelf, where the camera zooms in on the way to the projects. */
   shelves: { x: 64, y: 37.5 },
-  glows: [
+  /** Lights over the art: the ceiling, pendant and display ones belong to the plate, the rest to their prop. */
+  glows: wallGlows([
     { x: 24.7, y: 23, w: 12, h: 16, color: "#ff5fb8", mode: "pulse" },
     { x: 39.7, y: 23, w: 12, h: 16, color: "#ff5fb8", mode: "pulse", delay: 1.4 },
-    { x: 32.9, y: 31, w: 10, h: 16, color: "#ff5fb8", mode: "flicker", strength: 0.6 },
-    { x: 84.6, y: 29.3, w: 8, h: 12, color: "#e879f9", mode: "flicker", delay: 3.1, strength: 0.6 },
+    { prop: "neon-martini", x: 51, y: 49, w: 10, h: 16, color: "#ff5fb8", mode: "flicker", strength: 0.6 },
+    { prop: "neon-cat", x: 42, y: 50, w: 8, h: 12, color: "#e879f9", mode: "flicker", delay: 3.1, strength: 0.6 },
     { x: 64, y: 37.5, w: 36, h: 18, color: "#fb923c", mode: "pulse", delay: 0.7, strength: 0.22 },
-    { x: 7.2, y: 61, w: 10, h: 14, color: "#fbbf24", mode: "pulse", delay: 2.2, strength: 0.35 },
-    { x: 41.7, y: 63.5, w: 6, h: 12, color: "#fbbf24", mode: "flicker", delay: 1.9, strength: 0.5 },
+    { prop: "jukebox", x: 50, y: 45, w: 10, h: 14, color: "#fbbf24", mode: "pulse", delay: 2.2, strength: 0.35 },
+    { prop: "lantern", x: 48, y: 54, w: 6, h: 12, color: "#fbbf24", mode: "flicker", delay: 1.9, strength: 0.5 },
     { x: 57.3, y: 4, w: 10, h: 10, color: "#ff5fb8", mode: "pulse", delay: 2.8, strength: 0.4 },
     { x: 94.4, y: 4, w: 8, h: 10, color: "#c084fc", mode: "pulse", delay: 0.4, strength: 0.4 },
-  ] satisfies GlowSpot[],
+  ]),
   /** The light the window throws into the room; dims when the blinds are down. */
   windowGlow: { x: 10.4, y: 36.5, w: 22, h: 46, color: "#22d3ee", mode: "steady", strength: 0.12 } satisfies GlowSpot,
 };

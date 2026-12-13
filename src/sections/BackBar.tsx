@@ -3,11 +3,12 @@ import { Cocktail, cocktailGrid, SPRITE_H, SPRITE_W, type CocktailSpec } from ".
 import { ditherStyle } from "../bar/DitherDissolve";
 import { Glow } from "../bar/Glow";
 import { Hotspot } from "../bar/Hotspot";
+import { composeLayers } from "../bar/SceneLayer";
 import { drawText, textWidth } from "../bar/pixelFont";
 import { useReducedMotion } from "../bar/useScrollProgress";
 import { REMARK } from "../data/dialog";
 import { projects, type Project } from "../data/projects";
-import { barBack } from "../data/scenes";
+import { barBack, barWall } from "../data/scenes";
 import { useHub, type BlindsState } from "./BarHub";
 import { BrassPlate } from "./BrassPlate";
 
@@ -176,17 +177,12 @@ function drawBlinds(ctx: CanvasRenderingContext2D, w: number, h: number, drop: n
 function useWallMask(x: number, y: number, w: number, h: number) {
   const [mask, setMask] = useState<HTMLCanvasElement | null>(null);
   useEffect(() => {
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement("canvas");
-      c.width = w;
-      c.height = h;
-      c.getContext("2d")?.drawImage(img, x, y, w, h, 0, 0, w, h);
-      setMask(c);
-    };
-    img.src = "/art/bar-back.png";
+    let live = true;
+    composeLayers(barWall, { x, y, w, h })
+      .then((c) => live && setMask(c))
+      .catch((e) => console.error(e));
     return () => {
-      img.onload = null;
+      live = false;
     };
   }, [x, y, w, h]);
   return mask;

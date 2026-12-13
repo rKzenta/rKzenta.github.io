@@ -6,11 +6,12 @@ import { Glow } from "../bar/Glow";
 import { Jukebox } from "../bar/Jukebox";
 import { NeonSign } from "../bar/NeonSign";
 import { PixelRain } from "../bar/PixelRain";
+import { SceneLayer } from "../bar/SceneLayer";
 import { useTipsy } from "../bar/tipsy";
 import { Tv } from "../bar/Tv";
 import { span, useReducedMotion, useScrollProgress } from "../bar/useScrollProgress";
 import { profile } from "../data/profile";
-import { barBack, street } from "../data/scenes";
+import { barBack, barWall, propShown, street } from "../data/scenes";
 import { BackBar } from "./BackBar";
 import { BarHub, useHub } from "./BarHub";
 import { BartenderDialog } from "./BartenderDialog";
@@ -240,16 +241,15 @@ const BarScene = memo(function BarScene({ drop, zoom, barmaidOut, brick, hideGla
           <img draggable={false} src="/art/street-far.png" alt="" className="pixelated absolute h-full w-auto max-w-none" style={{ left: "-60%" }} />
           <PixelRain pixel={3} density={3} />
         </div>
-        <img
-          draggable={false}
-          src="/art/bar-back.png"
-          alt="The back wall of a small neon bar: a window with blinds, a jukebox, neon signs, a cabinet of bottles with a lit display shelf of cocktails, a TV and a chalkboard"
-          className="pixelated absolute inset-0 h-full w-full"
+        <SceneLayer
+          scene={barWall}
+          label="The back wall of a small neon bar: a window with blinds, a jukebox, neon signs, a cabinet of bottles with a lit display shelf of cocktails, a TV and a chalkboard"
+          className="absolute inset-0 h-full w-full"
         />
         {/* dim the room a little more; the lights below are blended on top, so they still read */}
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_55%_40%,transparent_35%,rgba(5,2,12,0.5))]" />
         <Glow spots={barBack.glows} still={moving} />
-        <Tv quad={barBack.tv} />
+        {propShown("tv") && <Tv quad={barBack.tv} />}
         <BackBar live={live} hideGlasses={hideGlasses} still={moving} />
         <img
           src="/art/bartender-bar.png"
