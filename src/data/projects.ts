@@ -1,3 +1,4 @@
+import type { BottleSpec } from "../bar/Bottle";
 import type { CocktailSpec } from "../bar/Cocktail";
 import type { SkillId } from "./skills";
 
@@ -16,8 +17,14 @@ export type Project = {
   repo: string;
   /** Show a "Latest release" button (GitHub releases of the repo). */
   releases?: boolean;
-  /** The skill bottles it is made from (`skills.ts` ids), shown as the recipe's ingredients. */
+  /** The skill bottles it is made from (`skills.ts` ids), base first; shown as the recipe's ingredients. */
   ingredients: SkillId[];
+  /** A house signature: a decanter on the lit display shelf and a line on the chalkboard (up to the shelf's slots). */
+  pinned?: boolean;
+  /** Look overrides for the signature decanter (shape `carafe` or `crystal`, liquid, label, cap). */
+  decanter?: Partial<BottleSpec>;
+  /** Lore she tells when she serves it ("rumor has it..."), mixed with the generic lines of `stories.ts`. */
+  stories?: string[];
   /** Short tags, shown as the drink's flavor. */
   flavor: string[];
   /** Procedural pixel cocktail, or a generated image in public/art/cocktails/. */
@@ -45,10 +52,15 @@ export const projects: Project[] = [
     repo: "https://github.com/rKzenta/NeoDock",
     releases: true,
     ingredients: ["csharp", "nativeaot", "avalonia", "win32"],
+    pinned: true,
+    decanter: { shape: "crystal" },
+    stories: [
+      "Rumor has it whoever invented this drink couldn't stand waiting for a dock to load. So they made one that doesn't.",
+      "The first batch came out a hundred megabytes. It got boiled down until it fit in one small binary.",
+      "Regulars put it on whichever edge of the screen they like. Some put it on two monitors at once.",
+      "No runtime in it. Nothing to install, nothing to update by hand. It updates itself while you're not looking.",
+    ],
     flavor: ["light", "instant", "neon"],
     cocktail: { glass: "martini", liquid: ["#ff5fb8", "#c2185b"], garnish: "cherry" },
   },
 ];
-
-/** Minimum dusty bottles in the empty shelf slots, so the bar never looks bare; the last shelf is filled up. */
-export const dustyBottles = 7;

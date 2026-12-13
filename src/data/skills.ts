@@ -1,5 +1,5 @@
 import type { BottleShape, BottleSpec } from "../bar/Bottle";
-import { projects } from "./projects";
+import { projects, type Project } from "./projects";
 
 /*
  * The skills, as bottles on the cabinet shelves behind the bartender. Strength (ABV) is how fundamental a skill is:
@@ -193,6 +193,23 @@ export const shelves: [Skill[], Skill[]] = (() => {
 
 /** The projects (cocktails) a skill goes into. */
 export const projectsWith = (id: SkillId) => projects.filter((p) => p.ingredients.includes(id));
+
+/**
+ * A cocktail's strength: the mean of its ingredients' ABVs, the base (the first ingredient) counted twice. Shown in the
+ * menu and on the decanters; drives how hard a drink hits (roadmap phase 08).
+ */
+export function cocktailAbv(p: Project): number {
+  let sum = 0;
+  let parts = 0;
+  p.ingredients.forEach((id, i) => {
+    const s = byId.get(id);
+    if (!s) return;
+    const w = i === 0 ? 2 : 1;
+    sum += s.abv * w;
+    parts += w;
+  });
+  return parts ? Math.round(sum / parts) : 0;
+}
 
 /** Dev tools are not bottles: they are the bar tools on the counter. */
 export type BarToolKind = "shaker" | "spoon" | "jigger" | "strainer" | "tipjar" | "bucket";
