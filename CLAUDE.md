@@ -10,6 +10,10 @@ aesthetic everywhere, inspired by VA-11 Hall-A but with an original bartender (n
 - Run `npm run build` (it type-checks with `tsc -b`) before committing.
 - Keep animations behind `prefers-reduced-motion` (the global rule in `bar.css` stops CSS animations; scroll-driven
   JS effects check `useReducedMotion`).
+- Scrolling re-renders only what moves: scene components are `memo`ized and get clamped values (`barProps`, `Math.min`
+  on `q`), the HUD's dialog and panel are elements created once.
+- The zoomed bar wall is very large on phones (black tiles when GPU memory runs out), so while the camera moves nothing
+  on it may animate its own layer or have a transition that restarts per frame; under the brick wall it is `display: none`.
 
 ## Layout
 
@@ -26,8 +30,9 @@ aesthetic everywhere, inspired by VA-11 Hall-A but with an original bartender (n
     are read live. Actions go to `onAction`.
   - `Cocktail` v2: 20x24 glass templates (martini, coupe, rocks, highball, flute, shot, mug, tiki, snifter), liquid as a
     Bayer-dithered 2-3 stop gradient, outline traced automatically, garnish on the rim; `level` drains it. `SPRITE_W/H`.
-    `cocktailGrid(spec, level)` returns the sprite as rows of colors (outline included) for canvas drawing.
-  - `PixelRain` (low-res canvas rain with floor splashes), `Glow` (blended light spots: flicker/pulse/blink),
+    `cocktailGrid(spec, level)` returns the sprite as rows of colors (outline included) for canvas drawing; `Cocktail`
+    is an `<img>` of a cached data URL (hundreds of SVG rects per glass were too slow).
+  - `PixelRain` (low-res canvas rain with floor splashes, fixed 30 fps), `Glow` (blended light spots: flicker/pulse/blink; `still` stops them),
     `DitherDissolve` (`ditherStyle(progress)` mask, `DitherIn` reveal on scroll), `Tv` (the bar TV: a 92x60 canvas at
     the wall's own pixel size, 1 px overscan, warped onto the screen's four corners with `perspective.ts` `quadMatrix`,
     a rect-to-quad CSS `matrix3d`, and `pixelated`; channels are draw functions at 10 fps (ad, weather, commits,
