@@ -381,6 +381,20 @@ BAR2_RECOLOR = (
     "they are; only the colors and lighting change. The middle display shelf stays completely empty, the "
     "chalkboard stays blank, the window glass stays flat pure green #00FF00."
 )
+# The empty room plate for the layered bar (roadmap phase 02): every loose prop is cut from bar-back.png and the plate
+# only shows where a prop is hidden, so it must keep the camera, grid, palette and architecture exactly.
+BAR_PLATE = (
+    "Edit the input image: remove every loose object and keep the room. Same room, same camera, same framing, same "
+    "pixel grid, same violet and magenta palette and lighting, every wall, shelf and edge at exactly the same place. "
+    "Remove: all bottles on the cabinet shelves, the glasses and the potted plant on top of the cabinet, the hanging "
+    "plant, every neon sign (the martini glass, the teal tubes, the cat), both framed posters, the vintage radio "
+    "jukebox, the brass desk lamp, the lantern, the stack of records and the small bottles on the back counter, the "
+    "TV, the chalkboard and the potted plant on the right. Where they were, continue the dark violet brick wall, the "
+    "back counter top and the cabinet's empty wooden shelves with their amber LED strips, with the same light falling "
+    "on them. Keep: the brick wall, the window frame and its headrail, the ceiling spot lights, the two pendant lamps, "
+    "the string of fairy lights, the empty bottle cabinet with its three empty shelves and LED strips, the back "
+    "counter. No people, no animals, no readable words. The window glass stays one flat pure green #00FF00."
+)
 
 # GitHub avatar: a square bust in the bar, made for a small circle (face centered, big and readable).
 AVATAR_BASE = (

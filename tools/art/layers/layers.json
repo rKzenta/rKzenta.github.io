@@ -1,0 +1,26 @@
+{
+  "source": "bar-back.png",
+  "plate": "bar-plate-ai.png",
+  "out": { "plate": "public/art/bar-plate.png", "atlas": "public/art/bar-props.png", "ts": "src/data/barLayers.ts" },
+  "props": [
+    { "id": "jukebox", "rect": [12, 182, 50, 57], "z": 2 },
+    { "id": "desk-lamp", "rect": [70, 186, 34, 53], "z": 2, "threshold": 18 },
+    { "id": "records", "rect": [103, 202, 48, 37], "z": 2 },
+    { "id": "counter-bottles", "rect": [166, 199, 33, 40], "z": 2 },
+    { "id": "lantern", "rect": [202, 190, 24, 49], "z": 2, "threshold": 18 },
+    { "id": "plant-hanging", "rect": [95, 24, 37, 149], "z": 3, "threshold": 18 },
+    { "id": "neon-tubes", "rect": [131, 102, 78, 17], "z": 1, "threshold": 18 },
+    { "id": "neon-martini", "rect": [149, 82, 38, 48], "z": 2 },
+    { "id": "poster-moon", "rect": [119, 133, 77, 65], "z": 1 },
+    { "id": "poster-pink", "rect": [200, 125, 34, 51], "z": 1 },
+    { "id": "plant-cabinet", "rect": [228, 2, 90, 44], "z": 3 },
+    { "id": "glasses-cabinet", "rect": [320, 2, 54, 28], "z": 2, "threshold": 18 },
+    { "id": "candle-cabinet", "rect": [375, 10, 22, 20], "z": 2, "threshold": 18 },
+    { "id": "bottles-top", "rect": [248, 44, 158, 52], "z": 1 },
+    { "id": "bottles-bottom", "rect": [248, 160, 158, 59], "z": 1 },
+    { "id": "tv", "rect": [418, 26, 93, 88], "z": 1, "threshold": 18 },
+    { "id": "neon-cat", "rect": [420, 85, 31, 30], "z": 2 },
+    { "id": "chalkboard", "rect": [426, 113, 80, 58], "z": 1 },
+    { "id": "plant-floor", "rect": [436, 168, 74, 71], "z": 2, "threshold": 14 }
+  ]
+}

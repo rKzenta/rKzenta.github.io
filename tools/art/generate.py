@@ -10,6 +10,7 @@ Needs OPENAI_API_KEY in the environment. Raw results go to tools/art/out/ (not c
     python tools/art/generate.py pixel-batch <ref.png>...
     python tools/art/generate.py scenes [final] [name...]   (street and bar background layers)
     python tools/art/generate.py scenes3 [name...] | scenes3 final <name>=<variant>...   (round 3 street)
+    python tools/art/generate.py bar-plate   (the bar wall emptied of its props, for slice.py)
     python tools/art/generate.py brick   (tileable brick wall for the shelves)
     python tools/art/generate.py relight [railing|street|bar]   (the finals relit for the dark scenes)
     python tools/art/generate.py final <ref.png>   (bar, street and portrait from the chosen character)
@@ -177,6 +178,10 @@ def main(argv):
         edit([OUT / "scene-bar2-cat.png", OUT / "scene-bar-back.png"], prompts.BAR2_RECOLOR, "scene-bar2-violet",
              size="1536x1024", background="opaque")
     elif cmd == "avatar":
+    elif cmd == "bar-plate":
+        # The empty room under the bar's props (scene-bar-plate.png), from the source of bar-back.png.
+        edit([OUT / "scene-bar2-violet.png"], prompts.BAR_PLATE, "scene-bar-plate", size="1536x1024",
+             background="opaque")
         # GitHub avatar variants (avatar-<name>.png), the relit bar pose as the character reference.
         names = args or list(prompts.AVATAR)
         with ThreadPoolExecutor(len(names)) as pool:

@@ -1,0 +1,289 @@
+"""Cut a scene into an empty room plate plus prop sprites (roadmap phase 02).
+
+    python tools/art/slice.py [manifest=tools/art/layers/layers.json] [--preview]
+    python tools/art/slice.py --sheet <sheet.png> <out-prefix>
+
+Slicing reads the manifest: the source scene (the flat art), an AI plate (the same scene with the props removed,
+`generate.py bar-plate` run through `pixelate.py` with the scene's flags) and the props as `{id, rect: [x, y, w, h],
+z, mask?}` in art pixels. For each prop the plate is aligned on the wall around its rect (a few px of drift), the
+pixels inside the rect that differ from it are the prop (specks dropped, gaps closed, holes filled, grown by 1 px).
+`threshold` lowers the color difference that counts for dark props on the dark wall, `mask: "rect"` takes the whole rect, `mask: "<file.png>"` (rect-sized, opaque = prop, next to the manifest)
+overrides both.
+
+It writes:
+- the plate: the source everywhere except under the prop masks, where the AI plate shows (its colors snapped to the
+  source palette), so hiding a prop shows an empty wall;
+- one atlas of the props (each trimmed to its mask), and a generated TS module with their places in the scene and in
+  the atlas;
+- then checks that plate + every prop gives back the source exactly (exit 1 if not). `--preview` writes
+  out/layers-preview.png: the plate alone next to the source with the mask outlines, at 2x.
+
+`--sheet` cuts a sprite sheet (objects drawn apart on flat #00FF00) into trimmed sprites <prefix>-<n>.png, for new
+props made in one call; pixelate them afterwards.
+"""
+import json
+import sys
+from collections import deque
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from pixelate import key_out
+
+ART = Path(__file__).resolve().parent
+ROOT = ART.parents[1]
+DRIFT = 4  # how far the AI plate may sit off the source grid, px
+RING = 6  # the wall around a rect used to align the plate
+THRESHOLD = 36  # max channel difference that still counts as the same wall
+SPECK = 6  # smaller diff islands are noise, not prop
+
+
+def grow(m, n=1):
+    for _ in range(n):
+        g = m.copy()
+        g[1:] |= m[:-1]; g[:-1] |= m[1:]
+        g[:, 1:] |= m[:, :-1]; g[:, :-1] |= m[:, 1:]
+        m = g
+    return m
+
+
+def shrink(m, n=1):
+    return ~grow(~m, n)
+
+
+def components(m):
+    """4-connected components of a boolean mask, as lists of (y, x)."""
+    seen = np.zeros_like(m)
+    h, w = m.shape
+    out = []
+    for y0, x0 in zip(*np.nonzero(m)):
+        if seen[y0, x0]:
+            continue
+        seen[y0, x0] = True
+        comp, todo = [], deque([(y0, x0)])
+        while todo:
+            y, x = todo.popleft()
+            comp.append((y, x))
+            for yy, xx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if 0 <= yy < h and 0 <= xx < w and m[yy, xx] and not seen[yy, xx]:
+                    seen[yy, xx] = True
+                    todo.append((yy, xx))
+        out.append(comp)
+    return out
+
+
+def fill_holes(m):
+    """Everything not reachable from the border through non-mask pixels is inside."""
+    free = ~m
+    outside = np.zeros_like(m)
+    outside[0, :] = free[0, :]; outside[-1, :] = free[-1, :]
+    outside[:, 0] |= free[:, 0]; outside[:, -1] |= free[:, -1]
+    while True:
+        nxt = grow(outside) & free
+        if (nxt == outside).all():
+            return ~outside
+        outside = nxt
+
+
+def shifted(img, dx, dy):
+    """img moved so that out[y, x] = img[y + dy, x + dx] (edges repeat)."""
+    h, w = img.shape[:2]
+    ys = np.clip(np.arange(h) + dy, 0, h - 1)
+    xs = np.clip(np.arange(w) + dx, 0, w - 1)
+    return img[ys][:, xs]
+
+
+def differs(a, b, threshold=THRESHOLD):
+    """Pixels that are not the same wall: a big color change, or one side see-through and the other not."""
+    color = np.abs(a[..., :3].astype(np.int16) - b[..., :3].astype(np.int16)).max(-1) > threshold
+    return color | ((a[..., 3] > 0) != (b[..., 3] > 0))
+
+
+def align(src, ai, rect):
+    """The plate offset that best matches the wall in a ring around the rect."""
+    x, y, w, h = rect
+    H, W = src.shape[:2]
+    y0, y1, x0, x1 = max(0, y - RING), min(H, y + h + RING), max(0, x - RING), min(W, x + w + RING)
+    ring = np.ones((y1 - y0, x1 - x0), bool)
+    ring[y - y0:y - y0 + h, x - x0:x - x0 + w] = False
+    best, pick = None, (0, 0)
+    for dy in range(-DRIFT, DRIFT + 1):
+        for dx in range(-DRIFT, DRIFT + 1):
+            a = src[y0:y1, x0:x1].astype(np.int16)
+            b = shifted(ai, dx, dy)[y0:y1, x0:x1].astype(np.int16)
+            both = ring & (a[..., 3] > 0) & (b[..., 3] > 0)
+            if not both.any():
+                continue
+            err = np.abs(a[..., :3] - b[..., :3]).sum(-1)[both].mean() + 0.5 * (abs(dx) + abs(dy))
+            if best is None or err < best:
+                best, pick = err, (dx, dy)
+    return pick
+
+
+def prop_mask(src, ai, prop, base):
+    x, y, w, h = prop["rect"]
+    mode = prop.get("mask", "diff")
+    opaque = src[y:y + h, x:x + w, 3] > 0
+    if mode == "rect":
+        return np.ones((h, w), bool) & opaque, (0, 0)
+    if mode != "diff":
+        m = np.asarray(Image.open(base / mode).convert("RGBA"))[..., 3] > 0
+        return m[:h, :w] & opaque, align(src, ai, prop["rect"])
+    dx, dy = align(src, ai, prop["rect"])
+    m = differs(src[y:y + h, x:x + w], shifted(ai, dx, dy)[y:y + h, x:x + w], prop.get("threshold", THRESHOLD))
+    for comp in components(m):
+        if len(comp) < SPECK:
+            for py, px in comp:
+                m[py, px] = False
+    m = shrink(grow(m))  # close one-pixel gaps (the source has no pixels outside the rect, so it is padded off)
+    m = fill_holes(m)
+    m = grow(m)
+    return m & opaque, (dx, dy)
+
+
+def to_palette(rgb, palette):
+    """Snap colors to the nearest of the source's palette, so the plate's new pixels look drawn with the same paint."""
+    flat = rgb.reshape(-1, 3).astype(np.int32)
+    pal = palette.astype(np.int32)
+    out = np.empty_like(flat)
+    for i in range(0, len(flat), 4096):
+        d = ((flat[i:i + 4096, None, :] - pal[None, :, :]) ** 2).sum(-1)
+        out[i:i + 4096] = pal[d.argmin(1)]
+    return out.reshape(rgb.shape).astype(np.uint8)
+
+
+def pack(sizes, width):
+    """Shelf packing, tallest first, 1 px apart; returns positions and the atlas height."""
+    order = sorted(range(len(sizes)), key=lambda i: -sizes[i][1])
+    pos, x, y, row = [None] * len(sizes), 0, 0, 0
+    for i in order:
+        w, h = sizes[i]
+        if x + w > width:
+            x, y, row = 0, y + row + 1, 0
+        pos[i] = (x, y)
+        x, row = x + w + 1, max(row, h)
+    return pos, y + row
+
+
+def write_ts(path, props, plate, atlas):
+    lines = [
+        "// Generated by tools/art/slice.py from tools/art/layers/layers.json: do not edit, rerun the script.",
+        'import type { SceneProp } from "../bar/SceneLayer";',
+        "",
+        f'export const BAR_PLATE = "/{plate}";',
+        f'export const BAR_ATLAS = "/{atlas}";',
+        "",
+        "/** The bar wall's props: place and size in wall pixels, place in the atlas, z-order. */",
+        "export const BAR_PROPS: SceneProp[] = [",
+    ]
+    for p in props:
+        lines.append(f'  {{ id: "{p["id"]}", x: {p["x"]}, y: {p["y"]}, w: {p["w"]}, h: {p["h"]}, '
+                     f'sx: {p["sx"]}, sy: {p["sy"]}, z: {p["z"]} }},')
+    lines.append("];")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def slice_scene(manifest, preview):
+    spec = json.loads(manifest.read_text(encoding="utf-8"))
+    base = manifest.parent
+    src = np.asarray(Image.open(base / spec["source"]).convert("RGBA")).copy()
+    ai = np.asarray(Image.open(base / spec["plate"]).convert("RGBA")).copy()
+    if ai.shape != src.shape:
+        sys.exit(f"plate {ai.shape[1]}x{ai.shape[0]} does not match the source {src.shape[1]}x{src.shape[0]}")
+    colors = np.unique(src[src[..., 3] > 0][:, :3], axis=0)
+    ai[..., :3] = to_palette(ai[..., :3], colors)
+
+    plate = src.copy()
+    union = np.zeros(src.shape[:2], bool)
+    cut = []
+    for prop in spec["props"]:
+        x, y, w, h = prop["rect"]
+        m, (dx, dy) = prop_mask(src, ai, prop, base)
+        if not m.any():
+            print(f"  {prop['id']}: empty mask, skipped")
+            continue
+        under = shifted(ai, dx, dy)[y:y + h, x:x + w]
+        region = plate[y:y + h, x:x + w]
+        region[m] = under[m]
+        union[y:y + h, x:x + w] |= m
+        ys, xs = np.nonzero(m)
+        t, b, l, r = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        sprite = np.zeros((b - t, r - l, 4), np.uint8)
+        sub = m[t:b, l:r]
+        sprite[sub] = src[y + t:y + b, x + l:x + r][sub]
+        cut.append({"id": prop["id"], "x": x + l, "y": y + t, "w": r - l, "h": b - t, "z": prop.get("z", 1),
+                    "sprite": sprite, "mask": m, "rect": prop["rect"]})
+        print(f"  {prop['id']}: {int(m.sum())} px, plate offset {dx:+d},{dy:+d}")
+
+    W = src.shape[1]
+    pos, height = pack([(c["w"], c["h"]) for c in cut], W)
+    atlas = np.zeros((max(1, height), W, 4), np.uint8)
+    for c, (sx, sy) in zip(cut, pos):
+        atlas[sy:sy + c["h"], sx:sx + c["w"]] = c["sprite"]
+        c["sx"], c["sy"] = sx, sy
+
+    out = spec["out"]
+    Image.fromarray(plate, "RGBA").save(ROOT / out["plate"], optimize=True)
+    Image.fromarray(atlas, "RGBA").save(ROOT / out["atlas"], optimize=True)
+    rel = lambda p: p.removeprefix("public/")
+    write_ts(ROOT / out["ts"], cut, rel(out["plate"]), rel(out["atlas"]))
+    print("saved", out["plate"], out["atlas"], out["ts"])
+
+    # plate + every prop by z must give the source back, pixel for pixel
+    comp = plate.copy()
+    for c in sorted(cut, key=lambda c: c["z"]):
+        s = atlas[c["sy"]:c["sy"] + c["h"], c["sx"]:c["sx"] + c["w"]]
+        on = s[..., 3] > 0
+        comp[c["y"]:c["y"] + c["h"], c["x"]:c["x"] + c["w"]][on] = s[on]
+    bad = int((comp != src).any(-1).sum())
+    print(f"check: {bad} pixels differ from the source")
+
+    if preview:
+        outline = union & ~shrink(union)
+        marked = src.copy()
+        marked[outline] = [0, 255, 255, 255]
+        side = np.concatenate([plate, np.zeros((src.shape[0], 4, 4), np.uint8), marked], 1)
+        img = Image.fromarray(side, "RGBA")
+        bg = Image.new("RGBA", img.size, (0, 160, 0, 255))
+        bg.alpha_composite(img)
+        (ART / "out").mkdir(exist_ok=True)
+        bg.resize((img.width * 2, img.height * 2), Image.Resampling.NEAREST).save(ART / "out" / "layers-preview.png")
+        print("saved", ART / "out" / "layers-preview.png")
+    return bad == 0
+
+
+def slice_sheet(sheet, prefix):
+    img = key_out(Image.open(sheet))
+    a = np.asarray(img)
+    m = grow(a[..., 3] > 24, 2)  # bridge small gaps inside one object
+    n = 0
+    for comp in components(m):
+        if len(comp) < 64:
+            continue
+        ys, xs = zip(*comp)
+        box = (min(xs), min(ys), max(xs) + 1, max(ys) + 1)
+        piece = img.crop(box)
+        bbox = piece.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()
+        if bbox:
+            piece = piece.crop(bbox)
+        n += 1
+        path = Path(f"{prefix}-{n}.png")
+        piece.save(path)
+        print("saved", path, piece.size)
+
+
+def main(argv):
+    if argv[:1] == ["--sheet"]:
+        if len(argv) != 3:
+            sys.exit(__doc__)
+        return slice_sheet(argv[1], argv[2])
+    preview = "--preview" in argv
+    rest = [a for a in argv if a != "--preview"]
+    manifest = Path(rest[0]) if rest else ART / "layers" / "layers.json"
+    if not slice_scene(manifest, preview):
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
