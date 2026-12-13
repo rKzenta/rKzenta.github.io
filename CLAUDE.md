@@ -12,6 +12,8 @@ aesthetic everywhere, inspired by VA-11 Hall-A but with an original bartender (n
   JS effects check `useReducedMotion`).
 - Scrolling re-renders only what moves: scene components are `memo`ized and get clamped values (`barProps`, `Math.min`
   on `q`), the HUD's dialog and panel are elements created once.
+- Nothing on the page can be selected, dragged or long-press saved (`site.css` on `#root`, a `dragstart` stop in `App`):
+  give new images `draggable={false}`; text that should be copyable (an e-mail) takes `.selectable`.
 - The zoomed bar wall is very large on phones (black tiles when GPU memory runs out), so while the camera moves nothing
   on it may animate its own layer or have a transition that restarts per frame; under the brick wall it is `display: none`.
 
@@ -55,9 +57,10 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     in a hidden tab, one still frame per channel under reduced motion),
     `GameFrame` (full-screen HUD over a scene: bevel inset, dialog at the bottom, the panel in a `▸ bar` drawer on
     every screen size so nothing covers the scene for good; `hud`/`frame` fade it; with `hidden`/`onHidden` a
-    "hide ui" toggle and the H key put the dialog and drawer away), `Hotspot` (a clickable region of a scene in
+    "hide ui" toggle and the H key put the dialog and drawer away; its buttons, dialog and drawer are marked `data-hud`), `Hotspot` (a clickable region of a scene in
     percent: a real button with pixel corner brackets and a name tag on hover/focus, `tagAt` top / bottom / inside,
-    raised over its neighbours while hovered, `live` false lets clicks through).
+    raised over its neighbours while hovered, `live` false lets clicks through; the tag is placed when it shows, keeping
+    off the screen edges and every `[data-hud]` element, so `tagAt` is only a preference).
   - `audio/`: all sound, synthesized with WebAudio (no audio files). `engine.ts`: one lazy `AudioContext`, master gain ->
     on/off fade -> soft limiter, four channel buses `music`/`rain`/`neon`/`room`. `lofi.ts`: procedural lofi (76 BPM,
     swung 16ths, jazzy progressions picked by the seeded PRNG every 8 bars, FM Rhodes, sine bass, synth drums, vinyl
@@ -69,7 +72,7 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     saved in localStorage `bar.mix`; off by default, a remembered "on" starts at the first pointerdown outside
     `[data-sound-toggle]`; in dev the graph is on `window.__barAudio`.
   - `Jukebox` (play/pause, next tune, pixel faders styled by `.pixel-range` in `bar.css`) and `SoundButton` (fixed `♪`
-    top-right, opens the jukebox as a popover; mounted in `App` outside `<main>`).
+    top-right, opens the jukebox as a popover, both `data-hud`; mounted in `App` outside `<main>`).
 - `src/sections/`: page scenes in order:
   - `Story`: one sticky stage (800vh) on a single scroll timeline (`T` marks at the top of the file):
     - the street: three layers pan at 0.15 / 0.45 / 1x of the camera (railing pose → door pose), then a pause at the
@@ -80,7 +83,8 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       project up to `barBack.display.slots`, clean empty glasses in the rest, each set down on the plank by its
       `footPad`), the window blinds (venetian slats on a canvas in wall pixels; three states cycled by a click, half →
       down → up, saved in `bar.blinds`; each a pose `{drop, tilt}` animated on rAF: lowering moves the rail then turns
-      the slats, raising the reverse, a 1 px sway at the stop; down muffles the rain more), "MENU" on the chalkboard, and hotspots for the glasses, blinds,
+      the slats, raising the reverse, a 1 px sway at the stop; down muffles the rain more; the wall's own alpha is cut out of the slats, so the frame and the jukebox stand in front
+      of them), "MENU" on the chalkboard, and hotspots for the glasses, blinds,
       jukebox radio (music + jukebox popover) and board (→ `#menu`). Clicking a glass "serves" it: it dithers off the
       shelf onto the top edge of the dialog box with its brass plate, and she talks about the project (open / GitHub /
       drink it / put it back). After a drink the glass drains, she takes the empty one away (it dithers off the box)
