@@ -9,12 +9,11 @@ import { PixelRain } from "../bar/PixelRain";
 import { PoseSprite } from "../bar/PoseSprite";
 import { SceneLayer } from "../bar/SceneLayer";
 import { useTipsy } from "../bar/tipsy";
-import { Tv } from "../bar/Tv";
 import { span, useReducedMotion, useScrollProgress } from "../bar/useScrollProgress";
 import { profile } from "../data/profile";
 import { POSE_SIZE, poseArt, type PoseName } from "../data/poseArt";
-import { barBack, barWall, propShown, street } from "../data/scenes";
-import { BackBar, CardHolder, MenuBooklet } from "./BackBar";
+import { barBack, barWall, street } from "../data/scenes";
+import { BackBar, CardHolder, MenuBooklet, WallLights } from "./BackBar";
 import { BarHub, poseSprite, useHub } from "./BarHub";
 import { BarPanels } from "./BarPanels";
 import { BartenderDialog } from "./BartenderDialog";
@@ -229,10 +228,10 @@ const BarScene = memo(function BarScene({ live }: { live: boolean }) {
           label="The back wall of a small neon bar: a window with blinds, a jukebox, neon signs, a cabinet of bottles with a lit display shelf of cocktails, a TV and a chalkboard"
           className="absolute inset-0 h-full w-full"
         />
+        <WallLights />
         {/* dim the room a little more; the lights below are blended on top, so they still read */}
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_55%_40%,transparent_35%,rgba(5,2,12,0.5))]" />
         <Glow spots={barBack.glows} />
-        {propShown("tv") && <Tv quad={barBack.tv} />}
         <BackBar live={live} />
         <Bartender />
         <img draggable={false} src="/art/bar-counter.png" alt="" className="pixelated pointer-events-none absolute bottom-0 left-0 w-full" />

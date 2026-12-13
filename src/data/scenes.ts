@@ -99,6 +99,14 @@ export const barBack = {
   /** The jukebox radio on the back counter under the window. */
   radio: propRect("jukebox"),
   /**
+   * The jukebox's little lit window between the dome and the grille (wall px; the counter's bottle hides most of the
+   * grille), where the equalizer plays while the music does; its light (only while it plays).
+   */
+  jukebox: {
+    eq: { x: 33, y: 209, w: 9, h: 5 },
+    glow: wallGlows([{ prop: "jukebox", x: 50, y: 45, w: 10, h: 14, color: "#fbbf24", mode: "pulse", delay: 2.2, strength: 0.35 }]),
+  },
+  /**
    * The lit display shelf in the cabinet, left empty in the art for the project glasses: its inner span (x0..x1),
    * the LED strip at its top and the plank the glasses stand on (y, percent from the top).
    */
@@ -140,7 +148,6 @@ export const barBack = {
     { prop: "neon-martini", x: 51, y: 49, w: 10, h: 16, color: "#ff5fb8", mode: "flicker", strength: 0.6 },
     { prop: "neon-cat", x: 42, y: 50, w: 8, h: 12, color: "#e879f9", mode: "flicker", delay: 3.1, strength: 0.6 },
     { x: 64, y: 37.5, w: 36, h: 18, color: "#fb923c", mode: "pulse", delay: 0.7, strength: 0.22 },
-    { prop: "jukebox", x: 50, y: 45, w: 10, h: 14, color: "#fbbf24", mode: "pulse", delay: 2.2, strength: 0.35 },
     { prop: "lantern", x: 48, y: 54, w: 6, h: 12, color: "#fbbf24", mode: "flicker", delay: 1.9, strength: 0.5 },
     { x: 57.3, y: 4, w: 10, h: 10, color: "#ff5fb8", mode: "pulse", delay: 2.8, strength: 0.4 },
     { x: 94.4, y: 4, w: 8, h: 10, color: "#c084fc", mode: "pulse", delay: 0.4, strength: 0.4 },

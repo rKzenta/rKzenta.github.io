@@ -1,9 +1,11 @@
 import { memo, useEffect, useRef, useState } from "react";
+import { useMixer } from "../bar/audio/useMixer";
 import { Cocktail, cocktailGrid, SPRITE_H, SPRITE_W, type CocktailSpec } from "../bar/Cocktail";
 import { ditherStyle } from "../bar/DitherDissolve";
 import { Glow } from "../bar/Glow";
 import { Hotspot } from "../bar/Hotspot";
-import { composeLayers } from "../bar/SceneLayer";
+import { composeLayers, PropLight } from "../bar/SceneLayer";
+import { Tv, type TvHandle } from "../bar/Tv";
 import { drawSmall, smallWidth } from "../bar/pixelFont";
 import { seeded } from "../bar/random";
 import { useReducedMotion } from "../bar/useScrollProgress";
@@ -12,7 +14,7 @@ import { REMARK, toolNode } from "../data/dialog";
 import { signatures, topOrdered } from "../data/popularity";
 import { barTools, bottleOf, cocktailAbv, shelves, TOOL_NAMES, type BarToolKind, type Skill } from "../data/skills";
 import { projects, type Project } from "../data/projects";
-import { barBack, barWall } from "../data/scenes";
+import { barBack, barWall, propRect, propShown } from "../data/scenes";
 import { useHub, type BlindsState } from "./BarHub";
 import { BrassPlate } from "./BrassPlate";
 
@@ -513,7 +515,7 @@ function drawBoard(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillRect(cx + 3, g - 5, 1, 2);
 }
 
-/** The board's chalk, drawn once. */
+/** The board's chalk, drawn once; it brightens under the pointer. */
 function Chalkboard() {
   const ref = useRef<HTMLCanvasElement>(null);
   const b = barBack.board;
@@ -528,11 +530,14 @@ function Chalkboard() {
       ref={ref}
       width={w}
       height={h}
-      className="pixelated pointer-events-none absolute inset-0 h-full w-full"
+      className="pixelated pointer-events-none absolute inset-0 h-full w-full transition-[filter] duration-150 group-hover:brightness-150 group-focus-visible:brightness-150"
       aria-hidden
     />
   );
 }
+
+/** A small thing on the counter rises a wall pixel under the pointer (its box is 9-11 px tall). */
+const LIFT = "transition-[translate] duration-150 group-hover:-translate-y-[10%] group-focus-visible:-translate-y-[10%]";
 
 /** The card holder's look in its 16x11 wall pixels: a few cards (a pink stripe, lines of print) in a brass stand. */
 function drawCardHolder(ctx: CanvasRenderingContext2D) {
@@ -576,7 +581,7 @@ export const CardHolder = memo(function CardHolder({ live }: { live: boolean }) 
       }}
       live={live}
     >
-      <canvas ref={ref} width={16} height={11} className="pixelated pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
+      <canvas ref={ref} width={16} height={11} className={`pixelated pointer-events-none absolute inset-0 h-full w-full ${LIFT}`} aria-hidden />
     </Hotspot>
   );
 });
@@ -624,7 +629,7 @@ export const MenuBooklet = memo(function MenuBooklet({ live }: { live: boolean }
       }}
       live={live}
     >
-      <canvas ref={ref} width={BOOKLET.w} height={BOOKLET.h} className="pixelated pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
+      <canvas ref={ref} width={BOOKLET.w} height={BOOKLET.h} className={`pixelated pointer-events-none absolute inset-0 h-full w-full ${LIFT}`} aria-hidden />
     </Hotspot>
   );
 });
@@ -809,9 +814,126 @@ const BarTools = memo(function BarTools({ live }: { live: boolean }) {
   );
 });
 
+const EQ = barBack.jukebox.eq;
+/** Bars in the window, 1 px wide and 1 px apart, and the spectrum bins each one reads (low to high). */
+const EQ_BANDS = [[0, 1], [1, 3], [3, 6], [6, 10], [10, 18]] as const;
+/** The low end of a lofi mix is loud: the higher bands are lifted so every bar moves (measured on the mix). */
+const EQ_LIFT = [1, 1.05, 1.3, 1.7, 2.3];
+const EQ_FPS = 12;
+/** Bottom to top: amber, orange, pink. */
+const eqColor = (row: number) => (row < 2 ? "#fbbf24" : row < 4 ? "#fb923c" : "#ff5fb8");
+/** One frame of bars (levels 0..1) with their falling peaks, in the window's own pixels. */
+function drawEq(ctx: CanvasRenderingContext2D, levels: number[], peaks: number[]) {
+  ctx.fillStyle = "#1a0812"; // the window's dark glass behind the bars, so they read
+  ctx.fillRect(0, 0, EQ.w, EQ.h);
+  levels.forEach((v, i) => {
+    const x = i * 2;
+    const n = Math.round(v * EQ.h);
+    for (let r = 0; r < n; r++) {
+      ctx.fillStyle = eqColor(r);
+      ctx.fillRect(x, EQ.h - 1 - r, 1, 1);
+    }
+    const p = Math.min(EQ.h - 1, Math.round(peaks[i] * EQ.h));
+    if (p >= n) {
+      ctx.fillStyle = "#ffe7a3";
+      ctx.fillRect(x, EQ.h - 1 - p, 1, 1);
+    }
+  });
+}
+/** A still frame for reduced motion: a song caught mid-bar. */
+const EQ_STILL = [0.8, 0.95, 0.6, 0.4, 0.2];
+
+/** The jukebox's equalizer in its little window, from the music's spectrum while it plays (`EQ_FPS`, paused in a hidden tab). */
+function Equalizer() {
+  const { spectrum } = useMixer();
+  const reduced = useReducedMotion();
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = ref.current?.getContext("2d");
+    if (!ctx) return;
+    if (reduced) return drawEq(ctx, EQ_STILL, EQ_STILL);
+    const bins = new Uint8Array(32);
+    const peaks = EQ_BANDS.map(() => 0);
+    let raf = 0;
+    let last = 0;
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      if (now - last < 1000 / EQ_FPS || document.hidden) return;
+      last = now;
+      if (!spectrum(bins)) bins.fill(0);
+      const levels = EQ_BANDS.map(([a, b], i) => {
+        let sum = 0;
+        for (let k = a; k < b; k++) sum += bins[k];
+        return Math.max(0, Math.min(1, ((sum / (b - a) / 255) * EQ_LIFT[i] - 0.35) / 0.6));
+      });
+      levels.forEach((v, i) => (peaks[i] = Math.max(v, peaks[i] - 0.06)));
+      drawEq(ctx, levels, peaks);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [spectrum, reduced]);
+  return (
+    <canvas
+      ref={ref}
+      width={EQ.w}
+      height={EQ.h}
+      className="pixelated pointer-events-none absolute"
+      style={{ left: `${(EQ.x / G.w) * 100}%`, top: `${(EQ.y / G.h) * 100}%`, width: `${(EQ.w / G.w) * 100}%`, height: `${(EQ.h / G.h) * 100}%` }}
+      aria-hidden
+    />
+  );
+}
+
+/**
+ * The wall's lights over the layered wall (which is drawn with them off), under the room's shading: the jukebox, lit
+ * while the music plays (a faint warm-up under the pointer while it doesn't), with its equalizer and its light.
+ */
+export const WallLights = memo(function WallLights() {
+  const { on } = useMixer();
+  const jukebox = propShown("jukebox");
+  return (
+    <>
+      {jukebox && (
+        <PropLight
+          scene={barWall}
+          id="jukebox"
+          on={on}
+          dim={0}
+          className={on ? "" : "[[data-bar-wall]:has([data-jukebox]:is(:hover,:focus-visible))_&]:opacity-35!"}
+        />
+      )}
+      {jukebox && on && <Equalizer />}
+      {jukebox && on && <Glow spots={barBack.jukebox.glow} />}
+    </>
+  );
+});
+
+/** The TV set as a hotspot: the picture brightens under the pointer and a click switches the channel. */
+const TV_RECT = propShown("tv") ? propRect("tv") : null;
+const TV_QUAD = TV_RECT
+  ? (barBack.tv.map(([x, y]) => [((x - TV_RECT.x) / TV_RECT.w) * 100, ((y - TV_RECT.y) / TV_RECT.h) * 100] as const) as unknown as typeof barBack.tv)
+  : null;
+function TvSet({ live }: { live: boolean }) {
+  const tv = useRef<TvHandle>(null);
+  if (!TV_RECT || !TV_QUAD) return null;
+  return (
+    <Hotspot
+      rect={TV_RECT}
+      label="Switch the TV channel"
+      tag={<span className="pixel-bevel block bg-cell px-2 py-1 font-pixel text-[10px] text-hot">▸ switch channel</span>}
+      tagAt="bottom"
+      onClick={() => tv.current?.next()}
+      live={live}
+    >
+      <Tv quad={TV_QUAD} interactive={false} handle={tv} className="transition-[filter] duration-150 group-hover:brightness-125 group-focus-visible:brightness-125" />
+    </Hotspot>
+  );
+}
+
 /** Everything clickable on the wall. `live`: the HUD is up and the room can be clicked. */
 export const BackBar = memo(function BackBar({ live }: { live: boolean }) {
   const { blinds, toggleBlinds, radio, say, served, making, putBack, bottle, shelveBottle, openPanel } = useHub();
+  const { on } = useMixer();
   // Leaving the bar (scrolling back out), the glass or the bottle goes back on its shelf, and an order is called off.
   useEffect(() => {
     if (!live && (served || making)) putBack();
@@ -836,11 +958,15 @@ export const BackBar = memo(function BackBar({ live }: { live: boolean }) {
       />
       <Hotspot
         rect={barBack.radio}
-        label="Jukebox"
+        label={on ? "Jukebox: stop the music" : "Jukebox: play some music"}
+        tag={<span className="pixel-bevel block bg-cell px-2 py-1 font-pixel text-[10px] text-hot">▸ {on ? "stop" : "play"} music</span>}
         onClick={radio}
         live={live}
+        pressed={on}
         data-sound-toggle=""
+        data-jukebox=""
       />
+      <TvSet live={live} />
       <Hotspot
         rect={barBack.board}
         label="Chalkboard: house signatures and the most ordered drinks"
