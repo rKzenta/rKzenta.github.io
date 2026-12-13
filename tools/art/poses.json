@@ -1,0 +1,8 @@
+{
+  "pour": {"src": "relit-bar.png", "blink": "blink-pour.png", "eyes": [[161, 110, 23, 11], [205, 121, 24, 11]]},
+  "idle": {"src": "pose-idle.png", "blink": "blink-idle.png", "eyes": [[160, 110, 23, 11], [205, 123, 24, 10]]},
+  "talk": {"src": "pose-talk.png", "blink": "blink-talk.png", "eyes": [[150, 115, 22, 11], [196, 126, 28, 12]]},
+  "shake": {"src": "pose-shake.png"},
+  "serve": {"src": "pose-serve.png", "blink": "blink-serve.png", "eyes": [[141, 110, 21, 11], [185, 120, 21, 12]]},
+  "reach": {"src": "pose-reach.png", "blink": "blink-reach.png", "eyes": [[117, 101, 32, 15], [163, 103, 17, 13]]}
+}

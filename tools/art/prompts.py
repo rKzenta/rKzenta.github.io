@@ -320,6 +320,45 @@ RELIGHT = {
            "pure white.",
 }
 
+# Phase 06: more bar poses for the pose state machine. The reference is relit-bar.png; every pose keeps its canvas,
+# scale and framing, so the sprites line up in the same slot (poses.py snaps them onto one shared canvas).
+POSE_BASE = (
+    "Redraw the input image with the same character in a new pose. " + SAME +
+    "Keep the same canvas, the same framing and the same scale: waist up, the head at about the same height and the "
+    "same size as in the reference, the body centered at the same place, the figure cut at the hips by the bottom edge "
+    "of the image (a bar counter will hide that edge). Render it as finer, highly detailed anime pixel art: small crisp "
+    "pixels, hard pixel edges, no anti-aliasing, no blur, clean dark outline, limited palette, ordered dithering in the "
+    "shading. Transparent background, no text. Lighting: " + RELIGHT["bar"] + " The pose: "
+)
+POSES2 = {
+    "idle": "standing relaxed behind the bar, polishing an empty coupe glass with a small white cloth held in both "
+            "gloved hands at chest height, eyes lowered to the glass, calm.",
+    "talk": "leaning forward a little with both forearms resting on the bar counter in front of her (the counter is "
+            "NOT drawn, her forearms are cut by the bottom edge), hands loosely together, looking at the viewer with a "
+            "faint friendly smile, as if listening and answering.",
+    "shake": "shaking a silver two-piece cocktail shaker over her right shoulder with both gloved hands, eyes closed, a "
+             "small confident smile.",
+    "serve": "sliding a full martini glass of pink cocktail forward toward the viewer with the fingertips of one gloved "
+             "hand at the bottom of the image, the other hand resting at her side, looking at the viewer, a small "
+             "smile.",
+    "reach": "seen from behind, her back turned to the viewer, reaching up with her right arm to a high shelf on the "
+             "right side of the image (the shelf is NOT drawn), her gloved hand open as if taking a bottle, the head "
+             "turned a little so her profile shows over the shoulder. The back of the black waistcoat and of the "
+             "white shirt are visible.",
+}
+# The same pose with the eyes closed, for the blink: poses.py cuts the eye area out of it.
+BLINK = (
+    "Edit the input image and change only her eyes: both eyes closed, as in the middle of a blink, relaxed closed "
+    "eyelids drawn as soft curved lash lines with the eyelashes pointing down, the eye shadow and the skin around them "
+    "unchanged. Keep everything else exactly as it is, pixel for pixel: the same pose, framing, position and size, the "
+    "same face shape, eyebrows, mouth, hair, earrings, clothes, colors, lighting and pixel grid. Transparent "
+    "background, no text."
+)
+POSE_FINAL = (
+    " The first image is the chosen draft: keep its pose, framing and composition exactly. The second image is the "
+    "character reference: match its face, hair, outfit, colors and pixel style."
+)
+
 # Round 5: the bar wall as a point-and-click hub. Code draws the project glasses on the empty display shelf, the
 # blind slats over the window and the word on the chalkboard, so those spots stay empty in the art.
 BAR2 = (

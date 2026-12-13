@@ -13,6 +13,8 @@ Needs OPENAI_API_KEY in the environment. Raw results go to tools/art/out/ (not c
     python tools/art/generate.py bar-plate   (the bar wall emptied of its props, for slice.py)
     python tools/art/generate.py brick   (tileable brick wall for the shelves)
     python tools/art/generate.py relight [railing|street|bar]   (the finals relit for the dark scenes)
+    python tools/art/generate.py poses [name...] | poses final <name>=<variant>...   (bar poses, then poses.py)
+    python tools/art/generate.py blink [name...]   (the bar poses with closed eyes, for the blink patches)
     python tools/art/generate.py final <ref.png>   (bar, street and portrait from the chosen character)
     python tools/art/generate.py cocktail <slug> "<description>"
 
@@ -71,12 +73,12 @@ def generate(prompt, name, size="1024x1536", quality="high", model=None, backgro
     return _save(_post(f"{API}/generations", body, "application/json"), name)
 
 
-def edit(refs, prompt, name, size="1024x1536", quality="high", background="transparent"):
+def edit(refs, prompt, name, size="1024x1536", quality="high", background="transparent", model=None, n=1):
     """Edit call: the first image is the subject, the others are references."""
     boundary = uuid.uuid4().hex
     parts = []
-    fields = {"model": MODEL, "prompt": prompt, "size": size, "quality": quality,
-              "background": background, "output_format": "png", "n": "1"}
+    fields = {"model": model or MODEL, "prompt": prompt, "size": size, "quality": quality,
+              "background": background, "output_format": "png", "n": str(n)}
     for k, v in fields.items():
         parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
     for ref in refs:
@@ -177,11 +179,35 @@ def main(argv):
     elif cmd == "bar2-recolor":
         edit([OUT / "scene-bar2-cat.png", OUT / "scene-bar-back.png"], prompts.BAR2_RECOLOR, "scene-bar2-violet",
              size="1536x1024", background="opaque")
-    elif cmd == "avatar":
     elif cmd == "bar-plate":
         # The empty room under the bar's props (scene-bar-plate.png), from the source of bar-back.png.
         edit([OUT / "scene-bar2-violet.png"], prompts.BAR_PLATE, "scene-bar-plate", size="1536x1024",
              background="opaque")
+    elif cmd == "poses":
+        # Bar poses for the pose state machine (roadmap phase 06), the relit bar pose as the character reference.
+        # Drafts: draft-pose-<name>-0/1. "poses final <name>=<variant>..." redraws the chosen draft (pose-<name>.png).
+        ref = OUT / "relit-bar.png"
+        if args[:1] == ["final"]:
+            def one(pick):
+                name, _, variant = pick.partition("=")
+                edit([OUT / f"draft-pose-{name}-{variant or 0}.png", ref],
+                     prompts.POSE_BASE + prompts.POSES2[name] + prompts.POSE_FINAL + prompts.RELIGHT_ISOLATE,
+                     f"pose-{name}")
+            picks = args[1:]
+        else:
+            def one(name):
+                edit([ref], prompts.POSE_BASE + prompts.POSES2[name] + prompts.RELIGHT_ISOLATE, f"draft-pose-{name}",
+                     model=DRAFT_MODEL, quality=DRAFT_QUALITY, n=2)
+            picks = args or list(prompts.POSES2)
+        with ThreadPoolExecutor(len(picks)) as pool:
+            list(pool.map(one, picks))
+    elif cmd == "blink":
+        # Each bar pose with the eyes closed (blink-<name>.png); poses.py cuts the eyes out for the blink patch.
+        src = {"pour": "relit-bar.png"}
+        names = args or ["pour", "idle", "talk", "serve", "reach"]
+        with ThreadPoolExecutor(len(names)) as pool:
+            list(pool.map(lambda n: edit([OUT / src.get(n, f"pose-{n}.png")], prompts.BLINK, f"blink-{n}"), names))
+    elif cmd == "avatar":
         # GitHub avatar variants (avatar-<name>.png), the relit bar pose as the character reference.
         names = args or list(prompts.AVATAR)
         with ThreadPoolExecutor(len(names)) as pool:
