@@ -17,6 +17,26 @@ Part of the roadmap, see [README](README.md) for the decisions and the phase ord
 
 **Done when:** every project is orderable from the counter menu, the board shows featured + top, pinned decanters stand on the display shelf, orders play the sequence (static poses if phase 06 isn't done).
 
+**Checklist**
+- [x] Data: `Project.pinned/decanter/stories`, `cocktailAbv` (base counted twice), `stories.ts` (generic `orderLines`,
+      shuffle bag in sessionStorage `bar.stories`, pitch only on the first serve of a session), `popularity.ts`
+      (stats, `bar.orders`, sort modes, `signatures`, `topOrdered`).
+- [x] `tools/stats.ts` + `projects.stats.json`; the deploy workflow runs it before the build (failure keeps the file)
+      and weekly on a schedule.
+- [x] Kit: `VnDialog` lines as a function, the 3x5 font in `pixelFont.ts`, `carafe`/`crystal` bottle shapes,
+      `rattle()` on the room bus.
+- [x] `BarHub.order`: reach (ingredients light up in recipe order) → shake (the shaker jiggles, ice rattles) → pour
+      (the decanter rises and glows) → serve; instant under reduced motion.
+- [x] Display shelf: pinned decanters first, then glasses, then spares; every one orders.
+- [x] Chalkboard on the wall and full-screen (`#specials`); menu booklet on the counter and the counter view
+      (`#on-tap`, `#drink/<slug>`), replacing `ProjectsPanel` and `RecipeCard`.
+- [x] Checked in the browser: 1920 and 1440 wide, phone, and with a temporary second project.
+
+**Done (2026-12-13):** the menu booklet sits on the counter at wall x 107..131; the dialog box covers it below about
+1440 px and on phones, so "What's on the menu?" → "Open the menu" stays the main path. The stories and generic lines
+are drafts for the user to review. The reduced-motion path (serve at once, no reveal) was checked in the code only:
+the preview can't emulate `prefers-reduced-motion`.
+
 ## Notes from the code (2026-12-13)
 - `src/data/projects.ts` has one project (NeoDock / "Dock Flight"). The board, the "most ordered" top 3, the sort modes
   and the pinned decanters must look right with 1–2 entries (no empty ranking rows, no "top 3" heading over one drink).
