@@ -7,6 +7,7 @@ export function Footer() {
       <picture>
         <source media="(prefers-color-scheme: dark)" srcSet="https://raw.githubusercontent.com/rKzenta/rKzenta/output/neon-snake-dark.svg" />
         <img
+          draggable={false}
           src="https://raw.githubusercontent.com/rKzenta/rKzenta/output/neon-snake-dark.svg"
           alt="A snake eating the GitHub contribution graph"
           className="mx-auto mt-6 w-full max-w-3xl"

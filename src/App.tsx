@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { MixerProvider } from "./bar/audio/useMixer";
 import { SoundButton } from "./bar/SoundButton";
 import { TipsyProvider } from "./bar/tipsy";
@@ -11,6 +12,12 @@ import { Story } from "./sections/Story";
 export default function App() {
   // With motion, the projects are the last frame of the story (the shelf widens); without it, a plain section.
   const reduced = useReducedMotion();
+  // no dragging anything off the page (images are also `draggable={false}`; this catches links and the rest)
+  useEffect(() => {
+    const stop = (e: DragEvent) => e.preventDefault();
+    document.addEventListener("dragstart", stop);
+    return () => document.removeEventListener("dragstart", stop);
+  }, []);
   return (
     <MixerProvider>
       <TipsyProvider>

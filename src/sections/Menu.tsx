@@ -34,6 +34,7 @@ export function Menu() {
       <div className="mt-12 flex flex-col items-center gap-4">
         <h3 className="font-pixel text-sm text-lilac-2">bar tools</h3>
         <img
+          draggable={false}
           src={`https://skillicons.dev/icons?i=${barTools}&perline=9`}
           alt="C#, .NET, C++, Visual Studio, VS Code, Git, GitHub, GitHub Actions, Windows"
           className="max-w-full"

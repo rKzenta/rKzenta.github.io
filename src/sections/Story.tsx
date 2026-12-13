@@ -237,10 +237,11 @@ const BarScene = memo(function BarScene({ drop, zoom, barmaidOut, brick, hideGla
           className="absolute overflow-hidden"
           style={{ left: `${win.left}%`, top: `${win.top}%`, width: `${win.right - win.left}%`, height: `${win.bottom - win.top}%` }}
         >
-          <img src="/art/street-far.png" alt="" className="pixelated absolute h-full w-auto max-w-none" style={{ left: "-60%" }} />
+          <img draggable={false} src="/art/street-far.png" alt="" className="pixelated absolute h-full w-auto max-w-none" style={{ left: "-60%" }} />
           <PixelRain pixel={3} density={3} />
         </div>
         <img
+          draggable={false}
           src="/art/bar-back.png"
           alt="The back wall of a small neon bar: a window with blinds, a jukebox, neon signs, a cabinet of bottles with a lit display shelf of cocktails, a TV and a chalkboard"
           className="pixelated absolute inset-0 h-full w-full"
@@ -259,7 +260,7 @@ const BarScene = memo(function BarScene({ drop, zoom, barmaidOut, brick, hideGla
         />
         {/* the counter and stools go down out of frame on the way to the shelf */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[50.15%]" style={{ transform: `translateY(${(drop * drop * 140).toFixed(2)}%)` }}>
-          <img src="/art/bar-counter.png" alt="" className="pixelated absolute bottom-0 left-0 w-full" />
+          <img draggable={false} src="/art/bar-counter.png" alt="" className="pixelated absolute bottom-0 left-0 w-full" />
         </div>
         <div className="scanlines pointer-events-none absolute inset-0" />
       </div>

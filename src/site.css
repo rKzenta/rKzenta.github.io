@@ -1,5 +1,21 @@
 /* Site-only styles (the shared kit is in bar/bar.css). */
 
+/* Nothing on the page can be selected, dragged out or long-press saved (it only discourages saving, it can't prevent
+   it). `.selectable` opts text back in. */
+#root {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#root img {
+  -webkit-user-drag: none;
+}
+#root :is(input, textarea, select, [contenteditable], .selectable) {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+
 /* The back-bar wall behind the projects; the bar scene dithers into it, so both use this. */
 .shelf-wall {
   background:
