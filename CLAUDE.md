@@ -15,6 +15,8 @@ aesthetic everywhere, inspired by VA-11 Hall-A but with an original bartender (n
 - Nothing on the page can be selected, dragged or long-press saved (`site.css` on `#root`, a `dragstart` stop in `App`):
   give new images `draggable={false}`; text that should be copyable (an e-mail) takes `.selectable`.
 - The page has no scrollbar (`site.css` on `html`); it still scrolls by wheel, touch and keys.
+- Every hotspot in a scene has a hover look: `Hotspot`'s corner brackets and tag, plus one of its own (a lift by a
+  wall pixel, a neon outline, brighter chalk or picture, a light warming up).
 
 ## Roadmap
 
@@ -68,7 +70,8 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     the wall's own pixel size, 1 px overscan, warped onto the screen's four corners with `perspective.ts` `quadMatrix`,
     a rect-to-quad CSS `matrix3d`, and `pixelated`; channels are draw functions at 10 fps (ad, weather, commits,
     citycam from `street-far.png`, bars), static between them, auto-advance 6.5 s, click to switch; paused offscreen or
-    in a hidden tab, one still frame per channel under reduced motion),
+    in a hidden tab, one still frame per channel under reduced motion; with `interactive={false}` a scene drives it
+    through `handle` (`TvHandle.next`), and `className` goes on its picture),
     `GameFrame` (full-screen HUD over a scene: bevel inset, dialog at the bottom, the panel in a `▸ bar` drawer on
     every screen size so nothing covers the scene for good; `hud`/`frame` fade it; with `hidden`/`onHidden` a
     "hide ui" toggle and the H key put the dialog and drawer away; its buttons, dialog and drawer are marked `data-hud`), `Hotspot` (a clickable region of a scene in
@@ -77,16 +80,20 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     off the screen edges and every `[data-hud]` element, so `tagAt` is only a preference), `SceneLayer` (a scene as
     layers: an empty room plate plus `SceneProp`s `{id, x, y, w, h, sx, sy, z, src?}` cut from one atlas, drawn into a
     single canvas at the art's pixel size, so a zoomed scene stays one GPU layer; `hidden` leaves props out, `src`
-    swaps one for its own image; `composeLayers(scene, region?)` gives the composite, or a crop of it, as a canvas).
+    swaps one for its own image; `composeLayers(scene, region?)` gives the composite, or a crop of it, as a canvas; a
+    prop with `light` (its `off` and `emit` atlas cells) is drawn off, and `PropLight` turns it on: its emit cell in a
+    canvas over the prop, put right over the `SceneLayer`; `on` plays a warm-up strike (`light-strike` in `bar.css`,
+    lit at its end so reduced motion just switches), off a short stepped fade, `dim` is the opacity while off).
   - `audio/`: all sound, synthesized with WebAudio (no audio files). `engine.ts`: one lazy `AudioContext`, master gain ->
-    on/off fade -> soft limiter, four channel buses `music`/`rain`/`neon`/`room`. `lofi.ts`: procedural lofi (76 BPM,
+    on/off fade -> soft limiter, four channel buses `music`/`rain`/`neon`/`room`, and a dead-end `analyser` on `music`. `lofi.ts`: procedural lofi (76 BPM,
     swung 16ths, jazzy progressions picked by the seeded PRNG every 8 bars, FM Rhodes, sine bass, synth drums, vinyl
     crackle, tape wow; look-ahead scheduler; `next()` reseeds). `rain.ts`: rain + drips with `setMuffle(0..1)`
     (lowpass for "heard from inside"). `room.ts`: neon hum/buzz on `neon`, guest murmur, glass clinks and the shaker's ice
     `rattle` on `room`.
     `useMixer.ts`: `MixerProvider` (in `App`) + `useMixer()` = `{on, toggle, volumes, setVolume, next, tune, setMuffle,
-    jukeboxOpen, setJukeboxOpen, clink, rattle}` (the `SoundButton` popover state, so a scene object can open it; `clink`
-    sets a glass down on the `room` bus, `rattle(seconds)` shakes ice; `setMuffle` goes to 1.25 for "blinds down"),
+    jukeboxOpen, setJukeboxOpen, clink, rattle, spectrum}` (the `SoundButton` popover state, so a scene object can open
+    it; `clink` sets a glass down on the `room` bus, `rattle(seconds)` shakes ice; `spectrum(into)` reads the music's
+    spectrum, false while off; `setMuffle` goes to 1.25 for "blinds down"),
     saved in localStorage `bar.mix`; off by default, a remembered "on" starts at the first pointerdown outside
     `[data-sound-toggle]`; in dev the graph is on `window.__barAudio`.
   - `Jukebox` (play/pause, next tune, pixel faders styled by `.pixel-range` in `bar.css`) and `SoundButton` (fixed `♪`
@@ -108,7 +115,11 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       bottle px, 40% ABV and up on top; hover lifts it with a neon outline and a "name · ABV" plate; a click takes it
       down onto the counter (`CounterTop`), she talks about it and its label card opens; one thing on the counter at a
       time), the
-      strength legend (a brass plate on the cabinet's left drawer, → `REMARK.abv`), the bar tools (the dev tools as a
+      strength legend (a brass plate on the cabinet's left drawer, → `REMARK.abv`), the wall's lights (`WallLights`,
+      over the wall canvas and under the room's shading: the jukebox dark while the music is off, faintly warming up
+      under the pointer, lit while it plays with its light and a 5-bar equalizer from `spectrum` in its little window
+      (`barBack.jukebox.eq`, 12 fps; a still frame under reduced motion); only the jukebox changes state, the neon
+      signs stay plain art), the bar tools (the dev tools as a
       code-drawn shaker, bar spoon, jigger, strainer, tip jar and ice bucket on a mat on the back counter, each a hotspot
       with her line), and
       the display shelf behind her (`barBack.display.slots`): the house signatures (`Project.pinned`) first as
@@ -119,7 +130,9 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       the stop; down muffles the rain more; the composed wall's alpha (`composeLayers`) is cut out of the slats, so the
       frame and the jukebox stand in front of them), the chalkboard in chalk (3x5 font with seeded dropout:
       "SIGNATURE(S)" and the pinned drinks, then "MOST ORDERED" 1-3 with two drinks or more, else a chalk martini; a
-      click opens the board panel), and hotspots for the blinds and the jukebox radio (music + jukebox popover).
+      click opens the board panel), and hotspots for the blinds, the jukebox radio (music + jukebox popover, `▸ play music` / `▸ stop music`) and the
+      TV set (`TvSet`: the `Tv` inside a hotspot over the `tv` prop, its picture brighter on hover, a click switches the
+      channel).
       `CardHolder` and `MenuBooklet` (also in `BackBar.tsx`, drawn after the counter) are code-drawn on the counter top:
       the business cards right of the dialog box (→ contacts) and the closed menu booklet left of it (→ the menu); the
       box covers both below about 1440 px and on phones. A decanter or glass click, the menu's Order and the board's
@@ -182,7 +195,8 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   `bottles-top`/`bottles-bottom` are always hidden (the skill bottles replace them), in dev `?layers=-tv,-lantern`
   hides more; `barBack`: window, headrail, TV corners (the screen shows only with
   the `tv` prop), board, radio (= the `jukebox` prop), the display shelf span and plank line, her x, the shelf view point,
-  the cabinet's bottle shelves (span, plank lines, legend plate, in wall px), the card holder and the menu booklet on the
+  the cabinet's bottle shelves (span, plank lines, legend plate, in wall px), the jukebox's equalizer window and its
+  light, the card holder and the menu booklet on the
   counter, the bar tools' mat on the back counter (2 px headroom for the shaking shaker),
   glows in % (a glow with `prop` is placed in % of that prop's box and hides with it); re-measure if the art is
   regenerated), `barLayers.ts` (generated by `slice.py`: the plate, the atlas and every prop's place; never edit),
@@ -250,12 +264,19 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     the wall's flags above), `layers.json` the manifest (`{id, rect: [x, y, w, h], z, mask?}` in art px; `mask` is
     `diff` by default, `rect`, or a rect-sized PNG next to it; `threshold`, default 36, goes down to 14-18 for dark props
     on the dark wall; a pixel inside two rects can end up in both sprites, so keep rects apart where one prop must
-    hide alone). `python tools/art/slice.py [--preview]` aligns the AI
+    hide alone; `light: {core, off: "dim" | "plate", keep?, mask?}` makes it a light, see below).
+    `python tools/art/slice.py [--preview]` aligns the AI
     plate around each rect (±4 px), takes the pixels that differ as the prop (specks dropped, gaps closed, holes
     filled, +1 px), writes `public/art/bar-plate.png`, `public/art/bar-props.png` and `src/data/barLayers.ts`, and
     checks that plate + props give back the source pixel for pixel; `--preview` writes `out/layers-preview.png` (the
     plate alone next to the mask outlines). The plate is the source outside the masks, so only the empty wall under a
-    hidden prop comes from the AI. To add a prop, add it to `layers.json` and rerun. `slice.py --sheet <sheet.png>
+    hidden prop comes from the AI. To add a prop, add it to `layers.json` and rerun. Lights: the art shows them on, so
+    the slicer derives the off look (`core` luminance or a `mask` PNG picks the glowing pixels; `dim` darkens them
+    hard and the rest a little; `plate` puts the AI plate under all but the tube, which turns to dark glass, so its
+    baked spill on the wall goes too, and keeps pixels darker than `keep`, the fitting) and an emit cell (the source
+    pixels that differ from off); both go in the atlas and `barLayers.ts`, the check covers plate + props off + emit,
+    and a light's emit loses what a higher prop covers. `--preview` also writes `out/lights-preview.png`
+    (on | off | emit). `slice.py --sheet <sheet.png>
     <prefix>` cuts a sprite sheet drawn on flat `#00FF00` into trimmed sprites (new props, one call per batch).
   - `generate.py railing <ref>` made the railing pose.
   - `generate.py avatar [look|glass]` makes GitHub avatar variants (`prompts.AVATAR`, the relit bar pose as reference);
