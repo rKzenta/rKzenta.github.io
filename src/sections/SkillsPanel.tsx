@@ -2,20 +2,21 @@ import { NeonSign } from "../bar/NeonSign";
 import { PixelSprite } from "../bar/PixelSprite";
 import { barTools, skills } from "../data/skills";
 
-/** The skills menu, the same drinks as the README menu. */
-export function Menu() {
+/** What she pours: the skills, the same drinks as the README menu. Temporary home until the skill bottles (roadmap
+ * phase 04). */
+export function SkillsPanel() {
   return (
-    <section id="menu" className="mx-auto max-w-6xl px-4 py-20" aria-labelledby="menu-title">
-      <h2 id="menu-title" className="flex flex-col items-center gap-3">
-        <NeonSign text="MENU" px={7} />
-        <span className="sr-only">Menu</span>
+    <div className="px-4 pt-8 pb-10 sm:px-8">
+      <h2 id="skills-title" className="flex flex-col items-center gap-3">
+        <NeonSign text="MENU" px={5} />
+        <span className="sr-only">Menu: skills</span>
         <span className="flex w-full max-w-sm items-center gap-4" aria-hidden>
           <span className="h-0.5 flex-1 bg-pink/60" />
           <span className="font-mono text-xs text-dim">house specials</span>
           <span className="h-0.5 flex-1 bg-pink/60" />
         </span>
       </h2>
-      <ul className="mt-10 grid gap-4 md:grid-cols-2">
+      <ul className="mt-8 grid gap-3 md:grid-cols-2">
         {skills.map((s) => (
           <li key={s.key} className="flex items-center gap-4 rounded-xl border border-edge bg-panel p-3 transition-colors hover:border-pink/60">
             <span className="grid size-16 shrink-0 place-items-center rounded-lg border border-edge-2 bg-cell">
@@ -31,7 +32,7 @@ export function Menu() {
           </li>
         ))}
       </ul>
-      <div className="mt-12 flex flex-col items-center gap-4">
+      <div className="mt-10 flex flex-col items-center gap-4">
         <h3 className="font-pixel text-sm text-lilac-2">bar tools</h3>
         <img
           draggable={false}
@@ -41,6 +42,6 @@ export function Menu() {
           loading="lazy"
         />
       </div>
-    </section>
+    </div>
   );
 }

@@ -13,7 +13,8 @@ type State = "pick" | "safe" | "crash";
 
 /**
  * Last call roulette: six shots, one of them spiked with a segfault. Drink them one by one;
- * every safe shot makes the page a bit tipsier, the spiked one crashes the bar.
+ * every safe shot makes the page a bit tipsier, the spiked one crashes the bar. She offers it at the counter ("Last
+ * call?"), in a panel; later maybe an arcade cabinet.
  */
 export function LastCall() {
   const { drink, sober } = useTipsy();
@@ -41,14 +42,14 @@ export function LastCall() {
   const survived = drunk.length === SHOTS - 1 && state !== "crash";
 
   return (
-    <section id="last-call" className="mx-auto max-w-4xl px-4 py-20 text-center" aria-labelledby="last-title">
+    <div className="px-4 pt-8 pb-8 text-center sm:px-8">
       <h2 id="last-title" className="flex flex-col items-center gap-3">
-        <NeonSign text="LAST CALL" px={6} />
+        <NeonSign text="LAST CALL" px={5} />
         <span className="sr-only">Last call</span>
         <span className="font-mono text-sm text-dim">six shots. one of them is spiked with a segfault. feeling lucky?</span>
       </h2>
 
-      <div className="relative mt-10 rounded-xl border border-edge bg-panel px-4 pt-8 pb-6">
+      <div className="relative mt-8 rounded-xl border border-edge bg-panel px-4 pt-8 pb-6">
         <ul className="flex flex-wrap justify-center gap-2 sm:gap-4">
           {Array.from({ length: SHOTS }, (_, i) => {
             const spec: CocktailSpec = { glass: "shot", liquid: COLORS[i] };
@@ -88,6 +89,6 @@ export function LastCall() {
           </div>
         )}
       </div>
-    </section>
+    </div>
   );
 }

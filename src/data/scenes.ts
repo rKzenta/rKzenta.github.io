@@ -102,8 +102,13 @@ export const barBack = {
   display: { x0: 48.5, x1: 79.5, top: 30.5, y: 44.2, slots: 5 },
   /** Where she stands (center, percent): on the plain wall left of the cabinet, so the display shelf stays in view. */
   bartender: { x: 34.5 },
-  /** Middle of the display shelf, where the camera zooms in on the way to the projects. */
+  /** Middle of the display shelf, the third phone view. */
   shelves: { x: 64, y: 37.5 },
+  /**
+   * The business-card holder (code-drawn, 16x11 wall px) standing on the counter top (`bar-counter.png`, its top edge
+   * at wall y 261) left of the two bottles on the right, where the dialog box doesn't cover it on desktop.
+   */
+  cardHolder: { x: (420 / BAR_GRID.w) * 100, y: (257 / BAR_GRID.h) * 100, w: (16 / BAR_GRID.w) * 100, h: (11 / BAR_GRID.h) * 100 },
   /** Lights over the art: the ceiling, pendant and display ones belong to the plate, the rest to their prop. */
   glows: wallGlows([
     { x: 24.7, y: 23, w: 12, h: 16, color: "#ff5fb8", mode: "pulse" },

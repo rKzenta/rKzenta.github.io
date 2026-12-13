@@ -19,12 +19,12 @@ import { BrassPlate } from "./BrassPlate";
 
 const G = barBack.grid;
 const D = barBack.display;
-/** The glasses on the display shelf; the rest of the projects are on the shelf downstairs. */
+/** The glasses on the display shelf; the full list is in the projects panel. */
 export const shelfProjects = projects.slice(0, D.slots);
 export const shelfOverflow = projects.length > D.slots;
 
 /** Clean, empty glasses keep the free slots: room for the next projects. */
-export const SPARE: CocktailSpec[] = [
+const SPARE: CocktailSpec[] = [
   { glass: "coupe", liquid: ["#c084fc", "#9d4edd"] },
   { glass: "rocks", liquid: ["#fb923c", "#c2410c"] },
   { glass: "highball", liquid: ["#22d3ee", "#0e7490"] },
@@ -55,10 +55,9 @@ function useTween(target: number, ms: number) {
   return v;
 }
 
-/** A glass in wall pixels: 20x24 art px, standing on the display plank at slot `i`. */
 /** Empty sprite rows under a glass's foot, so it can be set down onto a plank instead of floating above it. */
 const pads = new WeakMap<CocktailSpec, number>();
-export function footPad(spec: CocktailSpec | null): number {
+function footPad(spec: CocktailSpec | null): number {
   if (!spec) return 0;
   let n = pads.get(spec);
   if (n === undefined) {
@@ -70,7 +69,7 @@ export function footPad(spec: CocktailSpec | null): number {
   return n;
 }
 /** The glass in slot `i`: a project's cocktail, or the spare glass that keeps a free slot. */
-export const slotSpec = (i: number): CocktailSpec | null => {
+const slotSpec = (i: number): CocktailSpec | null => {
   const p = projects[i];
   if (!p) return SPARE[i % SPARE.length];
   return "art" in p.cocktail ? null : p.cocktail;
@@ -281,10 +280,57 @@ function Chalkboard() {
   );
 }
 
-/** Everything clickable on the wall. `live`: the HUD is up and the camera is at rest; `still`: the camera is moving. */
-export const BackBar = memo(function BackBar({ live, hideGlasses = false, still = false }: { live: boolean; hideGlasses?: boolean; still?: boolean }) {
+/** The card holder's look in its 16x11 wall pixels: a few cards (a pink stripe, lines of print) in a brass stand. */
+function drawCardHolder(ctx: CanvasRenderingContext2D) {
+  const px = (color: string, x: number, y: number, w = 1, h = 1) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  };
+  ctx.clearRect(0, 0, 16, 11);
+  // the cards behind, then the front one
+  px("#1a0e1e", 3, 0, 11, 7);
+  px("#b9a6c8", 4, 1, 9, 5);
+  px("#1a0e1e", 2, 1, 12, 7);
+  px("#f3e9f7", 3, 2, 10, 5);
+  px("#ff5fb8", 3, 2, 1, 5);
+  px("#9d4edd", 5, 3, 5, 1);
+  px("#c9b3d6", 5, 5, 6, 1);
+  // the brass stand and its shadow on the counter
+  px("#1a0e08", 1, 7, 14, 4);
+  px("#ffe7a3", 2, 7, 12, 1);
+  px("#e0b25a", 2, 8, 12, 1);
+  px("#a8732c", 2, 9, 12, 1);
+  px("rgba(5,2,12,0.6)", 0, 10, 16, 1);
+}
+
+/** Business cards on the counter: a click takes one (the contacts card). Drawn over the counter, so it is its own part. */
+export const CardHolder = memo(function CardHolder({ live }: { live: boolean }) {
+  const { openPanel, say } = useHub();
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = ref.current?.getContext("2d");
+    if (ctx) drawCardHolder(ctx);
+  }, []);
+  return (
+    <Hotspot
+      rect={barBack.cardHolder}
+      label="Business cards: take one"
+      tag={<span className="pixel-bevel block bg-cell px-2 py-1 font-pixel text-[10px] text-hot">▸ take a card</span>}
+      onClick={() => {
+        say(REMARK.cards);
+        openPanel("contacts");
+      }}
+      live={live}
+    >
+      <canvas ref={ref} width={16} height={11} className="pixelated pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
+    </Hotspot>
+  );
+});
+
+/** Everything clickable on the wall. `live`: the HUD is up and the room can be clicked. */
+export const BackBar = memo(function BackBar({ live }: { live: boolean }) {
   const { blinds, toggleBlinds, radio, say, served, putBack } = useHub();
-  // Leaving the bar (scrolling on), the glass goes back on the shelf, so the zoom finds it there.
+  // Leaving the bar (scrolling back out), the glass goes back on the shelf.
   useEffect(() => {
     if (!live && served) putBack();
   }, [live, served, putBack]);
@@ -294,7 +340,7 @@ export const BackBar = memo(function BackBar({ live, hideGlasses = false, still 
   const hr = barBack.headrail;
   return (
     <>
-      <Glow still={still} spots={[{ ...barBack.windowGlow, strength: (barBack.windowGlow.strength ?? 0.12) * (1 - 0.8 * cover) }]} />
+      <Glow spots={[{ ...barBack.windowGlow, strength: (barBack.windowGlow.strength ?? 0.12) * (1 - 0.8 * cover) }]} />
       <Blinds state={blinds} onCover={setCover} />
       <Hotspot
         // down to the jukebox, which stands in front of the sill
@@ -315,8 +361,7 @@ export const BackBar = memo(function BackBar({ live, hideGlasses = false, still 
       <Hotspot rect={barBack.board} label="Menu board" tag={<span className="pixel-bevel block bg-cell px-2 py-1 font-pixel text-[10px] text-hot">▸ menu</span>} onClick={() => say(REMARK.board)} live={live}>
         <Chalkboard />
       </Hotspot>
-      {/* once the shelf starts widening, `ShelfStage` draws these same glasses at the same place on screen */}
-      {!hideGlasses && Array.from({ length: D.slots }, (_, i) => {
+      {Array.from({ length: D.slots }, (_, i) => {
         const p = shelfProjects[i];
         if (p) return <ProjectGlass key={p.slug} project={p} i={i} live={live} />;
         const r = slotRect(i);

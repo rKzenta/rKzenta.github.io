@@ -5,11 +5,15 @@ import type { DialogChoice as Choice, DialogNode as Node, DialogScript as Script
 /** Things a reply can make happen outside the dialog. `BartenderDialog` wires them up. */
 export type DialogAction =
   | "music"
-  | "shelves"
-  | "menu"
   | "github"
   | "drink"
-  /** The glass on the counter: open its project, its repo, drink it, put it back on the shelf. */
+  /** Open a panel over the bar: the full list of projects, the skills, the business card, the shot game. */
+  | "projects"
+  | "skills"
+  | "contacts"
+  | "lastcall"
+  /** The glass on the counter: its recipe card, its project, its repo, drink it, put it back on the shelf. */
+  | "card"
   | "open"
   | "repo"
   | "sip"
@@ -52,6 +56,7 @@ export const REMARK = {
   radioOn: "radio:on",
   radioOff: "radio:off",
   board: "board",
+  cards: "cards",
 } as const;
 
 /** What she says when you order another one at `level` drinks in. */
@@ -76,15 +81,22 @@ export function bartenderScript({
   musicOn: boolean;
   /** Projects on the back bar, each gets a node. */
   projects: readonly Project[];
-  /** More projects than the display shelf holds: the rest are on the shelf below. */
+  /** More projects than the display shelf holds: the rest are only in the full list. */
   overflow: boolean;
 }): DialogScript {
+  // The root: projects, skills, about and contacts are always one reply away (roadmap phase 11).
   const main: DialogChoice[] = [
+    { label: "What's on the menu?", to: "menu" },
+    { label: "What do you pour?", to: "pour" },
     { label: "Who are you?", to: "who" },
-    { label: "What do you build?", to: "build" },
-    { label: "What's on tap?", to: "tap" },
+    { label: "How do I reach you?", to: "reach" },
     ...(musicOn ? [] : [{ label: "Put some music on", to: "music" }]),
-    { label: "Just a drink", to: "drink" },
+    { label: "Just a drink", action: "drink", to: "drink" },
+  ];
+  const afterDrink: DialogChoice[] = [
+    { label: "Another one", action: "drink", to: "drink" },
+    { label: "Last call?", to: "lastcall" },
+    { label: "Something else", to: MORE },
   ];
   const nodes: DialogNode[] = [
     {
@@ -104,42 +116,60 @@ export function bartenderScript({
         "C# and .NET mostly. C++ when something has to go fast or deep.",
       ],
       choices: [
-        { label: "What else is on the menu?", action: "menu", to: MORE },
+        { label: "What do you pour?", to: "pour" },
         { label: "Got a GitHub?", action: "github", to: MORE },
         { label: "Something else", to: MORE },
       ],
     },
     {
-      id: "build",
+      id: "menu",
       lines: [
         "Small, fast native things. Apps that start before you finish clicking, binaries you can mail on a floppy.",
-        "Off shift I mess with cryptography and chat bots.",
+        "See the lit shelf behind me? Every glass on it is a project.",
+        overflow ? "Pick one and I'll tell you what's in it. The rest are on the full list." : "Pick one and I'll tell you what's in it. Or read the whole list.",
       ],
       choices: [
-        { label: "Show me", to: "tap" },
+        { label: "Show me the full list", action: "projects", to: MORE },
         { label: "Something else", to: MORE },
       ],
     },
     {
-      id: "tap",
+      id: "pour",
       lines: [
-        "See the lit shelf behind me? Every glass on it is a project.",
-        overflow ? "Pick one and I'll tell you what's in it. The rest are on the shelf downstairs." : "Pick one and I'll tell you what's in it.",
+        "Everything on the shelves behind me. Every bottle is something I work with.",
+        "Off shift I mess with cryptography and chat bots. Here's the list.",
       ],
-      choices: overflow
-        ? [
-            { label: "Show me the shelf downstairs", action: "shelves", to: MORE },
-            { label: "Something else", to: MORE },
-          ]
-        : undefined,
-      next: MORE,
+      choices: [
+        { label: "Show me", action: "skills", to: MORE },
+        { label: "Later", to: MORE },
+      ],
     },
+    {
+      id: "reach",
+      lines: ["Cards are on the counter, take one. Or find me on GitHub, I'm there more than here."],
+      choices: [
+        { label: "Take a card", action: "contacts", to: MORE },
+        { label: "GitHub", action: "github", to: MORE },
+        { label: "Something else", to: MORE },
+      ],
+    },
+    { id: REMARK.cards, lines: ["My card. Take one, they're free."], next: MORE },
     { id: "music", lines: ["Jukebox takes no coins tonight."], action: "music", next: MORE },
-    { id: "drink", lines: drinkLines(tipsy), action: "drink", next: MORE },
+    // the drink is poured by the reply that leads here, so the line is picked at the level before it
+    { id: "drink", lines: [...drinkLines(tipsy), "Last call's coming, by the way."], choices: afterDrink },
+    {
+      id: "lastcall",
+      lines: ["Six shots. One of them is spiked with a segfault. Feeling lucky?"],
+      choices: [
+        { label: "Line them up", action: "lastcall", to: MORE },
+        { label: "Not tonight", to: MORE },
+      ],
+    },
     ...projects.map((p) => ({
       id: projectNode(p.slug),
       lines: p.pitch ?? [`${p.drink}. ${p.tagline}`],
       choices: [
+        { label: "Read the recipe", action: "card", to: "served" },
         { label: "Open the project", action: "open", to: "served" },
         { label: "GitHub", action: "repo", to: "served" },
         { label: "Drink it", action: "sip", to: "sipped" },
@@ -150,6 +180,7 @@ export function bartenderScript({
       id: "served",
       lines: ["It's yours as long as you like."],
       choices: [
+        { label: "Read the recipe", action: "card", to: "served" },
         { label: "Drink it", action: "sip", to: "sipped" },
         { label: "Put it back", action: "putBack", to: MORE },
       ],
@@ -164,7 +195,7 @@ export function bartenderScript({
       id: REMARK.board,
       lines: ["Today's menu. Not drinks, the stuff I can do. Have a look."],
       choices: [
-        { label: "Show me", action: "menu", to: MORE },
+        { label: "Show me", action: "skills", to: MORE },
         { label: "Later", to: MORE },
       ],
     },

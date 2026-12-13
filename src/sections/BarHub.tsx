@@ -14,6 +14,9 @@ const BLINDS = "bar.blinds";
 export type BlindsState = "half" | "down" | "up";
 const NEXT_BLINDS: Record<BlindsState, BlindsState> = { half: "down", down: "up", up: "half" };
 
+/** The in-bar panels (modals over the scene): the full list of projects, the skills, the business card, the shot game. */
+export type PanelKind = "projects" | "skills" | "contacts" | "lastcall";
+
 export type Hub = {
   /** The dialog and the drawer are put away so the scene can be looked at. */
   uiHidden: boolean;
@@ -31,6 +34,14 @@ export type Hub = {
   /** Make her say a node of the script; brings the UI back. */
   say(id: string): void;
   dialog: RefObject<VnDialogHandle | null>;
+  /** The open panel, if any; `card` is the project whose recipe card is open (over the panel, or on its own). */
+  panel: PanelKind | null;
+  card: string | null;
+  openPanel(kind: PanelKind): void;
+  openCard(slug: string): void;
+  closeCard(): void;
+  /** Closes the panel and any card over it. */
+  closePanel(): void;
   /** Phones see a third of the wall: which part (0 window, 1 her, 2 display shelf, 3 TV and board). */
   view: number;
   setView(view: number): void;
@@ -56,6 +67,8 @@ export function BarHub({ children }: { children: ReactNode }) {
   const [fill, setFill] = useState(1);
   const [blinds, setBlinds] = useState(loadBlinds);
   const [view, setView] = useState(1);
+  const [panel, setPanel] = useState<PanelKind | null>(null);
+  const [card, setCard] = useState<string | null>(null);
   const sipping = useRef(0);
   const takeAway = useRef(0);
 
@@ -125,9 +138,23 @@ export function BarHub({ children }: { children: ReactNode }) {
     say(on ? REMARK.radioOff : REMARK.radioOn);
   }, [on, toggle, setJukeboxOpen, say]);
 
+  const openPanel = useCallback((kind: PanelKind) => {
+    setCard(null);
+    setPanel(kind);
+  }, []);
+  const openCard = useCallback((slug: string) => setCard(slug), []);
+  const closeCard = useCallback(() => setCard(null), []);
+  const closePanel = useCallback(() => {
+    setCard(null);
+    setPanel(null);
+  }, []);
+
   const value = useMemo<Hub>(
-    () => ({ uiHidden, setUiHidden, served, fill, serve, putBack, sip, blinds, toggleBlinds, radio, say, dialog, view, setView }),
-    [uiHidden, served, fill, serve, putBack, sip, blinds, toggleBlinds, radio, say, view],
+    () => ({
+      uiHidden, setUiHidden, served, fill, serve, putBack, sip, blinds, toggleBlinds, radio, say, dialog,
+      panel, card, openPanel, openCard, closeCard, closePanel, view, setView,
+    }),
+    [uiHidden, served, fill, serve, putBack, sip, blinds, toggleBlinds, radio, say, panel, card, openPanel, openCard, closeCard, closePanel, view],
   );
   return <HubContext.Provider value={value}>{children}</HubContext.Provider>;
 }

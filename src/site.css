@@ -16,12 +16,4 @@
   -webkit-touch-callout: default;
 }
 
-/* The back-bar wall behind the projects; the bar scene dithers into it, so both use this. */
-.shelf-wall {
-  background:
-    linear-gradient(rgba(10, 5, 16, 0.55), rgba(10, 5, 16, 0.3) 40%, rgba(10, 5, 16, 0.75)),
-    url("/art/wall-brick.png") center top / 416px 416px repeat;
-  background-color: #0d0716;
-  image-rendering: pixelated;
-}
 

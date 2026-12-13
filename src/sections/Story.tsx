@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { useMixer } from "../bar/audio/useMixer";
 import { ditherStyle } from "../bar/DitherDissolve";
 import { GameFrame } from "../bar/GameFrame";
@@ -12,42 +12,33 @@ import { Tv } from "../bar/Tv";
 import { span, useReducedMotion, useScrollProgress } from "../bar/useScrollProgress";
 import { profile } from "../data/profile";
 import { barBack, barWall, propShown, street } from "../data/scenes";
-import { BackBar } from "./BackBar";
+import { BackBar, CardHolder } from "./BackBar";
 import { BarHub, useHub } from "./BarHub";
+import { BarPanels } from "./BarPanels";
 import { BartenderDialog } from "./BartenderDialog";
-import { ShelfStage } from "./ShelfStage";
-import { zoomEnd } from "./shelfLayout";
 
 /*
- * One pinned stage for the opening: the street, the bar, then the move onto the bottle shelf (the projects).
- * A single scroll timeline drives it; the bar is a hold in the middle that the page snaps to.
+ * One pinned stage for the opening: the street, then the bar, where the scroll ends. A single scroll timeline drives
+ * it; everything else (projects, skills, contacts, the shot game) opens from inside the bar.
  */
 
 /** Timeline marks (scroll progress 0..1 through the section). */
 const T = {
-  pan: [0.02, 0.26],
-  railOut: [0.1, 0.15],
-  doorIn: [0.15, 0.21],
+  pan: [0.04, 0.53],
+  railOut: [0.2, 0.31],
+  doorIn: [0.31, 0.43],
   /** A pause in front of the door before going in; the page snaps here. */
-  door: 0.3,
-  dissolve: [0.35, 0.43],
-  hudIn: [0.41, 0.45],
-  hold: 0.45,
-  hudOut: [0.6, 0.63],
-  drop: [0.62, 0.7],
-  barmaidOut: [0.63, 0.69],
-  zoom: [0.66, 0.8],
-  /** The display shelf widens into the full list of projects (`ShelfStage`); the wall turns to brick under it. */
-  expand: [0.8, 0.9],
-  /** The shelf hold: the projects screen, where the page snaps and `#on-tap` points. */
-  shelf: 0.92,
+  door: 0.61,
+  dissolve: [0.72, 0.88],
+  hudIn: [0.84, 0.92],
+  /** The bar: the HUD is up from here to the end of the page. */
+  hold: 0.92,
 } as const;
-const SECTION_VH = 800;
+const SECTION_VH = 420;
 /** A scroll that stops in one of these while going down settles on the target. */
 const SNAPS = [
-  { from: 0.21, to: T.door },
-  { from: 0.36, to: T.hold },
-  { from: 0.7, to: T.shelf },
+  { from: 0.43, to: T.door },
+  { from: 0.74, to: T.hold },
 ] as const;
 
 // Street stage: three 3:1 layers, a little taller than the screen (the sky top is cropped), bottom-aligned.
@@ -68,9 +59,9 @@ function camera(t: number) {
   return `clamp(0px, ${from} + (${to} - ${from}) * ${t.toFixed(4)}, ${SW} - 100vw)`;
 }
 
-/** [100vw, 100vh, page width without the scrollbar] in px. */
+/** [100vw, 100vh] in px. */
 function useViewport() {
-  const read = () => [innerWidth, innerHeight, document.documentElement.clientWidth];
+  const read = () => [innerWidth, innerHeight];
   const [v, setV] = useState(read);
   useEffect(() => {
     const on = () => setV(read());
@@ -139,7 +130,7 @@ const StreetScene = memo(function StreetScene({ q }: { q: number }) {
 
       <div
         className="absolute inset-x-0 top-0 bg-[linear-gradient(#05030ce6,#05030c99_60%,transparent)] px-6 pt-6 pb-16 sm:px-12 sm:pt-10"
-        style={{ opacity: 1 - span(q, 0, 0.05) }}
+        style={{ opacity: 1 - span(q, 0, 0.1) }}
       >
         <p className="font-pixel text-sm text-lilac-2">{profile.name}</p>
         <h1 className="mt-2 font-pixel text-3xl leading-tight neon-text sm:text-5xl">{profile.handle}</h1>
@@ -148,14 +139,14 @@ const StreetScene = memo(function StreetScene({ q }: { q: number }) {
       </div>
       <div
         className="absolute bottom-6 left-1/2 -translate-x-1/2 font-pixel text-xs text-lilac-2 animate-bob [text-shadow:0_1px_0_#000]"
-        style={{ opacity: 1 - span(q, 0, 0.04) }}
+        style={{ opacity: 1 - span(q, 0, 0.08) }}
         aria-hidden
       >
         scroll to come in ↓
       </div>
       <div
         className="absolute bottom-6 left-1/2 -translate-x-1/2 font-pixel text-xs text-amber animate-bob [text-shadow:0_1px_0_#000]"
-        style={{ opacity: span(q, T.pan[1] - 0.01, T.pan[1] + 0.02) * (1 - span(q, T.dissolve[0] - 0.01, T.dissolve[0] + 0.02)) }}
+        style={{ opacity: span(q, T.pan[1] - 0.02, T.pan[1] + 0.04) * (1 - span(q, T.dissolve[0] - 0.02, T.dissolve[0] + 0.04)) }}
         aria-hidden
       >
         ▸ come in ↓
@@ -167,46 +158,18 @@ const StreetScene = memo(function StreetScene({ q }: { q: number }) {
 /** Phone look-around: the part of the wall each view centers (percent of its width): window, her, the display shelf, TV and board. */
 const VIEWS = [12, barBack.bartender.x, barBack.shelves.x, 88];
 
-type BarProps = {
-  /** The counter going down, the camera moving onto the shelf, her fading out (0..1 each). */
-  drop: number;
-  zoom: number;
-  barmaidOut: number;
-  /** The brick wall of the projects over the scene (0..1); at 1 the bar is gone and stops costing anything. */
-  brick: number;
-  /** `ShelfStage` has taken over the glasses. */
-  hideGlasses: boolean;
-  /** The HUD hold, when the room can be clicked. */
-  live: boolean;
-};
-
-/** The bar at scroll progress `q`: every mark already clamped, so it only re-renders while something here moves. */
-const barProps = (q: number) => ({
-  drop: span(q, ...T.drop),
-  zoom: span(q, ...T.zoom),
-  barmaidOut: span(q, ...T.barmaidOut),
-  brick: span(q, T.expand[0] + 0.01, T.expand[0] + 0.06),
-  hideGlasses: q >= T.expand[0],
-});
-
 /**
  * The bar: back wall with the city in its window, TV, bartender, counter, and the clickable things on the wall
- * (`BackBar`). On phones, where only a third of the wall fits, `◂ ▸` and a swipe look around.
+ * (`BackBar`). On phones, where only a third of the wall fits, `◂ ▸` and a swipe look around. `live`: the HUD is up
+ * and the room can be clicked.
  */
-const BarScene = memo(function BarScene({ drop, zoom, barmaidOut, brick, hideGlasses, live }: BarProps) {
+const BarScene = memo(function BarScene({ live }: { live: boolean }) {
   const { view, setView } = useHub();
   const [vw, vh] = useViewport();
   const narrow = 1.5 * vh > 1.2 * vw;
-  // while the camera moves, nothing animates on the wall: each animated light would be a huge layer of its own,
-  // and a phone runs out of GPU memory and paints black tiles
-  const moving = zoom > 0;
-  const z = zoom * zoom * (3 - 2 * zoom);
-  // the end scale puts the display shelf across the screen; `shelfLayout` uses the same numbers
-  const s = 1 + (zoomEnd(vw, vh).s - 1) * z;
-  const { x: fx, y: fy } = barBack.shelves;
   const win = barBack.window;
-  // Look-around offset, clamped so the wall always covers the screen; it hands over to the zoom on the way out.
-  const look = `calc(clamp(calc((100vw - ${BW}) / 2), calc(${BW} * ${(0.5 - VIEWS[view] / 100).toFixed(3)}), calc((${BW} - 100vw) / 2)) * ${(1 - z).toFixed(3)})`;
+  // Look-around offset, clamped so the wall always covers the screen.
+  const look = `clamp(calc((100vw - ${BW}) / 2), calc(${BW} * ${(0.5 - VIEWS[view] / 100).toFixed(3)}), calc((${BW} - 100vw) / 2))`;
   const touch = useRef<number | null>(null);
   const go = (d: number) => setView(Math.max(0, Math.min(VIEWS.length - 1, view + d)));
   return (
@@ -222,16 +185,8 @@ const BarScene = memo(function BarScene({ drop, zoom, barmaidOut, brick, hideGla
       }}
     >
       <div
-        // the glide is only for looking around: during the zoom it would restart on every scroll frame
-        className={`absolute top-1/2 left-1/2 ${live && !moving ? "transition-[translate] duration-500 ease-out" : ""}`}
-        style={{
-          display: brick >= 1 ? "none" : undefined,
-          width: BW,
-          height: BH,
-          translate: `${look} 0`,
-          transformOrigin: `${fx}% ${fy}%`,
-          transform: `translate(-50%, -50%) translate(${-(fx - 50) * z}%, ${-(fy - 50) * z}%) scale(${s.toFixed(4)})`,
-        }}
+        className={`absolute top-1/2 left-1/2 ${live ? "transition-[translate] duration-500 ease-out" : ""}`}
+        style={{ width: BW, height: BH, transform: "translate(-50%, -50%)", translate: `${look} 0` }}
       >
         {/* the city behind the window, under the back wall (its window is transparent) */}
         <div
@@ -248,20 +203,18 @@ const BarScene = memo(function BarScene({ drop, zoom, barmaidOut, brick, hideGla
         />
         {/* dim the room a little more; the lights below are blended on top, so they still read */}
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_55%_40%,transparent_35%,rgba(5,2,12,0.5))]" />
-        <Glow spots={barBack.glows} still={moving} />
+        <Glow spots={barBack.glows} />
         {propShown("tv") && <Tv quad={barBack.tv} />}
-        <BackBar live={live} hideGlasses={hideGlasses} still={moving} />
+        <BackBar live={live} />
         <img
           src="/art/bartender-bar.png"
           alt="The bartender behind the counter, pouring a cocktail"
           className="pixelated pointer-events-none absolute bottom-[16%] h-[66%] w-auto max-w-none -translate-x-1/2 select-none"
-          style={{ left: `${barBack.bartender.x}%`, ...ditherStyle(1 - barmaidOut, 3) }}
+          style={{ left: `${barBack.bartender.x}%` }}
           draggable={false}
         />
-        {/* the counter and stools go down out of frame on the way to the shelf */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[50.15%]" style={{ transform: `translateY(${(drop * drop * 140).toFixed(2)}%)` }}>
-          <img draggable={false} src="/art/bar-counter.png" alt="" className="pixelated absolute bottom-0 left-0 w-full" />
-        </div>
+        <img draggable={false} src="/art/bar-counter.png" alt="" className="pixelated pointer-events-none absolute bottom-0 left-0 w-full" />
+        <CardHolder live={live} />
         <div className="scanlines pointer-events-none absolute inset-0" />
       </div>
       {narrow && live && (
@@ -278,8 +231,6 @@ const BarScene = memo(function BarScene({ drop, zoom, barmaidOut, brick, hideGla
           )}
         </>
       )}
-      {/* while the shelf widens, the cabinet and the wall around it turn into the brick wall of the projects */}
-      <div className="shelf-wall pointer-events-none absolute inset-0" style={ditherStyle(brick, 6)} />
     </div>
   );
 });
@@ -362,6 +313,7 @@ export function Story() {
   return (
     <BarHub>
       <StoryStage />
+      <BarPanels />
     </BarHub>
   );
 }
@@ -372,7 +324,6 @@ const panel = <Panel />;
 
 function StoryStage() {
   const [ref, p] = useScrollProgress<HTMLElement>();
-  const [vw, vh, cw] = useViewport();
   const reduced = useReducedMotion();
   const { setMuffle } = useMixer();
   const { uiHidden, setUiHidden, blinds } = useHub();
@@ -388,12 +339,6 @@ function StoryStage() {
     setMuffle(muffle);
   }, [muffle, setMuffle]);
 
-  // a #drink/<slug> link lands on the projects screen, where its recipe card opens
-  const shelfTop = useCallback(() => {
-    const el = ref.current;
-    if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY + (el.offsetHeight - innerHeight) * T.shelf, behavior: "instant" });
-  }, [ref]);
-
   if (reduced) {
     // No timeline: the street, then the bar with its HUD.
     return (
@@ -402,37 +347,33 @@ function StoryStage() {
           <StreetScene q={0} />
         </div>
         <div id="inside" className="relative h-screen">
-          <GameFrame scene={<BarScene {...barProps(0)} live />} dialog={dialog} panel={panel} hidden={uiHidden} onHidden={setUiHidden} />
+          <GameFrame scene={<BarScene live />} dialog={dialog} panel={panel} hidden={uiHidden} onHidden={setUiHidden} />
         </div>
       </section>
     );
   }
 
-  const hud = span(p, ...T.hudIn) * (1 - span(p, ...T.hudOut));
+  const hud = span(p, ...T.hudIn);
   const streetOn = p < T.dissolve[1];
-  const barOn = p > T.dissolve[0] - 0.02;
+  const barOn = p > T.dissolve[0] - 0.04;
   return (
     <section ref={ref} data-story="animated" className="relative" style={{ height: `${SECTION_VH}vh` }} aria-label="Outside the bar, then inside">
       {/* where the bar hold starts: the target of #inside links */}
       <div id="inside" className="absolute" style={{ top: `${T.hold * (SECTION_VH - 100)}vh` }} aria-hidden />
-      {/* the projects screen: the target of #on-tap links and of "What's on tap?" */}
-      <div id="on-tap" className="absolute" style={{ top: `${T.shelf * (SECTION_VH - 100)}vh` }} aria-hidden />
       <div className="sticky top-0 h-screen overflow-hidden bg-bg">
         {barOn && (
           <GameFrame
-            scene={<BarScene {...barProps(p)} live={hud > 0.5} />}
+            scene={<BarScene live={hud > 0.5} />}
             dialog={dialog}
             panel={panel}
             hud={hud}
-            frame={1 - span(p, ...T.zoom)}
             hidden={uiHidden}
             onHidden={setUiHidden}
           />
         )}
-        <ShelfStage e={span(p, ...T.expand)} vw={vw} vh={vh} cw={cw} onDeepLink={shelfTop} />
         {streetOn && (
           <div className="absolute inset-0" style={ditherStyle(1 - span(p, ...T.dissolve), 6)}>
-            <StreetScene q={Math.min(p, T.dissolve[0] + 0.02)} />
+            <StreetScene q={Math.min(p, T.dissolve[0] + 0.04)} />
           </div>
         )}
       </div>

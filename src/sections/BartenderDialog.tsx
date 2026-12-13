@@ -29,13 +29,12 @@ function visitsBefore(): number {
 }
 
 /**
- * The bartender's branching talk in the bar HUD, with replies wired to the jukebox, the drinks and the page. The scene
+ * The bartender's branching talk in the bar HUD, with replies wired to the jukebox, the drinks and the panels. The scene
  * makes her speak through the hub (`say`); a project glass she took off the shelf stands on the box's top edge.
  */
 export function BartenderDialog({ active, className }: { active?: boolean; className?: string }) {
   const { on, toggle } = useMixer();
   const { level, drink } = useTipsy();
-  const reduced = useReducedMotion();
   const hub = useHub();
   const glass = projects.find((p) => p.slug === hub.served);
   // Fixed when she starts talking, so the time, visit count or a wearing-off drink doesn't rewrite her first line.
@@ -48,8 +47,6 @@ export function BartenderDialog({ active, className }: { active?: boolean; class
   const onAction = useCallback(
     (a: DialogAction) => {
       const open = (url: string) => window.open(url, "_blank", "noopener,noreferrer");
-      const scrollTo = (id: string) =>
-        document.getElementById(id)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
       switch (a) {
         case "music":
           if (!on) toggle();
@@ -57,11 +54,14 @@ export function BartenderDialog({ active, className }: { active?: boolean; class
         case "drink":
           drink();
           break;
-        case "shelves":
-          scrollTo("on-tap");
+        case "projects":
+        case "skills":
+        case "contacts":
+        case "lastcall":
+          hub.openPanel(a);
           break;
-        case "menu":
-          scrollTo("menu");
+        case "card":
+          if (glass) hub.openCard(glass.slug);
           break;
         case "github":
           open(profile.github);
@@ -80,7 +80,7 @@ export function BartenderDialog({ active, className }: { active?: boolean; class
           break;
       }
     },
-    [on, toggle, drink, reduced, glass, hub],
+    [on, toggle, drink, glass, hub],
   );
 
   return (
