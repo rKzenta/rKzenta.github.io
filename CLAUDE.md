@@ -47,12 +47,13 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     are read live; `lines` may be a function, called once per entry (a line drawn fresh each visit). Actions go to
     `onAction`. A node's `pose` is a hint for the scene; `onState({id, pose, speaking})` reports the node and whether
     its lines are still being said.
-  - `PoseSprite`: a character in a scene from poses on one shared canvas (`PoseArt` `{src, blink?}`), all drawn into
-    one `<canvas>` at sprite size: a pose change dithers the old pose out (Bayer cells per sprite px), and she blinks
-    now and then (the pose's closed eyes, a transparent layer of the same size). The element never moves or changes:
-    a CSS transform or a second image over it made the browser re-raster her on another pixel grid (she twitched), and
-    a 1 px breath at a non-integer scale moves the doubled rows across her face, so there is no breathing. Reduced
-    motion swaps at once and doesn't blink.
+  - `PoseSprite`: a character in a scene from poses on one shared canvas (`PoseArt` `{src, blink?}`). Each frame is
+    put together at sprite size (the pose, the old one dithering out in Bayer cells, or the closed eyes, a transparent
+    layer of the same size) and scaled up in code, nearest neighbour, into a `<canvas>` whose buffer and CSS size are
+    its box in whole device pixels, so the browser shows it 1:1. A breath draws the frame one device pixel higher (the
+    whole figure, a rigid shift). A second image over the sprite, a CSS transform or a canvas stretched by a fraction
+    of a pixel made the browser re-raster her on another grid, and she twitched. Reduced motion swaps poses at once,
+    no blink, no breath.
   - `Cocktail` v2: 20x24 glass templates (martini, coupe, rocks, highball, flute, shot, mug, tiki, snifter), liquid as a
     Bayer-dithered 2-3 stop gradient, outline traced automatically, garnish on the rim; `level` drains it. `SPRITE_W/H`.
     `cocktailGrid(spec, level)` returns the sprite as rows of colors (outline included) for canvas drawing; `Cocktail`

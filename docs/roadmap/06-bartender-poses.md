@@ -21,11 +21,12 @@ Part of the roadmap, see [README](README.md) for the decisions and the phase ord
 - [x] Kit: `PoseSprite` (dither crossfade, blink, one canvas), `VnDialog` `pose` + `onState`.
 - [x] `BarHub.pose`: order steps → serve → dialog (`node.pose` or talk; cutoff at max tipsy) → idle / pour now and then;
       `POSE_FALLBACK` for poses without art (listen, laugh, cutoff, wave).
-- [x] Round 2 after review: she is drawn into one canvas (pose, dithered pose change, closed-eyes layer): a separate
-      blink image or a CSS breath transform made the browser re-raster her on another pixel grid (measured: ~14k
-      pixels outside the eyes changed per blink); breathing is dropped, since a 1 px shift at a non-integer scale moves
-      the doubled rows across her face. The semi-transparent-outline idea was checked and ruled out (alpha is 0/255,
-      the eye layer never touches the outline). `useSettledPose`
+- [x] Round 2 after review: she is drawn into one canvas scaled in code to whole device pixels (pose, dithered pose
+      change, closed-eyes layer, a breath of one device pixel): a separate blink image re-rastered the sprite on
+      another grid (measured at 1:1: ~1200 strongly changed pixels outside the eyes per blink, now 0), and a 1.3 px CSS
+      breath resampled her (4x the residual of a whole-pixel shift). A band-only breath was tried and dropped: it cut
+      through the hair and chin. The semi-transparent-outline idea was checked and ruled out (alpha is 0/255, the eye
+      layer never touches the outline). Screenshot diffs need a high threshold: the capture is lossy. `useSettledPose`
       and a 12 s conversation hold stop the talk/idle flicker, serve holds until the dialog leaves the served node,
       and the served glass / taken bottle stand on the counter right of the dialog box (`CounterTop`, measured live;
       on the box's edge where there is no room).

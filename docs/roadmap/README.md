@@ -45,7 +45,8 @@ touches the kit; remove it once copied. Planned: `effects.ts` (08),
 - `VnDialog.tsx`: a node's `lines` may be a function, called once per entry (phase 05).
 - `pixelFont.ts`: the 3x5 font, `SMALL_GLYPHS`, `drawSmall`, `smallWidth` (phase 05).
 - `audio/room.ts`, `audio/useMixer.ts`: `rattle(seconds)`, ice in a shaker (phase 05).
-- `PoseSprite.tsx` (new): a posed character sprite in one canvas with a dither crossfade and blinks (phase 06).
+- `PoseSprite.tsx` (new): a posed character sprite in one device-pixel canvas with a dither crossfade, blinks and a
+  1 px breath (phase 06).
 - `VnDialog.tsx`: a node's `pose` hint and the `onState` callback (phase 06).
 
 ## References to look at (Pinterest / games)
