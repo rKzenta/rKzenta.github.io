@@ -1,0 +1,43 @@
+# rkzenta.github.io: the bar as a hub (roadmap)
+
+## Context
+The site is a scroll story: street → door → bar hub → zoom onto the display shelf ("ON TAP") → MENU (skills as cocktails) → LAST CALL (shot roulette) → footer. The bar wall is one flat generated image (`bar-back.png`), so nothing on it can move, change state, be reused or be swapped per skill or project. The goal: make the bar the final destination where everything lives (projects, skills, games, contacts), make it alive (poses, states, NPCs, sound), and keep it readable as a portfolio.
+
+## Decisions already made
+- The street intro stays as the entrance. Scrolling ends at the bar: the shelf zoom, ON TAP, MENU, LAST CALL and the footer below are removed and their content moves into the bar.
+- **Skills = bottles** on the back shelves. **Bottle strength (ABV) = how fundamental the skill is**: weak drinks (beer/cider/wine) for narrow tools and libraries, liqueurs/vermouth for frameworks, spirits for languages and platforms, the strongest (absinthe/cask strength) for deep foundations (C#/.NET, C++, Win32, cryptography). Bottle type follows strength; label color = category. "Top shelf" = strongest.
+- **Projects = cocktails** in the menu. Their ingredients are skill bottles; a cocktail's strength is derived from its ingredients.
+- No separate "recruiter fast lane" page: everything goes through the bar, so in-scene UX (phase 11) must make the portfolio readable within 1–2 clicks.
+- Art cost rule: don't generate each object through the API. Prefer, in order: code-drawn/procedural sprites → slicing the existing art → one sprite sheet per batch of objects → single API calls only for hero pieces (bartender poses, empty-room plate).
+
+## Phase order (each phase = one session)
+
+| # | File | Ideas covered | Depends on | Status |
+|---|------|---------------|------------|--------|
+| 01 | [01-quick-fixes.md](01-quick-fixes.md) | #6 overlaps, #8 no select/drag | — | todo |
+| 02 | [02-art-layers.md](02-art-layers.md) | layering the bar into sprites (prep) | — | todo |
+| 03 | [03-bar-final-stop.md](03-bar-final-stop.md) | #1 bar is the end of the scroll | 01 | todo |
+| 04 | [04-skill-bottles.md](04-skill-bottles.md) | #3a skills as bottles | 02, 03 | todo |
+| 05 | [05-menu-orders-featured.md](05-menu-orders-featured.md) | #3b, #4, #5 menus, ordering, featured | 04 | todo |
+| 06 | [06-bartender-poses.md](06-bartender-poses.md) | #2 poses + pose state machine | 02 (05 uses it) | todo |
+| 07 | [07-object-states.md](07-object-states.md) | #9 on/off variants | 02 | todo |
+| 08 | [08-tipsy-v2.md](08-tipsy-v2.md) | #7 drunkenness and street | 05 | todo |
+| 09 | [09-side-rooms-camera.md](09-side-rooms-camera.md) | #10 left/right rooms, #11 camera turn | 02, 07 | todo |
+| 10 | [10-crowd-ambience.md](10-crowd-ambience.md) | #10 NPCs, crowd sound | 09 | todo |
+| 11 | [11-ux-readability.md](11-ux-readability.md) | #13 (principles apply from phase 03 on; final pass here) | all | todo |
+| 12 | [12-weather-snow.md](12-weather-snow.md) | #12 snow (low priority) | — | todo |
+
+Phases 06 and 07 can run in parallel with 04/05 (different files).
+
+## How to start a session
+"Read `docs/roadmap/README.md` and `docs/roadmap/NN-*.md`, then the repo's `CLAUDE.md`, and implement phase NN." Each session ends with: `npm run build`, a check in the browser (desktop + phone width + reduced motion), an updated `CLAUDE.md` (layout/conventions it changed), a ticked checklist in the phase file and its Status above (`todo` → `in progress` → `done`). Shared kit rule: `src/bar/` is the source of truth that `NeoDock/site/src/bar/` copies; note kit changes for syncing in the log below.
+
+## Kit sync log
+Files added or changed in `src/bar/` that `NeoDock/site/src/bar/` doesn't have yet. Add a line when a phase
+touches the kit; remove it once copied. Planned: `Bottle.tsx` (04), `SceneLayer` (02), `effects.ts` (08),
+`PixelWeather` (12).
+
+- (nothing pending)
+
+## References to look at (Pinterest / games)
+VA-11 Hall-A, Coffee Talk (bar + VN dialog), Necrobarista, Kathy Rain / Gemini Rue / Blackwell (2D point-and-click room changes and hotspot reveal), Thimbleweed Park (verb-free hotspots, edge exits). Pinterest searches: "pixel art bar interior", "pixel art arcade corner", "pixel liquor shelf", "pixel art chalkboard menu", "cyberpunk bar pixel crowd silhouettes", "pixel art snow street night".

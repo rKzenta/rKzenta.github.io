@@ -15,6 +15,21 @@ aesthetic everywhere, inspired by VA-11 Hall-A but with an original bartender (n
 - The zoomed bar wall is very large on phones (black tiles when GPU memory runs out), so while the camera moves nothing
   on it may animate its own layer or have a transition that restarts per frame; under the brick wall it is `display: none`.
 
+## Roadmap
+
+The next stage turns the scroll story into a bar hub; the plan is [`docs/roadmap/`](docs/roadmap/README.md). Read its
+README first: one phase per session, in its order; each session ticks the phase checklist and its Status, logs `src/bar/`
+changes for the NeoDock copy, and updates this file. Decisions that bind all work now:
+
+- The scroll ends at the bar. The shelf zoom, ON TAP, `Menu`, `LastCall`, `Shelves` and `Footer` are being removed
+  (phase 03) and their content moves into the bar: don't extend them.
+- Skills are bottles on the back shelves, their strength (ABV) is how fundamental the skill is; projects are cocktails
+  whose ingredients are skill bottles.
+- Art cost order: code-drawn/procedural → sliced from existing art → one sprite sheet per batch → a single API call
+  only for hero pieces (bartender poses, empty room plates).
+- A visitor reaches projects, skills, about and contacts within 2 clicks from her dialog; no information lives only
+  inside a game or an effect.
+
 ## Layout
 
 - `src/bar/`: the shared neon bar kit. **Source of truth**; `NeoDock/site/src/bar/` is a copy, keep them in step.

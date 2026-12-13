@@ -16,6 +16,8 @@ npm run build    # type check + production build into dist/
 Pushing to `main` deploys the site with GitHub Actions (`.github/workflows/deploy.yml`). In the repository settings,
 Pages must use **GitHub Actions** as the source.
 
+What comes next (the bar as the hub for everything) is planned in [`docs/roadmap/`](docs/roadmap/README.md).
+
 ## Put a project on the shelves
 
 Add an entry to [`src/data/projects.ts`](src/data/projects.ts) and push. A drink needs a glass
