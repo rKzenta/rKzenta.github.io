@@ -171,15 +171,40 @@ function drawBlinds(ctx: CanvasRenderingContext2D, w: number, h: number, drop: n
   }
 }
 
+/** The part of the back wall around the window: what is opaque in it (frame, sill, the jukebox's dome) stands in front
+ * of the blinds. */
+function useWallMask(x: number, y: number, w: number, h: number) {
+  const [mask, setMask] = useState<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      c.getContext("2d")?.drawImage(img, x, y, w, h, 0, 0, w, h);
+      setMask(c);
+    };
+    img.src = "/art/bar-back.png";
+    return () => {
+      img.onload = null;
+    };
+  }, [x, y, w, h]);
+  return mask;
+}
+
 /** Venetian blinds over the window, animated between poses: lowering moves the rail, then turns the slats; raising
  * opens the slats first, then lifts. The rail sways a pixel when it stops. */
 function Blinds({ state, onCover }: { state: BlindsState; onCover: (cover: number) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const reduced = useReducedMotion();
   const pose = useRef(POSES[state]);
+  // whole wall pixels around the window, so the mask below lines up with the art one to one
   const win = barBack.window;
-  const w = Math.round(((win.right - win.left) / 100) * G.w);
-  const h = Math.round(((win.bottom - win.top) / 100) * G.h);
+  const x = Math.floor((win.left / 100) * G.w);
+  const y = Math.floor((win.top / 100) * G.h);
+  const w = Math.ceil((win.right / 100) * G.w) - x;
+  const h = Math.ceil((win.bottom / 100) * G.h) - y;
+  const mask = useWallMask(x, y, w, h);
   const cover = useRef(onCover);
   cover.current = onCover;
   useEffect(() => {
@@ -190,6 +215,12 @@ function Blinds({ state, onCover }: { state: BlindsState; onCover: (cover: numbe
     const paint = (drop: number, tilt: number, sway = 0) => {
       pose.current = { drop, tilt };
       drawBlinds(ctx, w, h, drop, tilt, sway);
+      // erase what is behind the wall: the slats only show through the window's hole
+      if (mask) {
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.drawImage(mask, 0, 0);
+        ctx.globalCompositeOperation = "source-over";
+      }
       cover.current(Math.round(drop * (0.35 + 0.65 * tilt) * 20) / 20); // coarse, so the glow re-renders rarely
     };
     if (reduced || (from.drop === to.drop && from.tilt === to.tilt)) return paint(to.drop, to.tilt);
@@ -211,14 +242,14 @@ function Blinds({ state, onCover }: { state: BlindsState; onCover: (cover: numbe
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [state, w, h, reduced]);
+  }, [state, w, h, reduced, mask]);
   return (
     <canvas
       ref={ref}
       width={w}
       height={h}
       className="pixelated pointer-events-none absolute"
-      style={{ left: `${win.left}%`, top: `${win.top}%`, width: `${win.right - win.left}%`, height: `${win.bottom - win.top}%` }}
+      style={{ left: `${(x / G.w) * 100}%`, top: `${(y / G.h) * 100}%`, width: `${(w / G.w) * 100}%`, height: `${(h / G.h) * 100}%` }}
       aria-hidden
     />
   );
@@ -270,7 +301,8 @@ export const BackBar = memo(function BackBar({ live, hideGlasses = false, still 
       <Glow still={still} spots={[{ ...barBack.windowGlow, strength: (barBack.windowGlow.strength ?? 0.12) * (1 - 0.8 * cover) }]} />
       <Blinds state={blinds} onCover={setCover} />
       <Hotspot
-        rect={{ x: hr.x, y: hr.y, w: hr.w, h: win.bottom - hr.y }}
+        // down to the jukebox, which stands in front of the sill
+        rect={{ x: hr.x, y: hr.y, w: hr.w, h: Math.min(win.bottom, barBack.radio.y) - hr.y }}
         label={`${next[0].toUpperCase()}${next.slice(1)} the blinds`}
         tag={<span className="pixel-bevel block bg-cell px-2 py-1 font-pixel text-[10px] text-hot">▸ {next} blinds</span>}
         tagAt="inside"
