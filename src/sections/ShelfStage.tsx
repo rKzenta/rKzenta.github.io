@@ -37,6 +37,8 @@ export const ShelfStage = memo(function ShelfStage({ e, vw, vh, cw, onDeepLink }
       setOpen(p);
     };
     fromHash();
+    // the browser looks for the anchor before the page is rendered, so a fresh load has to scroll there itself
+    if (location.hash === "#on-tap") onDeepLink();
     addEventListener("hashchange", fromHash);
     return () => removeEventListener("hashchange", fromHash);
   }, [onDeepLink]);
