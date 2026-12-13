@@ -24,7 +24,7 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 08 | [08-tipsy-v2.md](08-tipsy-v2.md) | #7 drunkenness and street | 05 | todo |
 | 09 | [09-side-rooms-camera.md](09-side-rooms-camera.md) | #10 left/right rooms, #11 camera turn | 02, 07 | todo |
 | 10 | [10-crowd-ambience.md](10-crowd-ambience.md) | #10 NPCs, crowd sound | 09 | todo |
-| 11 | [11-ux-readability.md](11-ux-readability.md) | #13 (principles apply from phase 03 on; final pass here) | all | todo |
+| 11 | [11-ux-readability.md](11-ux-readability.md) | #13 (principles apply from phase 03 on; final pass here), name plates, bottle and cocktail redesign | all | todo |
 | 12 | [12-weather-snow.md](12-weather-snow.md) | #12 snow (low priority) | — | todo |
 
 Phases 06 and 07 can run in parallel with 04/05 (different files).
