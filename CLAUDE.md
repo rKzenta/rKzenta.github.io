@@ -14,8 +14,7 @@ aesthetic everywhere, inspired by VA-11 Hall-A but with an original bartender (n
   on `q`), the HUD's dialog and panel are elements created once.
 - Nothing on the page can be selected, dragged or long-press saved (`site.css` on `#root`, a `dragstart` stop in `App`):
   give new images `draggable={false}`; text that should be copyable (an e-mail) takes `.selectable`.
-- The zoomed bar wall is very large on phones (black tiles when GPU memory runs out), so while the camera moves nothing
-  on it may animate its own layer or have a transition that restarts per frame; under the brick wall it is `display: none`.
+- The page has no scrollbar (`site.css` on `html`); it still scrolls by wheel, touch and keys.
 
 ## Roadmap
 
@@ -23,8 +22,8 @@ The next stage turns the scroll story into a bar hub; the plan is [`docs/roadmap
 README first: one phase per session, in its order; each session ticks the phase checklist and its Status, logs `src/bar/`
 changes for the NeoDock copy, and updates this file. Decisions that bind all work now:
 
-- The scroll ends at the bar. The shelf zoom, ON TAP, `Menu`, `LastCall`, `Shelves` and `Footer` are being removed
-  (phase 03) and their content moves into the bar: don't extend them.
+- The scroll ends at the bar (phase 03): nothing comes after it on the page. New content opens from inside the bar (a
+  hotspot, a dialog branch, a panel), never as a section below it.
 - Skills are bottles on the back shelves, their strength (ABV) is how fundamental the skill is; projects are cocktails
   whose ingredients are skill bottles.
 - Art cost order: code-drawn/procedural → sliced from existing art → one sprite sheet per batch → a single API call
@@ -77,49 +76,53 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   - `Jukebox` (play/pause, next tune, pixel faders styled by `.pixel-range` in `bar.css`) and `SoundButton` (fixed `♪`
     top-right, opens the jukebox as a popover, both `data-hud`; mounted in `App` outside `<main>`).
 - `src/sections/`: page scenes in order:
-  - `Story`: one sticky stage (800vh) on a single scroll timeline (`T` marks at the top of the file):
+  - `Story`: one sticky stage (420vh) on a single scroll timeline (`T` marks at the top of the file); the page ends there:
     - the street: three layers pan at 0.15 / 0.45 / 1x of the camera (railing pose → door pose), then a pause at the
       door ("come in");
-    - a dither dissolve straight into the full-screen bar, then a hold with the HUD (dialog; drawer with time,
-      weather, tab and `Jukebox`). The bar is a point-and-click hub (`BarHub` context: served glass, blinds, hide UI,
-      `say(node)`, phone view): `BackBar` draws the project glasses on the lit display shelf behind her (one slot per
-      project up to `barBack.display.slots`, clean empty glasses in the rest, each set down on the plank by its
-      `footPad`), the window blinds (venetian slats on a canvas in wall pixels; three states cycled by a click, half →
-      down → up, saved in `bar.blinds`; each a pose `{drop, tilt}` animated on rAF: lowering moves the rail then turns
-      the slats, raising the reverse, a 1 px sway at the stop; down muffles the rain more; the composed wall's alpha
-      (`composeLayers`) is cut out of the slats, so the frame and the jukebox stand in front of them), "MENU" on the chalkboard, and hotspots for the glasses, blinds,
-      jukebox radio (music + jukebox popover) and board (→ `#menu`). Clicking a glass "serves" it: it dithers off the
-      shelf onto the top edge of the dialog box with its brass plate, and she talks about the project (open / GitHub /
-      drink it / put it back). After a drink the glass drains, she takes the empty one away (it dithers off the box)
-      and a full one is back on the shelf; put back and leaving the hold send it back the same way. On phones (a third of the wall fits) `◂ ▸` and a swipe
-      move between four views (window, her, display shelf, TV and board).
+    - a dither dissolve straight into the full-screen bar, then the bar with the HUD (dialog; drawer with time,
+      weather, tab and `Jukebox`) from `T.hold` to the end of the page. The bar is a point-and-click hub (`BarHub`
+      context: served glass, blinds, hide UI, `say(node)`, the open panel and recipe card, phone view): `BackBar` draws
+      the project glasses on the lit display shelf behind her (one slot per project up to `barBack.display.slots`,
+      clean empty glasses in the rest, each set down on the plank by its `footPad`), the window blinds (venetian slats
+      on a canvas in wall pixels; three states cycled by a click, half → down → up, saved in `bar.blinds`; each a pose
+      `{drop, tilt}` animated on rAF: lowering moves the rail then turns the slats, raising the reverse, a 1 px sway at
+      the stop; down muffles the rain more; the composed wall's alpha (`composeLayers`) is cut out of the slats, so the
+      frame and the jukebox stand in front of them), "MENU" on the chalkboard, and hotspots for the glasses, blinds,
+      jukebox radio (music + jukebox popover) and board (→ skills). `CardHolder` (also in `BackBar.tsx`, drawn after
+      the counter) is a code-drawn business-card holder on the counter top, right of the dialog box on desktop; it
+      opens the contacts card. Clicking a glass "serves" it: it dithers off the shelf onto the top edge of the dialog
+      box with its brass plate, and she talks about the project (recipe card / open / GitHub / drink it / put it back).
+      After a drink the glass drains, she takes the empty one away (it dithers off the box) and a full one is back on
+      the shelf; put back and scrolling back out send it back the same way. On phones (a third of the wall fits) `◂ ▸`
+      and a swipe move between four views (window, her, display shelf, TV and board).
       A scroll that stops just short of the door or in the dissolve, while going down, snaps to the door
-      pause or to the bar hold (`useSnaps`, `SNAPS`), and `#inside` points at the bar hold. The rain is muffled inside (`setMuffle`);
-    - the counter drops, she dithers out, the camera zooms onto the display shelf (`T.zoom`; the end scale from
-      `shelfLayout.zoomEnd` puts the shelf across the screen), then the shelf widens into the full list (`T.expand`,
-      `ShelfStage`): `shelfLayout` gives every glass its zoomed rect (exactly where the wall raster draws it) and its
-      expanded rect, the raster glasses hide and the overlay moves the same sprites from one to the other; the
-      cabinet posts slide apart, the plank stretches to the screen edges, rows below slide up, brass plates and the
-      "ON TAP" title appear, and the wall turns to `.shelf-wall` brick. The shelf hold (`T.shelf`, third snap,
-      `#on-tap`) is the projects screen: glasses open the `RecipeCard` (`#drink/<slug>` links land here), more
-      projects than a screen holds page sideways with `◂ ▸`. `vw` (100vw, sizes the wall) and `cw` (page width
-      without the scrollbar, centers it) are kept apart so the hand-over has no jump.
+      pause or to the bar hold (`useSnaps`, `SNAPS`), and `#inside` points at the bar hold. The rain is muffled inside
+      (`setMuffle`). Scrolling up reverses to the street.
 
-    Under reduced motion: two static screens, the street and the bar with its HUD, then `Shelves` (rendered by `App`).
-  - `BartenderDialog`: the HUD dialog, a `VnDialog` on `dialog.ts` with actions wired to `useMixer`, `useTipsy`, the
-    hub (served glass) and smooth scrolling to `#on-tap` / `#menu`; its `ref` (`VnDialogHandle.go`) is the hub's
-    `dialog`, so the scene can make her speak; counts the visit in `bar.visits` once per load.
-  - `Shelves` (only under reduced motion: the static list on the brick `.shelf-wall`, each glass on a `Plank` with a
-    `BrassPlate` name, "soon" plates on the dusty slots; `#drink/<slug>` opens a `RecipeCard`), `Menu` (skills),
-    `LastCall` (shot roulette), `Footer`.
-- `src/data/`: `profile.ts` (texts), `dialog.ts` (the bartender's script: `greetingLine` by local hour, localStorage
-  `bar.visits` and tipsy level; `bartenderScript` with the branches, a `project:<slug>` node per glass on the back bar
-  (lines from `Project.pitch`) and `REMARK` nodes for the room's objects; actions `music`/`shelves`/`menu`/`github`/
-  `drink`/`open`/`repo`/`sip`/`putBack`), `skills.ts` (menu sprites ported 1:1 from the README generator), `projects.ts`,
+    Under reduced motion: two static screens, the street and the bar with its HUD.
+  - `BarPanels` (rendered once inside `BarHub` by `Story`): the panels over the bar, each a `BarModal` (a native
+    `<dialog>`: Esc, ✕ or the backdrop close it; no animation, so the same under reduced motion; content mounted only
+    while open): `ProjectsPanel` (every project as a glass on a plank with a `BrassPlate`, dusty "soon" bottles fill the
+    last row; a glass opens its card), `SkillsPanel` (the skill cocktails and bar tools, until phase 04), `ContactsPanel`
+    (the business card, `contacts` from `profile.ts`, `.selectable`), `LastCall` (the shot roulette), and `RecipeCard`
+    on top (a project's recipe). What is open is kept in the hash with `replaceState`: `#on-tap` projects, `#menu`
+    skills, `#contact` contacts, `#last-call` the shots, `#drink/<slug>` a card; a link with one of them (also on a
+    fresh load) jumps to `#inside` and opens it.
+  - `BartenderDialog`: the HUD dialog, a `VnDialog` on `dialog.ts` with actions wired to `useMixer`, `useTipsy` and
+    the hub (served glass, panels); its `ref` (`VnDialogHandle.go`) is the hub's `dialog`, so the scene can make her
+    speak; counts the visit in `bar.visits` once per load.
+- `src/data/`: `profile.ts` (texts, and `contacts` for the business card), `dialog.ts` (the bartender's script: `greetingLine` by local hour, localStorage
+  `bar.visits` and tipsy level; `bartenderScript` with the branches: the root always offers "What's on the menu?"
+  (projects), "What do you pour?" (skills), "Who are you?", "How do I reach you?" (contacts), music while it is off and
+  "Just a drink" (which leads on to "Last call?", the shot game); a `project:<slug>` node per glass on the back bar
+  (lines from `Project.pitch`) and `REMARK` nodes for the room's objects; actions `music`/`github`/`drink`/
+  `projects`/`skills`/`contacts`/`lastcall` (panels)/`card`/`open`/`repo`/`sip`/`putBack`; a drink is poured by the
+  reply that leads to the `drink` node, since a node with choices fires no action of its own), `skills.ts` (menu sprites ported 1:1 from the README generator), `projects.ts`,
   `scenes.ts` (`street`: art grid, railing/floor lines and pose placement in art pixels, sign board and glows in %;
   `barWall`: the bar wall as `SceneLayer` layers, `propRect(id)` (a prop's box in %, for hotspots) and `propShown(id)`;
   in dev `?layers=-tv,-bottles-top` hides props; `barBack`: window, headrail, TV corners (the screen shows only with
-  the `tv` prop), board, radio (= the `jukebox` prop), the display shelf span and plank line, her x, the zoom point,
+  the `tv` prop), board, radio (= the `jukebox` prop), the display shelf span and plank line, her x, the shelf view point, the
+  card holder on the counter,
   glows in % (a glow with `prop` is placed in % of that prop's box and hides with it); re-measure if the art is
   regenerated), `barLayers.ts` (generated by `slice.py`: the plate, the atlas and every prop's place; never edit).
 - `public/art/`: processed art.
@@ -130,7 +133,7 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     bottle cabinet with an empty lit display shelf, TV, blank chalkboard, neon martini and neon cat; the window is
     transparent) as layers from `slice.py`: `bar-plate.png` (the room with every prop cut out and the empty wall from
     the AI plate under them) and `bar-props.png` (the props' atlas); `bar-counter.png` (512 wide, transparent above
-    the counter), `wall-brick.png` (160 px tile for the shelf wall).
+    the counter).
   - Bartender: `bartender-railing.png`, `bartender-street.png`, `bartender-bar.png`, `bartender-portrait.png`,
     `avatar.png` (GitHub, 460x460).
   - **Sprites at 2x the scene grid**: a sprite is snapped to exactly twice the art-pixel height it occupies in its
@@ -164,7 +167,7 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     `bar2-cat` (the neon cat) and `bar2-recolor` (matched to the round 2 wall's violet and magenta, which the user
     preferred over the model's amber). The window glass is drawn flat `#00FF00`; pixelate with
     `--width 512 256 --tone=1.4 --key --hole` (`--hole` keeps only the window see-through; 64 colors turn the pinks
-    orange). `generate.py brick` makes the shelf wall tile.
+    orange). `generate.py brick` made the old shelf wall tile (no longer served).
   - Bar layers (`tools/art/layers/`, committed): `bar-back.png` is the flat wall (the slice source, not served),
     `bar-plate-ai.png` the same wall emptied of its props (`generate.py bar-plate`, `prompts.BAR_PLATE`, pixelated with
     the wall's flags above), `layers.json` the manifest (`{id, rect: [x, y, w, h], z, mask?}` in art px; `mask` is

@@ -16,7 +16,7 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 |---|------|---------------|------------|--------|
 | 01 | [01-quick-fixes.md](01-quick-fixes.md) | #6 overlaps, #8 no select/drag | — | done |
 | 02 | [02-art-layers.md](02-art-layers.md) | layering the bar into sprites (prep) | — | done |
-| 03 | [03-bar-final-stop.md](03-bar-final-stop.md) | #1 bar is the end of the scroll | 01 | todo |
+| 03 | [03-bar-final-stop.md](03-bar-final-stop.md) | #1 bar is the end of the scroll | 01 | done |
 | 04 | [04-skill-bottles.md](04-skill-bottles.md) | #3a skills as bottles | 02, 03 | todo |
 | 05 | [05-menu-orders-featured.md](05-menu-orders-featured.md) | #3b, #4, #5 menus, ordering, featured | 04 | todo |
 | 06 | [06-bartender-poses.md](06-bartender-poses.md) | #2 poses + pose state machine | 02 (05 uses it) | todo |

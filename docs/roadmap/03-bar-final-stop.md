@@ -5,13 +5,20 @@ Part of the roadmap, see [README](README.md) for the decisions and the phase ord
 **Current:** `Story` is one 800vh sticky stage with `T` marks: street → dissolve → bar hold → `T.zoom` → `T.expand` (`ShelfStage`, `shelfLayout`) → `T.shelf` (`#on-tap`). `App` renders `Menu`, `LastCall`, `Footer` after it; `Shelves` under reduced motion.
 
 **Tasks**
-- [ ] Cut the timeline after the bar hold: remove `T.zoom/T.expand/T.shelf`, `ShelfStage`, `shelfLayout` zoom math, `.shelf-wall`, the `#on-tap` snap; shorten the stage height. Scrolling up still reverses to the street.
-- [ ] Remove `Menu`, `LastCall`, `Footer`, `Shelves` from `App`. Temporary homes until later phases: projects → the existing display-shelf glasses + `RecipeCard` as an in-bar modal; skills → a temporary in-bar panel; contacts → a dialog branch "how do I reach you?" + a card holder prop on the counter; LAST CALL → a counter game the bartender offers ("Last call?"), later possibly an arcade cabinet.
-- [ ] Deep links: `#drink/<slug>` opens the menu/card in the bar instead of scrolling; `#menu`, `#on-tap` → redirect to the bar with the right panel open.
-- [ ] Reduced motion: street screen + bar screen; all in-bar panels must work without animation (they replace `Shelves`).
-- [ ] Update `BartenderDialog` actions that scrolled to `#on-tap`/`#menu` to open panels instead.
+- [x] Cut the timeline after the bar hold: remove `T.zoom/T.expand/T.shelf`, `ShelfStage`, `shelfLayout` zoom math, `.shelf-wall`, the `#on-tap` snap; shorten the stage height. Scrolling up still reverses to the street.
+- [x] Remove `Menu`, `LastCall`, `Footer`, `Shelves` from `App`. Temporary homes until later phases: projects → the existing display-shelf glasses + `RecipeCard` as an in-bar modal; skills → a temporary in-bar panel; contacts → a dialog branch "how do I reach you?" + a card holder prop on the counter; LAST CALL → a counter game the bartender offers ("Last call?"), later possibly an arcade cabinet.
+- [x] Deep links: `#drink/<slug>` opens the menu/card in the bar instead of scrolling; `#menu`, `#on-tap` → redirect to the bar with the right panel open.
+- [x] Reduced motion: street screen + bar screen; all in-bar panels must work without animation (they replace `Shelves`).
+- [x] Update `BartenderDialog` actions that scrolled to `#on-tap`/`#menu` to open panels instead.
 
 **Done when:** the page ends at the bar; every project, skill, contact and the shot game are reachable from inside the bar; old anchors still land somewhere sensible.
+
+**Done (2026-12-13):** `Story` is 420vh and ends at the bar hold. Panels are `BarModal` dialogs in `BarPanels`
+(projects, skills, contacts card, last call, recipe card) with hash routes `#on-tap`, `#menu`, `#contact`, `#last-call`,
+`#drink/<slug>`. Her root replies follow phase 11; "Last call?" comes after "Just a drink". The card holder is code-drawn
+on the counter top right of the dialog box (on phones the dialog covers it; the dialog route is the main one there).
+Contacts are GitHub only for now (`profile.ts` `contacts`). The footer's contribution snake is gone; a snake game on the
+GitHub activity is noted for the arcade (phase 09). No `src/bar/` changes.
 
 ## Notes from the code (2026-12-13)
 - **First task: roll back the abandoned shelf-look work** (left uncommitted on purpose, not to be committed):
