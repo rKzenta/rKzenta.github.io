@@ -3,7 +3,7 @@
   "plate": "bar-plate-ai.png",
   "out": { "plate": "public/art/bar-plate.png", "atlas": "public/art/bar-props.png", "ts": "src/data/barLayers.ts" },
   "props": [
-    { "id": "jukebox", "rect": [12, 182, 50, 57], "z": 2 },
+    { "id": "jukebox", "rect": [12, 182, 50, 57], "z": 2, "light": { "core": 120, "off": "dim" } },
     { "id": "desk-lamp", "rect": [70, 186, 34, 53], "z": 2, "threshold": 18 },
     { "id": "records", "rect": [103, 202, 48, 37], "z": 2 },
     { "id": "counter-bottles", "rect": [166, 199, 33, 40], "z": 2 },

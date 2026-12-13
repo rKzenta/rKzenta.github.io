@@ -18,6 +18,14 @@ It writes:
 - then checks that plate + every prop gives back the source exactly (exit 1 if not). `--preview` writes
   out/layers-preview.png: the plate alone next to the source with the mask outlines, at 2x.
 
+A prop with `light: {core, off, mask?}` is a light: the art shows it on, so an off look is derived from it and the
+lit pixels are kept apart. `core` (luminance 0..255) picks the glowing pixels (or `mask`, a rect-sized PNG, opaque =
+glowing); `off: "dim"` darkens them hard and the rest of the prop a little, `off: "plate"` (neon on a wall) puts the
+aligned AI plate under everything but the tube, which turns into dark glass, so the light it threw on the wall goes
+too (`keep`: pixels darker than this are the fitting, and stay). Two more atlas cells per light: the off sprite and the emit sprite (the source pixels that differ from off, the
+rest transparent). The scene draws the off sprite and turns the light on by drawing emit over it; the check then
+covers plate + props off + emit. `--preview` also writes out/lights-preview.png: on | off | emit per light, at 4x.
+
 `--sheet` cuts a sprite sheet (objects drawn apart on flat #00FF00) into trimmed sprites <prefix>-<n>.png, for new
 props made in one call; pixelate them afterwards.
 """
@@ -37,6 +45,8 @@ DRIFT = 4  # how far the AI plate may sit off the source grid, px
 RING = 6  # the wall around a rect used to align the plate
 THRESHOLD = 36  # max channel difference that still counts as the same wall
 SPECK = 6  # smaller diff islands are noise, not prop
+SHADOW = np.array([26, 13, 36], np.float32)  # the wall's plum shadow, what an unlit thing sinks toward
+GLASS = np.array([74, 48, 80], np.float32)  # an unlit neon tube
 
 
 def grow(m, n=1):
@@ -153,6 +163,32 @@ def to_palette(rgb, palette):
     return out.reshape(rgb.shape).astype(np.uint8)
 
 
+def luminance(rgb):
+    return rgb[..., 0] * 0.299 + rgb[..., 1] * 0.587 + rgb[..., 2] * 0.114
+
+
+def light_off(sprite, under, light, core_mask, colors):
+    """The prop with its light off (see the module doc); same size and alpha as the sprite."""
+    rgb = sprite[..., :3].astype(np.float32)
+    seen = sprite[..., 3] > 0
+    core = core_mask & seen
+    gray = luminance(rgb)[..., None]
+    flat = rgb * 0.6 + gray * 0.4  # an unlit thing loses some color
+    if light.get("off", "dim") == "plate":
+        out = under[..., :3].astype(np.float32).copy()
+        out[core] = out[core] * 0.45 + GLASS * 0.55
+        # the fitting itself (dark pixels under `keep`) stays, dimmed, while the light it threw on the wall goes
+        keep = ~core & (gray[..., 0] < light.get("keep", 0))
+        out[keep] = SHADOW + (flat[keep] - SHADOW) * 0.75
+    else:
+        out = SHADOW + (flat - SHADOW) * 0.75
+        out[core] = SHADOW + (flat[core] - SHADOW) * 0.3
+    off = sprite.copy()
+    off[..., :3] = to_palette(np.clip(out, 0, 255).astype(np.uint8), colors)
+    off[~seen] = 0
+    return off
+
+
 def pack(sizes, width):
     """Shelf packing, tallest first, 1 px apart; returns positions and the atlas height."""
     order = sorted(range(len(sizes)), key=lambda i: -sizes[i][1])
@@ -174,12 +210,16 @@ def write_ts(path, props, plate, atlas):
         f'export const BAR_PLATE = "/{plate}";',
         f'export const BAR_ATLAS = "/{atlas}";',
         "",
-        "/** The bar wall's props: place and size in wall pixels, place in the atlas, z-order. */",
+        "/** The bar wall's props: place and size in wall pixels, place in the atlas, z-order; a light's off and emit cells. */",
         "export const BAR_PROPS: SceneProp[] = [",
     ]
     for p in props:
+        light = ""
+        if "off" in p:
+            light = (f', light: {{ off: {{ sx: {p["off"]["sx"]}, sy: {p["off"]["sy"]} }}, '
+                     f'emit: {{ sx: {p["emit"]["sx"]}, sy: {p["emit"]["sy"]} }} }}')
         lines.append(f'  {{ id: "{p["id"]}", x: {p["x"]}, y: {p["y"]}, w: {p["w"]}, h: {p["h"]}, '
-                     f'sx: {p["sx"]}, sy: {p["sy"]}, z: {p["z"]} }},')
+                     f'sx: {p["sx"]}, sy: {p["sy"]}, z: {p["z"]}{light} }},')
     lines.append("];")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -212,16 +252,47 @@ def slice_scene(manifest, preview):
         sprite = np.zeros((b - t, r - l, 4), np.uint8)
         sub = m[t:b, l:r]
         sprite[sub] = src[y + t:y + b, x + l:x + r][sub]
-        cut.append({"id": prop["id"], "x": x + l, "y": y + t, "w": r - l, "h": b - t, "z": prop.get("z", 1),
-                    "sprite": sprite, "mask": m, "rect": prop["rect"]})
+        c = {"id": prop["id"], "x": x + l, "y": y + t, "w": r - l, "h": b - t, "z": prop.get("z", 1),
+             "sprite": sprite, "mask": m, "rect": prop["rect"]}
+        light = prop.get("light")
+        if light:
+            if "mask" in light:
+                core = np.asarray(Image.open(base / light["mask"]).convert("RGBA"))[..., 3] > 0
+                core = core[:h, :w][t:b, l:r]
+            else:
+                core = luminance(sprite[..., :3].astype(np.float32)) >= light.get("core", 150)
+            off = light_off(sprite, under[t:b, l:r], light, core, colors)
+            lit = (off != sprite).any(-1) & (sprite[..., 3] > 0)
+            emit = np.zeros_like(sprite)
+            emit[lit] = sprite[lit]
+            c["cells"] = {"off": off, "emit": emit}
+            print(f"  {prop['id']}: light, {int(lit.sum())} lit px ({light.get('off', 'dim')})")
+        cut.append(c)
         print(f"  {prop['id']}: {int(m.sum())} px, plate offset {dx:+d},{dy:+d}")
 
+    for c in cut:
+        if "cells" not in c:
+            continue
+        emit = c["cells"]["emit"]
+        for o in cut:
+            if o["z"] <= c["z"]:
+                continue
+            ys, xs = np.nonzero(o["sprite"][..., 3] > 0)
+            ys, xs = ys + o["y"] - c["y"], xs + o["x"] - c["x"]
+            inside = (ys >= 0) & (ys < c["h"]) & (xs >= 0) & (xs < c["w"])
+            emit[ys[inside], xs[inside]] = 0
+
     W = src.shape[1]
-    pos, height = pack([(c["w"], c["h"]) for c in cut], W)
+    # every sprite, then each light's off and emit cells: (prop, key or None, image)
+    cells = [(c, None, c["sprite"]) for c in cut] + [(c, k, img) for c in cut for k, img in c.get("cells", {}).items()]
+    pos, height = pack([(img.shape[1], img.shape[0]) for _, _, img in cells], W)
     atlas = np.zeros((max(1, height), W, 4), np.uint8)
-    for c, (sx, sy) in zip(cut, pos):
-        atlas[sy:sy + c["h"], sx:sx + c["w"]] = c["sprite"]
-        c["sx"], c["sy"] = sx, sy
+    for (c, key, img), (sx, sy) in zip(cells, pos):
+        atlas[sy:sy + img.shape[0], sx:sx + img.shape[1]] = img
+        if key is None:
+            c["sx"], c["sy"] = sx, sy
+        else:
+            c[key] = {"sx": sx, "sy": sy}
 
     out = spec["out"]
     Image.fromarray(plate, "RGBA").save(ROOT / out["plate"], optimize=True)
@@ -230,12 +301,13 @@ def slice_scene(manifest, preview):
     write_ts(ROOT / out["ts"], cut, rel(out["plate"]), rel(out["atlas"]))
     print("saved", out["plate"], out["atlas"], out["ts"])
 
-    # plate + every prop by z must give the source back, pixel for pixel
+    # plate + every prop by z (a light drawn off, its emit cell over it) must give the source back, pixel for pixel
     comp = plate.copy()
+    cell = lambda at, c: atlas[at["sy"]:at["sy"] + c["h"], at["sx"]:at["sx"] + c["w"]]
     for c in sorted(cut, key=lambda c: c["z"]):
-        s = atlas[c["sy"]:c["sy"] + c["h"], c["sx"]:c["sx"] + c["w"]]
-        on = s[..., 3] > 0
-        comp[c["y"]:c["y"] + c["h"], c["x"]:c["x"] + c["w"]][on] = s[on]
+        for s in ([cell(c["off"], c), cell(c["emit"], c)] if "off" in c else [cell(c, c)]):
+            on = s[..., 3] > 0
+            comp[c["y"]:c["y"] + c["h"], c["x"]:c["x"] + c["w"]][on] = s[on]
     bad = int((comp != src).any(-1).sum())
     print(f"check: {bad} pixels differ from the source")
 
@@ -250,6 +322,22 @@ def slice_scene(manifest, preview):
         (ART / "out").mkdir(exist_ok=True)
         bg.resize((img.width * 2, img.height * 2), Image.Resampling.NEAREST).save(ART / "out" / "layers-preview.png")
         print("saved", ART / "out" / "layers-preview.png")
+        lights = [c for c in cut if "off" in c]
+        if lights:
+            # each light on its own wall: on | off | emit, side by side
+            rows = []
+            for c in lights:
+                wall = src[c["y"]:c["y"] + c["h"], c["x"]:c["x"] + c["w"]]
+                lay = lambda s: np.where((s[..., 3] > 0)[..., None], s, plate[c["y"]:c["y"] + c["h"], c["x"]:c["x"] + c["w"]])
+                gap = np.zeros((c["h"], 2, 4), np.uint8)
+                rows.append(np.concatenate([wall, gap, lay(cell(c["off"], c)), gap, cell(c["emit"], c)], 1))
+            width = max(r.shape[1] for r in rows)
+            rows = [np.pad(r, ((0, 2), (0, width - r.shape[1]), (0, 0))) for r in rows]
+            img = Image.fromarray(np.concatenate(rows, 0), "RGBA")
+            bg = Image.new("RGBA", img.size, (0, 160, 0, 255))
+            bg.alpha_composite(img)
+            bg.resize((img.width * 4, img.height * 4), Image.Resampling.NEAREST).save(ART / "out" / "lights-preview.png")
+            print("saved", ART / "out" / "lights-preview.png")
     return bad == 0
 
 
