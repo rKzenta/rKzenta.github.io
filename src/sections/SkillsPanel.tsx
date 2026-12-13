@@ -1,10 +1,10 @@
+import type { ReactNode } from "react";
 import { Bottle } from "../bar/Bottle";
 import { NeonSign } from "../bar/NeonSign";
 import { barTools, bottleOf, shelves, STRENGTHS, TOOL_NAMES } from "../data/skills";
 import { BarToolArt } from "./BackBar";
 import { useHub } from "./BarHub";
 import { BrassPlate } from "./BrassPlate";
-import { Plank } from "./ProjectsPanel";
 
 const SHELF_NAMES = ["top shelf: the hard stuff", "bottom shelf: frameworks, tech and libraries"];
 
@@ -79,5 +79,15 @@ export function SkillsPanel() {
         </ul>
       </section>
     </div>
+  );
+}
+
+/** This slot's piece of a shelf plank (the pieces join into one shelf per row), with the warm strip light under it. */
+export function Plank({ children }: { children?: ReactNode }) {
+  return (
+    <span className="relative flex h-6 w-full items-center justify-center bg-[linear-gradient(#8a5634_0_2px,#5a3420_2px,#3a1f12_70%,#2a160e)] shadow-[0_12px_28px_rgba(251,146,60,0.3)]">
+      {children}
+      <span className="absolute inset-x-[4%] -bottom-1 h-[3px] bg-[#fdba74] shadow-[0_0_10px_#fb923c]" aria-hidden />
+    </span>
   );
 }

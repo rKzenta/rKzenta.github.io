@@ -12,7 +12,7 @@ import { Tv } from "../bar/Tv";
 import { span, useReducedMotion, useScrollProgress } from "../bar/useScrollProgress";
 import { profile } from "../data/profile";
 import { barBack, barWall, propShown, street } from "../data/scenes";
-import { BackBar, CardHolder } from "./BackBar";
+import { BackBar, CardHolder, MenuBooklet } from "./BackBar";
 import { BarHub, useHub } from "./BarHub";
 import { BarPanels } from "./BarPanels";
 import { BartenderDialog } from "./BartenderDialog";
@@ -215,6 +215,7 @@ const BarScene = memo(function BarScene({ live }: { live: boolean }) {
         />
         <img draggable={false} src="/art/bar-counter.png" alt="" className="pixelated pointer-events-none absolute bottom-0 left-0 w-full" />
         <CardHolder live={live} />
+        <MenuBooklet live={live} />
         <div className="scanlines pointer-events-none absolute inset-0" />
       </div>
       {narrow && live && (

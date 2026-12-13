@@ -1,6 +1,7 @@
 import { MAX_TIPSY, TIPSY_LINES } from "../bar/tipsy";
 import type { Project } from "./projects";
 import { barTools, skills, strength } from "./skills";
+import { drawStory, firstServe } from "./stories";
 import type { DialogChoice as Choice, DialogNode as Node, DialogScript as Script } from "../bar/VnDialog";
 
 /** Things a reply can make happen outside the dialog. `BartenderDialog` wires them up. */
@@ -8,12 +9,13 @@ export type DialogAction =
   | "music"
   | "github"
   | "drink"
-  /** Open a panel over the bar: the full list of projects, the skills, the business card, the shot game. */
+  /** Open a panel over the bar: the menu booklet, the chalkboard, the skills, the business card, the shot game. */
   | "projects"
+  | "board"
   | "skills"
   | "contacts"
   | "lastcall"
-  /** The glass on the counter: its recipe card, its project, its repo, drink it, put it back on the shelf. */
+  /** The glass on the counter: its page in the menu, its project, its repo, drink it, put it back on the shelf. */
   | "card"
   | "open"
   | "repo"
@@ -49,8 +51,12 @@ export function greetingLine({ hour, visits, tipsy }: Greeting): string {
   return "Evening. Rain's not letting up, huh? Grab a stool.";
 }
 
-/** The node a glass on the back bar leads to. */
-export const projectNode = (slug: string) => `project:${slug}`;
+/** While she makes a project's drink. */
+export const makingNode = (slug: string) => `making:${slug}`;
+/** When the drink is served: her pitch (the first time this session) and a story. */
+export const servedNode = (slug: string) => `served:${slug}`;
+/** "Tell me more": another story about the drink. */
+export const storyNode = (slug: string) => `story:${slug}`;
 
 /** The node a skill bottle leads to. */
 export const skillNode = (id: string) => `skill:${id}`;
@@ -65,6 +71,7 @@ export const REMARK = {
   radioOn: "radio:on",
   radioOff: "radio:off",
   board: "board",
+  booklet: "booklet",
   cards: "cards",
   abv: "abv",
 } as const;
@@ -84,15 +91,12 @@ export function bartenderScript({
   tipsy,
   musicOn,
   projects,
-  overflow,
 }: {
   greeting: string;
   tipsy: number;
   musicOn: boolean;
-  /** Projects on the back bar, each gets a node. */
+  /** Every project on the menu; each gets its order nodes. */
   projects: readonly Project[];
-  /** More projects than the display shelf holds: the rest are only in the full list. */
-  overflow: boolean;
 }): DialogScript {
   // The root: projects, skills, about and contacts are always one reply away (roadmap phase 11).
   const main: DialogChoice[] = [
@@ -135,11 +139,12 @@ export function bartenderScript({
       id: "menu",
       lines: [
         "Small, fast native things. Apps that start before you finish clicking, binaries you can mail on a floppy.",
-        "See the lit shelf behind me? Every glass on it is a project.",
-        overflow ? "Pick one and I'll tell you what's in it. The rest are on the full list." : "Pick one and I'll tell you what's in it. Or read the whole list.",
+        "Every drink is a project. The menu's on the counter, the house signatures are in the decanters on the lit shelf.",
+        "Order anything and I'll tell you what's in it.",
       ],
       choices: [
-        { label: "Show me the full list", action: "projects", to: MORE },
+        { label: "Open the menu", action: "projects", to: MORE },
+        { label: "What's the house special?", action: "board", to: MORE },
         { label: "Something else", to: MORE },
       ],
     },
@@ -176,17 +181,26 @@ export function bartenderScript({
         { label: "Not tonight", to: MORE },
       ],
     },
-    ...projects.map((p) => ({
-      id: projectNode(p.slug),
-      lines: p.pitch ?? [`${p.drink}. ${p.tagline}`],
-      choices: [
-        { label: "Read the recipe", action: "card", to: "served" },
+    ...projects.flatMap((p): DialogNode[] => {
+      const onTheBox: DialogChoice[] = [
+        { label: "Drink it", action: "sip", to: "sipped" },
+        { label: "Tell me more", to: storyNode(p.slug) },
         { label: "Open the project", action: "open", to: "served" },
         { label: "GitHub", action: "repo", to: "served" },
-        { label: "Drink it", action: "sip", to: "sipped" },
+        { label: "Read the recipe", action: "card", to: "served" },
         { label: "Put it back", action: "putBack", to: MORE },
-      ] satisfies DialogChoice[],
-    })),
+      ];
+      return [
+        // the order plays on while she talks; the serve jumps to the next node when it's done
+        { id: makingNode(p.slug), lines: [`One ${p.drink}, coming up.`], next: MORE },
+        {
+          id: servedNode(p.slug),
+          lines: () => [...(firstServe(p.slug) ? (p.pitch ?? [`${p.drink}. ${p.tagline}`]) : [`Your ${p.drink}.`]), drawStory(p.slug)],
+          choices: onTheBox,
+        },
+        { id: storyNode(p.slug), lines: () => [drawStory(p.slug)], choices: onTheBox },
+      ];
+    }),
     ...skills.map((s) => ({
       id: skillNode(s.id),
       lines: [s.line ?? `${s.name}. ${s.abv}%: ${strength(s.abv).meaning}.`],
@@ -219,8 +233,8 @@ export function bartenderScript({
       id: "served",
       lines: ["It's yours as long as you like."],
       choices: [
-        { label: "Read the recipe", action: "card", to: "served" },
         { label: "Drink it", action: "sip", to: "sipped" },
+        { label: "Read the recipe", action: "card", to: "served" },
         { label: "Put it back", action: "putBack", to: MORE },
       ],
     },
@@ -232,11 +246,13 @@ export function bartenderScript({
     { id: REMARK.radioOff, lines: ["Quiet's good too. You can hear the rain."], next: MORE },
     {
       id: REMARK.board,
-      lines: ["Today's menu. Not drinks, the stuff I can do. Have a look."],
-      choices: [
-        { label: "Show me", action: "skills", to: MORE },
-        { label: "Later", to: MORE },
-      ],
+      lines: ["House signatures up top. What people order most, under them."],
+      next: MORE,
+    },
+    {
+      id: REMARK.booklet,
+      lines: ["The menu. Every drink I make, what goes into it, and where to find it."],
+      next: MORE,
     },
   ];
   return Object.fromEntries(nodes.map((n) => [n.id, n]));

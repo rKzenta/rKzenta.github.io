@@ -4,11 +4,13 @@ import { ditherStyle } from "../bar/DitherDissolve";
 import { Glow } from "../bar/Glow";
 import { Hotspot } from "../bar/Hotspot";
 import { composeLayers } from "../bar/SceneLayer";
-import { drawText, textWidth } from "../bar/pixelFont";
+import { drawSmall, smallWidth } from "../bar/pixelFont";
+import { seeded } from "../bar/random";
 import { useReducedMotion } from "../bar/useScrollProgress";
-import { Bottle, BOTTLE_H, BOTTLE_W } from "../bar/Bottle";
+import { Bottle, BOTTLE_H, BOTTLE_W, type BottleSpec } from "../bar/Bottle";
 import { REMARK, toolNode } from "../data/dialog";
-import { barTools, bottleOf, shelves, TOOL_NAMES, type BarToolKind, type Skill } from "../data/skills";
+import { signatures, topOrdered } from "../data/popularity";
+import { barTools, bottleOf, cocktailAbv, shelves, TOOL_NAMES, type BarToolKind, type Skill } from "../data/skills";
 import { projects, type Project } from "../data/projects";
 import { barBack, barWall } from "../data/scenes";
 import { useHub, type BlindsState } from "./BarHub";
@@ -16,15 +18,13 @@ import { BrassPlate } from "./BrassPlate";
 
 /*
  * The interactive parts of the bar's back wall, drawn at the wall's own pixel size inside its box (so they zoom with
- * it): the project glasses on the lit display shelf, the skill bottles on the cabinet shelves with their strength
- * legend, the window blinds, the chalkboard, the jukebox radio, and (over the counter) the bar tools and the cards.
+ * it): the signature decanters and project glasses on the lit display shelf, the skill bottles on the cabinet shelves
+ * with their strength legend, the window blinds, the chalkboard, the jukebox radio, the bar tools, and (over the
+ * counter) the menu booklet and the cards. Clicking a decanter or a glass orders the drink (`BarHub.order`).
  */
 
 const G = barBack.grid;
 const D = barBack.display;
-/** The glasses on the display shelf; the full list is in the projects panel. */
-export const shelfProjects = projects.slice(0, D.slots);
-export const shelfOverflow = projects.length > D.slots;
 
 /** Clean, empty glasses keep the free slots: room for the next projects. */
 const SPARE: CocktailSpec[] = [
@@ -71,19 +71,47 @@ function footPad(spec: CocktailSpec | null): number {
   }
   return n;
 }
-/** The glass in slot `i`: a project's cocktail, or the spare glass that keeps a free slot. */
-const slotSpec = (i: number): CocktailSpec | null => {
-  const p = projects[i];
-  if (!p) return SPARE[i % SPARE.length];
-  return "art" in p.cocktail ? null : p.cocktail;
-};
+/**
+ * The display shelf, left to right: the house signatures (pinned projects) as decanters, the other projects as their
+ * glasses, then clean spare glasses in the free slots. Projects past the slots are only in the menu.
+ */
+type Slot = { kind: "decanter"; project: Project } | { kind: "glass"; project: Project } | { kind: "spare"; spec: CocktailSpec };
+const signed = signatures(D.slots);
+const SLOTS: Slot[] = (() => {
+  const taken: Slot[] = [
+    ...signed.map((project) => ({ kind: "decanter" as const, project })),
+    ...projects.filter((p) => !signed.includes(p)).map((project) => ({ kind: "glass" as const, project })),
+  ].slice(0, D.slots);
+  return Array.from({ length: D.slots }, (_, i) => taken[i] ?? { kind: "spare", spec: SPARE[i % SPARE.length] });
+})();
 
-function slotRect(i: number) {
+const slotCenter = (i: number) => D.x0 + ((i + 0.5) * (D.x1 - D.x0)) / D.slots;
+
+/** A glass in slot `i`, set down on the plank by its foot. */
+function slotRect(i: number, spec: CocktailSpec | null) {
   const w = (SPRITE_W / G.w) * 100;
   const h = (SPRITE_H / G.h) * 100;
-  const cx = D.x0 + ((i + 0.5) * (D.x1 - D.x0)) / D.slots;
-  const pad = (footPad(slotSpec(i)) / G.h) * 100;
-  return { x: cx - w / 2, y: D.y - h + pad, w, h };
+  const pad = (footPad(spec) / G.h) * 100;
+  return { x: slotCenter(i) - w / 2, y: D.y - h + pad, w, h };
+}
+
+/** A decanter in slot `i`: one wall pixel per sprite pixel, standing on the plank like the skill bottles. */
+function decanterRect(i: number) {
+  const w = (BOTTLE_W / G.w) * 100;
+  const h = (BOTTLE_H / G.h) * 100;
+  return { x: slotCenter(i) - w / 2, y: D.y - h, w, h };
+}
+
+const decanters = new WeakMap<Project, BottleSpec>();
+/** A signature's decanter: its cocktail's colors, a gold label with the cocktail's strength, overrides from the project. */
+export function decanterOf(p: Project): BottleSpec {
+  let spec = decanters.get(p);
+  if (!spec) {
+    const liquid: [string, string] = "art" in p.cocktail ? ["#ff5fb8", "#c2185b"] : [p.cocktail.liquid[0], p.cocktail.liquid[1]];
+    spec = { shape: "carafe", liquid, label: "#e0b25a", cap: "#ffe7a3", abv: cocktailAbv(p), ...p.decanter };
+    decanters.set(p, spec);
+  }
+  return spec;
 }
 
 export function GlassArt({ project, fill = 1 }: { project: Project; fill?: number }) {
@@ -95,15 +123,16 @@ export function GlassArt({ project, fill = 1 }: { project: Project; fill?: numbe
 }
 
 function ProjectGlass({ project, i, live }: { project: Project; i: number; live: boolean }) {
-  const { served, serve } = useHub();
+  const { served, making, order } = useHub();
   const away = useTween(served === project.slug ? 1 : 0, 420);
+  const busy = served === project.slug || making?.slug === project.slug;
   return (
     <Hotspot
-      rect={slotRect(i)}
-      label={`${project.name}: ${project.drink}. Ask the bartender about it.`}
+      rect={slotRect(i, "art" in project.cocktail ? null : project.cocktail)}
+      label={`${project.name}: ${project.drink}. Order it.`}
       tag={<BrassPlate>{project.name}</BrassPlate>}
-      onClick={() => (served === project.slug ? undefined : serve(project.slug))}
-      live={live && served !== project.slug}
+      onClick={() => order(project.slug)}
+      live={live && !busy}
     >
       <span
         className="absolute inset-0 transition-[translate,filter] duration-150 group-hover:-translate-y-[4.2%] group-hover:drop-shadow-[0_0_6px_#ff5fb8] group-focus-visible:-translate-y-[4.2%] group-focus-visible:drop-shadow-[0_0_6px_#ff5fb8]"
@@ -113,6 +142,62 @@ function ProjectGlass({ project, i, live }: { project: Project; i: number; live:
       </span>
     </Hotspot>
   );
+}
+
+/**
+ * A house signature: a decanter with glowing liquid that stays on the shelf (she pours from it). It rises while she
+ * pours, and its light behind it (`DecanterGlows`) burns brighter.
+ */
+function Decanter({ project, i, live }: { project: Project; i: number; live: boolean }) {
+  const { making, order } = useHub();
+  const spec = decanterOf(project);
+  const busy = making?.slug === project.slug;
+  const pouring = busy && making.step === "pour";
+  return (
+    <Hotspot
+      rect={decanterRect(i)}
+      label={`${project.name}: ${project.drink}, a house signature. Order it.`}
+      tag={<BrassPlate>{project.name}</BrassPlate>}
+      onClick={() => order(project.slug)}
+      live={live && !busy}
+    >
+      <span
+        className="absolute inset-0 transition-[translate] duration-300 group-hover:-translate-y-[2.2%] group-focus-visible:-translate-y-[2.2%]"
+        style={pouring ? { translate: "0 -7%" } : undefined}
+      >
+        <Bottle spec={spec} glow style={{ width: "100%", height: "100%", display: "block" }} />
+        <Bottle
+          spec={spec}
+          lit
+          className="absolute inset-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+          style={{ width: "100%", height: "100%", filter: "drop-shadow(0 0 4px #ff5fb8)" }}
+        />
+      </span>
+    </Hotspot>
+  );
+}
+
+/** The light each decanter's liquid throws on the shelf. */
+function DecanterGlows() {
+  const { making } = useHub();
+  const spots = SLOTS.flatMap((s, i) => {
+    if (s.kind !== "decanter") return [];
+    const r = decanterRect(i);
+    const pouring = making?.slug === s.project.slug && making.step === "pour";
+    return [
+      {
+        x: slotCenter(i),
+        y: r.y + r.h * 0.62,
+        w: r.w * 3.2,
+        h: r.h * 0.9,
+        color: decanterOf(s.project).liquid[0],
+        mode: pouring ? ("steady" as const) : ("pulse" as const),
+        delay: i * 0.9,
+        strength: pouring ? 0.85 : 0.4,
+      },
+    ];
+  });
+  return <Glow spots={spots} />;
 }
 
 const C = barBack.cabinet;
@@ -125,11 +210,18 @@ function bottleRect(shelf: number, i: number, n: number) {
   return pct(x, C.planks[shelf] - BOTTLE_H, BOTTLE_W, BOTTLE_H);
 }
 
+/** How far apart the ingredient bottles light up when she reaches for them, in ms. */
+const REACH_STAGGER = 220;
+
 function SkillBottle({ skill, rect, live }: { skill: Skill; rect: ReturnType<typeof pct>; live: boolean }) {
-  const { bottle, takeBottle } = useHub();
+  const { bottle, takeBottle, making } = useHub();
   const taken = bottle === skill.id;
   const away = useTween(taken ? 1 : 0, 420);
   const spec = bottleOf(skill);
+  // an order in the making: its ingredients light up and lift, one after another in recipe order
+  const k = making ? (projects.find((p) => p.slug === making.slug)?.ingredients.indexOf(skill.id) ?? -1) : -1;
+  const reached = k >= 0;
+  const delay = reached && making?.step === "reach" ? `${k * REACH_STAGGER}ms` : "0ms";
   return (
     <Hotspot
       rect={rect}
@@ -144,14 +236,19 @@ function SkillBottle({ skill, rect, live }: { skill: Skill; rect: ReturnType<typ
     >
       <span
         className="absolute inset-0 transition-[translate] duration-150 group-hover:-translate-y-[2.2%] group-focus-visible:-translate-y-[2.2%]"
-        style={ditherStyle(1 - away, 2)}
+        style={{ ...ditherStyle(1 - away, 2), ...(reached ? { translate: "0 -4%", transitionDelay: delay } : {}) }}
       >
         <Bottle spec={spec} style={{ width: "100%", height: "100%", display: "block" }} />
         <Bottle
           spec={spec}
           lit
-          className="absolute inset-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
-          style={{ width: "100%", height: "100%", filter: "drop-shadow(0 0 4px #ff5fb8)" }}
+          className="absolute inset-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+          style={{
+            width: "100%",
+            height: "100%",
+            filter: "drop-shadow(0 0 4px #ff5fb8)",
+            ...(reached ? { opacity: 1, transitionDelay: delay } : {}),
+          }}
         />
       </span>
     </Hotspot>
@@ -345,7 +442,78 @@ function Blinds({ state, onCover }: { state: BlindsState; onCover: (cover: numbe
   );
 }
 
-/** "MENU" in chalk on the blank board, with a few scribbled lines under it. */
+const CHALK = "rgba(240,232,250,0.85)";
+const CHALK_DIM = "rgba(240,232,250,0.5)";
+
+/** Chalk on a board: most pixels take, some are faint, a few skipped. Seeded, so the board looks the same each visit. */
+function chalk(seed: number) {
+  const rng = seeded(seed);
+  return () => {
+    const r = rng.next();
+    return r < 0.1 ? false : r < 0.32 ? CHALK_DIM : true;
+  };
+}
+
+/** A drink's name for the board: capitals that fit `chars`, cut with a dot. */
+function boardName(name: string, chars: number) {
+  const n = name.toUpperCase();
+  return n.length <= chars ? n : `${n.slice(0, chars - 1).trimEnd()}.`;
+}
+
+/**
+ * The chalkboard in its own wall pixels: the house signatures (pinned drinks) under a wavy underline, then, with two
+ * or more drinks, the most ordered ones, numbered. With a single drink there's no ranking: a chalk martini instead.
+ */
+function drawBoard(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  ctx.clearRect(0, 0, w, h);
+  const dot = chalk(7);
+  const line = (text: string, y: number, x?: number) => drawSmall(ctx, text, x ?? Math.round((w - smallWidth(text)) / 2), y, CHALK, dot);
+  const sign = signatures(barBack.display.slots);
+  const top = topOrdered();
+  const chars = Math.floor((w - 4 + 1) / 4);
+  let y = 2;
+  line(sign.length === 1 ? "SIGNATURE" : "SIGNATURES", y);
+  y += 6;
+  // a wavy underline
+  for (let x = 12; x < w - 12; x++) if (dot() !== false) ctx.fillRect(x, y + ((x >> 1) % 2), 1, 1);
+  y += 4;
+  const sigRows = top.length ? Math.min(sign.length, 2) : sign.length;
+  for (const p of sign.slice(0, sigRows)) {
+    line(boardName(p.drink, chars), y);
+    y += 6;
+  }
+  if (top.length) {
+    y += 1;
+    ctx.fillStyle = CHALK_DIM;
+    for (let x = 4; x < w - 4; x += 2) ctx.fillRect(x, y, 1, 1);
+    y += 3;
+    line("MOST ORDERED", y);
+    y += 7;
+    top.forEach((p, i) => {
+      if (y + 5 > h - 1) return;
+      line(`${i + 1} ${boardName(p.drink, chars - 2)}`, y, 3);
+      y += 6;
+    });
+    return;
+  }
+  // a chalk martini glass with a cherry, under the single signature
+  const cx = Math.round(w / 2);
+  const g = Math.max(y + 2, h - 18);
+  const px = (x: number, yy: number) => dot() !== false && ctx.fillRect(x, yy, 1, 1);
+  ctx.fillStyle = CHALK;
+  for (let x = -7; x <= 7; x++) px(cx + x, g);
+  for (let i = 1; i <= 7; i++) {
+    px(cx - 7 + i, g + i);
+    px(cx + 7 - i, g + i);
+  }
+  for (let i = 8; i <= 13; i++) px(cx, g + i);
+  for (let x = -4; x <= 4; x++) px(cx + x, g + 14);
+  ctx.fillStyle = "rgba(255,122,200,0.8)";
+  ctx.fillRect(cx + 4, g - 3, 2, 2);
+  ctx.fillRect(cx + 3, g - 5, 1, 2);
+}
+
+/** The board's chalk, drawn once. */
 function Chalkboard() {
   const ref = useRef<HTMLCanvasElement>(null);
   const b = barBack.board;
@@ -353,16 +521,7 @@ function Chalkboard() {
   const h = Math.round((b.h / 100) * G.h);
   useEffect(() => {
     const ctx = ref.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, w, h);
-    const word = "MENU";
-    drawText(ctx, word, Math.round((w - textWidth(word)) / 2), 5, "rgba(240,232,250,0.85)");
-    ctx.fillStyle = "rgba(240,232,250,0.4)";
-    const lines = [[6, 24, 30], [6, 31, 22], [6, 38, 34]] as const;
-    for (const [x, y, len] of lines) {
-      for (let i = 0; i < len; i++) if ((i * 7) % 5 !== 0) ctx.fillRect(x + i, y + ((i >> 2) % 2), 1, 1);
-      ctx.fillRect(w - 14, y, 6, 1); // a "price" at the end of each line
-    }
+    if (ctx) drawBoard(ctx, w, h);
   }, [w, h]);
   return (
     <canvas
@@ -418,6 +577,54 @@ export const CardHolder = memo(function CardHolder({ live }: { live: boolean }) 
       live={live}
     >
       <canvas ref={ref} width={16} height={11} className="pixelated pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
+    </Hotspot>
+  );
+});
+
+/** The closed menu booklet lying on the counter (24x9 wall px): a plum cover with gold corners and "MENU" in pink, the
+ * page edges in front, its shadow on the lacquer. */
+const BOOKLET = { w: 24, h: 9 };
+function drawBooklet(ctx: CanvasRenderingContext2D) {
+  const { w } = BOOKLET;
+  const px = (color: string, x: number, y: number, ww = 1, hh = 1) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, ww, hh);
+  };
+  ctx.clearRect(0, 0, w, BOOKLET.h);
+  px("#140a1e", 0, 0, w, 7);
+  px("#3e1f52", 1, 1, w - 2, 5);
+  px("#5a2e74", 1, 1, w - 2, 1);
+  for (const [x, y] of [[1, 1], [w - 2, 1], [1, 5], [w - 2, 5]]) px("#e0b25a", x, y);
+  drawSmall(ctx, "MENU", Math.round((w - smallWidth("MENU")) / 2), 1, "#ff7ac8");
+  // the page edges, and a ribbon hanging out
+  px("#140a1e", 0, 7, w, 1);
+  px("#e8dcc8", 1, 7, w - 2, 1);
+  for (let x = 2; x < w - 2; x += 3) px("#b9a6c8", x, 7);
+  px("#ff5fb8", w - 6, 7, 1, 2);
+  px("rgba(5,2,12,0.6)", 0, 8, w - 6, 1);
+  px("rgba(5,2,12,0.6)", w - 5, 8, 5, 1);
+}
+
+/** The menu booklet on the counter: opens the menu (every drink). Drawn over the counter, like the card holder. */
+export const MenuBooklet = memo(function MenuBooklet({ live }: { live: boolean }) {
+  const { openPanel, say } = useHub();
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = ref.current?.getContext("2d");
+    if (ctx) drawBooklet(ctx);
+  }, []);
+  return (
+    <Hotspot
+      rect={barBack.booklet}
+      label="The menu: every drink in the house"
+      tag={<span className="pixel-bevel block bg-cell px-2 py-1 font-pixel text-[10px] text-hot">▸ menu</span>}
+      onClick={() => {
+        say(REMARK.booklet);
+        openPanel("projects");
+      }}
+      live={live}
+    >
+      <canvas ref={ref} width={BOOKLET.w} height={BOOKLET.h} className="pixelated pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
     </Hotspot>
   );
 });
@@ -531,8 +738,8 @@ const TOOL_SPOTS = (() => {
   });
 })();
 
-/** The bar mat and its tools in one small canvas (MAT.w x MAT.h). */
-function drawBarTools(ctx: CanvasRenderingContext2D) {
+/** The bar mat and its tools in one small canvas (MAT.w x MAT.h); `shake` moves the shaker off its spot. */
+function drawBarTools(ctx: CanvasRenderingContext2D, shake = { dx: 0, dy: 0 }) {
   ctx.clearRect(0, 0, MAT.w, MAT.h);
   const at = (ox: number, oy: number): Px => (color, x, y, w = 1, h = 1) => {
     ctx.fillStyle = color;
@@ -543,17 +750,38 @@ function drawBarTools(ctx: CanvasRenderingContext2D) {
   m("#0c0614", 0, 0, MAT.w, 3);
   m("#2a1838", 1, 0, MAT.w - 2, 2);
   for (let x = 2; x < MAT.w - 2; x += 3) m("#3e2658", x, 0, 1, 1);
-  for (const s of TOOL_SPOTS) TOOL_ART[s.tool.tool].draw(at(s.x, s.y));
+  for (const s of TOOL_SPOTS) {
+    const moved = s.tool.tool === "shaker";
+    TOOL_ART[s.tool.tool].draw(at(s.x + (moved ? shake.dx : 0), s.y + (moved ? shake.dy : 0)));
+  }
 }
+
+/** The shaker's path while she shakes: up, over, down, back. */
+const SHAKE = [
+  { dx: 0, dy: -2 },
+  { dx: 1, dy: -1 },
+  { dx: 0, dy: 0 },
+  { dx: -1, dy: -1 },
+];
 
 /** The bar tools (the dev tools) on a mat on the back counter: a name tag on hover, a line from her on click. */
 const BarTools = memo(function BarTools({ live }: { live: boolean }) {
-  const { say } = useHub();
+  const { say, making } = useHub();
+  const reduced = useReducedMotion();
+  const shaking = making?.step === "shake" && !reduced;
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx = ref.current?.getContext("2d");
-    if (ctx) drawBarTools(ctx);
-  }, []);
+    if (!ctx) return;
+    drawBarTools(ctx);
+    if (!shaking) return;
+    let n = 0;
+    const t = window.setInterval(() => drawBarTools(ctx, SHAKE[n++ % SHAKE.length]), 80);
+    return () => {
+      clearInterval(t);
+      drawBarTools(ctx);
+    };
+  }, [shaking]);
   return (
     <>
       <canvas
@@ -583,12 +811,12 @@ const BarTools = memo(function BarTools({ live }: { live: boolean }) {
 
 /** Everything clickable on the wall. `live`: the HUD is up and the room can be clicked. */
 export const BackBar = memo(function BackBar({ live }: { live: boolean }) {
-  const { blinds, toggleBlinds, radio, say, served, putBack, bottle, shelveBottle } = useHub();
-  // Leaving the bar (scrolling back out), the glass or the bottle goes back on its shelf.
+  const { blinds, toggleBlinds, radio, say, served, making, putBack, bottle, shelveBottle, openPanel } = useHub();
+  // Leaving the bar (scrolling back out), the glass or the bottle goes back on its shelf, and an order is called off.
   useEffect(() => {
-    if (!live && served) putBack();
+    if (!live && (served || making)) putBack();
     if (!live && bottle) shelveBottle();
-  }, [live, served, putBack, bottle, shelveBottle]);
+  }, [live, served, making, putBack, bottle, shelveBottle]);
   const [cover, setCover] = useState(0);
   const next = { half: "close", down: "raise", up: "lower" }[blinds];
   const win = barBack.window;
@@ -613,15 +841,25 @@ export const BackBar = memo(function BackBar({ live }: { live: boolean }) {
         live={live}
         data-sound-toggle=""
       />
-      <Hotspot rect={barBack.board} label="Menu board" tag={<span className="pixel-bevel block bg-cell px-2 py-1 font-pixel text-[10px] text-hot">▸ menu</span>} onClick={() => say(REMARK.board)} live={live}>
+      <Hotspot
+        rect={barBack.board}
+        label="Chalkboard: house signatures and the most ordered drinks"
+        tag={<span className="pixel-bevel block bg-cell px-2 py-1 font-pixel text-[10px] text-hot">▸ specials</span>}
+        onClick={() => {
+          say(REMARK.board);
+          openPanel("board");
+        }}
+        live={live}
+      >
         <Chalkboard />
       </Hotspot>
       <SkillShelves live={live} />
       <BarTools live={live} />
-      {Array.from({ length: D.slots }, (_, i) => {
-        const p = shelfProjects[i];
-        if (p) return <ProjectGlass key={p.slug} project={p} i={i} live={live} />;
-        const r = slotRect(i);
+      <DecanterGlows />
+      {SLOTS.map((s, i) => {
+        if (s.kind === "decanter") return <Decanter key={s.project.slug} project={s.project} i={i} live={live} />;
+        if (s.kind === "glass") return <ProjectGlass key={s.project.slug} project={s.project} i={i} live={live} />;
+        const r = slotRect(i, s.spec);
         return (
           <span
             key={`spare-${i}`}
@@ -629,7 +867,7 @@ export const BackBar = memo(function BackBar({ live }: { live: boolean }) {
             style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }}
             aria-hidden
           >
-            <Cocktail spec={SPARE[i % SPARE.length]} level={0.15} glow={false} style={{ width: "100%", height: "100%", display: "block" }} />
+            <Cocktail spec={s.spec} level={0.15} glow={false} style={{ width: "100%", height: "100%", display: "block" }} />
           </span>
         );
       })}

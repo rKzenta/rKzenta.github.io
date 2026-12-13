@@ -9,7 +9,7 @@ import { profile } from "../data/profile";
 import { projects } from "../data/projects";
 import { bottleOf, skillById } from "../data/skills";
 import { Bottle } from "../bar/Bottle";
-import { GlassArt, shelfOverflow, shelfProjects } from "./BackBar";
+import { GlassArt } from "./BackBar";
 import { useHub } from "./BarHub";
 import { BrassPlate } from "./BrassPlate";
 
@@ -32,7 +32,7 @@ function visitsBefore(): number {
 
 /**
  * The bartender's branching talk in the bar HUD, with replies wired to the jukebox, the drinks and the panels. The scene
- * makes her speak through the hub (`say`); a project glass she took off the shelf stands on the box's top edge.
+ * makes her speak through the hub (`say`); a glass she served stands on the box's top edge.
  */
 export function BartenderDialog({ active, className }: { active?: boolean; className?: string }) {
   const { on, toggle } = useMixer();
@@ -42,7 +42,7 @@ export function BartenderDialog({ active, className }: { active?: boolean; class
   // Fixed when she starts talking, so the time, visit count or a wearing-off drink doesn't rewrite her first line.
   const [greeting] = useState(() => greetingLine({ hour: new Date().getHours(), visits: visitsBefore(), tipsy: level }));
   const script = useMemo(
-    () => bartenderScript({ greeting, tipsy: level, musicOn: on, projects: shelfProjects, overflow: shelfOverflow }),
+    () => bartenderScript({ greeting, tipsy: level, musicOn: on, projects }),
     [greeting, level, on],
   );
 
@@ -57,6 +57,7 @@ export function BartenderDialog({ active, className }: { active?: boolean; class
           drink();
           break;
         case "projects":
+        case "board":
         case "skills":
         case "contacts":
         case "lastcall":

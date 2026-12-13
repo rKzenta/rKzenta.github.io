@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useMixer } from "../bar/audio/useMixer";
 import { useTipsy } from "../bar/tipsy";
+import { useReducedMotion } from "../bar/useScrollProgress";
 import type { VnDialogHandle } from "../bar/VnDialog";
-import { projectNode, REMARK, skillNode } from "../data/dialog";
+import { makingNode, REMARK, servedNode, skillNode } from "../data/dialog";
+import { countOrder } from "../data/popularity";
 
 /*
  * The bar as a point-and-click hub: what is going on in the room, shared by the scene (hotspots, the back bar, the
@@ -14,17 +16,31 @@ const BLINDS = "bar.blinds";
 export type BlindsState = "half" | "down" | "up";
 const NEXT_BLINDS: Record<BlindsState, BlindsState> = { half: "down", down: "up", up: "half" };
 
-/** The in-bar panels (modals over the scene): the full list of projects, the skills, the business card, the shot game. */
-export type PanelKind = "projects" | "skills" | "contacts" | "lastcall";
+/**
+ * The in-bar panels (modals over the scene): the menu booklet on the counter (every project), the chalkboard (house
+ * signatures, most ordered), the skills, the business card, the shot game.
+ */
+export type PanelKind = "projects" | "board" | "skills" | "contacts" | "lastcall";
+
+/**
+ * An order in the making, step by step: she reaches for the ingredient bottles (they light up), shakes, pours; then the
+ * glass is served. Phase 06 maps the steps to her poses.
+ */
+export type OrderStep = "reach" | "shake" | "pour";
+export type Making = { slug: string; step: OrderStep };
+/** How long each step takes, in ms. */
+export const ORDER_MS: Record<OrderStep, number> = { reach: 1100, shake: 1200, pour: 650 };
 
 export type Hub = {
   /** The dialog and the drawer are put away so the scene can be looked at. */
   uiHidden: boolean;
   setUiHidden(hidden: boolean): void;
-  /** The project glass she took off the shelf (shown on the dialog box), and how full it still is. */
+  /** The project glass she served (shown on the dialog box), and how full it still is. */
   served: string | null;
   fill: number;
-  serve(slug: string): void;
+  /** Orders a project's drink: she makes it (`making`), then serves it. Closes the panels. */
+  order(slug: string): void;
+  making: Making | null;
   putBack(): void;
   sip(): void;
   /** The skill bottle she took off the cabinet shelf (shown on the dialog box instead of a glass). */
@@ -39,12 +55,14 @@ export type Hub = {
   /** Make her say a node of the script; brings the UI back. */
   say(id: string): void;
   dialog: RefObject<VnDialogHandle | null>;
-  /** The open panel, if any; `card` is the project whose recipe card is open (over the panel, or on its own). */
+  /** The open panel, if any; `card` is the drink the menu booklet is open on (null: its contents). */
   panel: PanelKind | null;
   card: string | null;
   openPanel(kind: PanelKind): void;
+  /** Opens the menu on a drink's page. */
   openCard(slug: string): void;
-  closeCard(): void;
+  /** Turns the open menu to a drink's page, or back to its contents. */
+  turnTo(slug: string | null): void;
   /** The skill whose label card is open (on top of everything). */
   label: string | null;
   openLabel(id: string): void;
@@ -68,7 +86,8 @@ function loadBlinds(): BlindsState {
 }
 
 export function BarHub({ children }: { children: ReactNode }) {
-  const { on, toggle, setJukeboxOpen, clink } = useMixer();
+  const { on, toggle, setJukeboxOpen, clink, rattle } = useMixer();
+  const reduced = useReducedMotion();
   const { drink } = useTipsy();
   const dialog = useRef<VnDialogHandle>(null);
   const [uiHidden, setUiHidden] = useState(false);
@@ -80,41 +99,71 @@ export function BarHub({ children }: { children: ReactNode }) {
   const [card, setCard] = useState<string | null>(null);
   const [bottle, setBottle] = useState<string | null>(null);
   const [label, setLabel] = useState<string | null>(null);
+  const [making, setMaking] = useState<Making | null>(null);
   const sipping = useRef(0);
   const takeAway = useRef(0);
+  const steps = useRef<number[]>([]);
 
-  useEffect(
-    () => () => {
-      cancelAnimationFrame(sipping.current);
-      clearTimeout(takeAway.current);
-    },
-    [],
-  );
+  /** Stops whatever is going on with the glass: a sip, the take-away, an order in the making. */
+  const stopAll = useCallback(() => {
+    cancelAnimationFrame(sipping.current);
+    clearTimeout(takeAway.current);
+    steps.current.forEach(clearTimeout);
+    steps.current = [];
+    setMaking(null);
+  }, []);
+
+  useEffect(() => stopAll, [stopAll]);
 
   const say = useCallback((id: string) => {
     setUiHidden(false);
     dialog.current?.go(id);
   }, []);
 
+  // The glass lands on the dialog box (the shelf glass dithers off) and she talks about it.
   const serve = useCallback(
     (slug: string) => {
-      cancelAnimationFrame(sipping.current);
-      clearTimeout(takeAway.current);
-      setBottle(null);
+      setMaking(null);
       setServed(slug);
       setFill(1);
       clink();
-      say(projectNode(slug));
+      countOrder(slug);
+      say(servedNode(slug));
     },
     [clink, say],
   );
 
-  // The glass leaves the dialog box (it dithers out there) and the shelf slot fills up again.
+  const order = useCallback(
+    (slug: string) => {
+      stopAll();
+      setServed(null);
+      setBottle(null);
+      setLabel(null);
+      setCard(null);
+      setPanel(null);
+      if (reduced) return serve(slug);
+      setMaking({ slug, step: "reach" });
+      say(makingNode(slug));
+      const at = (ms: number, f: () => void) => steps.current.push(window.setTimeout(f, ms));
+      const { reach, shake, pour } = ORDER_MS;
+      at(reach, () => {
+        setMaking({ slug, step: "shake" });
+        rattle(shake / 1000);
+      });
+      at(reach + shake, () => setMaking({ slug, step: "pour" }));
+      at(reach + shake + pour, () => {
+        steps.current = [];
+        serve(slug);
+      });
+    },
+    [stopAll, reduced, serve, say, rattle],
+  );
+
+  // The glass leaves the dialog box (it dithers out there) and the shelf slot fills up again. Also cancels an order.
   const putBack = useCallback(() => {
-    cancelAnimationFrame(sipping.current);
-    clearTimeout(takeAway.current);
+    stopAll();
     setServed(null);
-  }, []);
+  }, [stopAll]);
 
   const sip = useCallback(() => {
     cancelAnimationFrame(sipping.current);
@@ -136,15 +185,14 @@ export function BarHub({ children }: { children: ReactNode }) {
   // One thing on the box at a time: taking a bottle puts the glass back.
   const takeBottle = useCallback(
     (id: string) => {
-      cancelAnimationFrame(sipping.current);
-      clearTimeout(takeAway.current);
+      stopAll();
       setServed(null);
       setBottle(id);
       clink();
       say(skillNode(id));
       setLabel(id);
     },
-    [clink, say],
+    [stopAll, clink, say],
   );
   const shelveBottle = useCallback(() => setBottle(null), []);
 
@@ -172,11 +220,12 @@ export function BarHub({ children }: { children: ReactNode }) {
   }, []);
   const openCard = useCallback((slug: string) => {
     setLabel(null);
+    setPanel("projects");
     setCard(slug);
   }, []);
+  const turnTo = useCallback((slug: string | null) => setCard(slug), []);
   const openLabel = useCallback((id: string) => setLabel(id), []);
   const closeLabel = useCallback(() => setLabel(null), []);
-  const closeCard = useCallback(() => setCard(null), []);
   const closePanel = useCallback(() => {
     setLabel(null);
     setCard(null);
@@ -185,12 +234,13 @@ export function BarHub({ children }: { children: ReactNode }) {
 
   const value = useMemo<Hub>(
     () => ({
-      uiHidden, setUiHidden, served, fill, serve, putBack, sip, bottle, takeBottle, shelveBottle, blinds, toggleBlinds,
-      radio, say, dialog, panel, card, openPanel, openCard, closeCard, closePanel, label, openLabel, closeLabel, view, setView,
+      uiHidden, setUiHidden, served, fill, order, making, putBack, sip, bottle, takeBottle, shelveBottle, blinds,
+      toggleBlinds, radio, say, dialog, panel, card, openPanel, openCard, turnTo, closePanel, label, openLabel, closeLabel,
+      view, setView,
     }),
     [
-      uiHidden, served, fill, serve, putBack, sip, bottle, takeBottle, shelveBottle, blinds, toggleBlinds, radio, say,
-      panel, card, openPanel, openCard, closeCard, closePanel, label, openLabel, closeLabel, view,
+      uiHidden, served, fill, order, making, putBack, sip, bottle, takeBottle, shelveBottle, blinds, toggleBlinds, radio,
+      say, panel, card, openPanel, openCard, turnTo, closePanel, label, openLabel, closeLabel, view,
     ],
   );
   return <HubContext.Provider value={value}>{children}</HubContext.Provider>;

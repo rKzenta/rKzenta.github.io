@@ -120,9 +120,14 @@ export const barBack = {
   cardHolder: { x: (420 / BAR_GRID.w) * 100, y: (257 / BAR_GRID.h) * 100, w: (16 / BAR_GRID.w) * 100, h: (11 / BAR_GRID.h) * 100 },
   /**
    * The bar mat with the bar tools (code-drawn, wall pixels), on the back counter in front of the cabinet's drawers
-   * (its top at wall y 238), clear of her and above the dialog box.
+   * (its top at wall y 238), clear of her and above the dialog box; 2 px of headroom for the shaker when it shakes.
    */
-  barTools: { x: 336, y: 222, w: 68, h: 19 },
+  barTools: { x: 336, y: 220, w: 68, h: 21 },
+  /**
+   * The menu booklet (code-drawn, 24x9 wall px) lying on the counter top (its lacquer spans wall y 262..275), right of
+   * the tap's pink reflection and left of the dialog box on wide screens.
+   */
+  booklet: { x: (107 / BAR_GRID.w) * 100, y: (263 / BAR_GRID.h) * 100, w: (24 / BAR_GRID.w) * 100, h: (9 / BAR_GRID.h) * 100 },
   /** Lights over the art: the ceiling, pendant and display ones belong to the plate, the rest to their prop. */
   glows: wallGlows([
     { x: 24.7, y: 23, w: 12, h: 16, color: "#ff5fb8", mode: "pulse" },
