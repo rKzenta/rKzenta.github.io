@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { cocktailGrid } from "./Cocktail";
 import { quadMatrix, type Pt } from "./perspective";
 import { drawText, textWidth } from "./pixelFont";
@@ -240,12 +240,27 @@ function unitToQuad([[x0, y0], [x1, y1], [x2, y2], [x3, y3]]: readonly [Pt, Pt, 
 
 // ---- component --------------------------------------------------------------------------------------------------
 
+/** Lets a scene switch the channel from its own hotspot. */
+export type TvHandle = { next(): void };
+
 /**
  * The bar's wall TV: cycles through a few channels, with static in between. Click to switch.
  * Fills its positioned parent; `quad` is the screen's four corners (clockwise from top-left) in percent of that
- * parent, and the picture is warped onto them in perspective.
+ * parent, and the picture is warped onto them in perspective. With `interactive` false the screen takes no clicks:
+ * the scene drives it through `handle` (a `Hotspot` over the set, say).
  */
-export const Tv = memo(function Tv({ quad }: { quad: readonly [Pt, Pt, Pt, Pt] }) {
+export const Tv = memo(function Tv({
+  quad,
+  interactive = true,
+  handle,
+  className = "",
+}: {
+  quad: readonly [Pt, Pt, Pt, Pt];
+  interactive?: boolean;
+  handle?: Ref<TvHandle>;
+  /** On the screen's canvas (e.g. a hover look from a parent `group`). */
+  className?: string;
+}) {
   const reduced = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -254,6 +269,7 @@ export const Tv = memo(function Tv({ quad }: { quad: readonly [Pt, Pt, Pt, Pt] }
   const switchChannel = useRef<() => void>(() => {});
   /** Current channel, kept across effect restarts. */
   const channel = useRef(0);
+  useImperativeHandle(handle, () => ({ next: () => switchChannel.current() }), []);
 
   useEffect(() => {
     const el = box.current!;
@@ -338,6 +354,8 @@ export const Tv = memo(function Tv({ quad }: { quad: readonly [Pt, Pt, Pt, Pt] }
     };
   }, [reduced]);
 
+  // a scene that drives the TV wraps it in its own button: no button inside a button
+  const Screen = interactive ? "button" : "div";
   let transform: string | undefined;
   if (size) {
     const toPx = unitToQuad(quad.map(([x, y]) => [(x / 100) * size[0], (y / 100) * size[1]] as const) as unknown as [Pt, Pt, Pt, Pt]);
@@ -349,18 +367,16 @@ export const Tv = memo(function Tv({ quad }: { quad: readonly [Pt, Pt, Pt, Pt] }
 
   return (
     <div ref={box} className="pointer-events-none absolute inset-0">
-      <button
-        type="button"
-        onClick={() => switchChannel.current()}
-        aria-label="Switch the TV channel"
-        className="pointer-events-auto absolute top-0 left-0 cursor-pointer overflow-hidden"
+      <Screen
+        {...(interactive ? { type: "button" as const, onClick: () => switchChannel.current(), "aria-label": "Switch the TV channel" } : { "aria-hidden": true })}
+        className={`absolute top-0 left-0 overflow-hidden ${interactive ? "pointer-events-auto cursor-pointer" : "pointer-events-none"}`}
         style={{ width: W, height: H, transform, transformOrigin: "0 0", visibility: size ? undefined : "hidden" }}
       >
-        <canvas ref={canvas} width={W} height={H} className="pixelated absolute inset-0 h-full w-full" />
+        <canvas ref={canvas} width={W} height={H} className={`pixelated absolute inset-0 h-full w-full ${className}`} />
         <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle,transparent_60%,rgba(0,0,0,0.45))]" />
         {/* a faint diagonal glare on the glass */}
         <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_30%,rgba(255,255,255,0.06)_38%,transparent_46%,transparent_60%,rgba(255,255,255,0.035)_64%,transparent_70%)]" />
-      </button>
+      </Screen>
     </div>
   );
 });

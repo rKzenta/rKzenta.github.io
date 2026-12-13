@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, type CSSProperties } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 
 /*
  * A scene built from layers: an empty room plate and prop sprites cut from one atlas (`tools/art/slice.py`), drawn
@@ -6,8 +6,26 @@ import { memo, useEffect, useRef, type CSSProperties } from "react";
  * hidden, moved or swapped from data.
  */
 
-/** A prop: its place and size in scene pixels, its place in the atlas (or in its own `src`), and its z-order. */
-export type SceneProp = { id: string; x: number; y: number; w: number; h: number; sx: number; sy: number; z: number; src?: string };
+/** A spot in the atlas. */
+export type AtlasCell = { sx: number; sy: number };
+
+/**
+ * A prop: its place and size in scene pixels, its place in the atlas (or in its own `src`), and its z-order. A light
+ * also has its `off` look and its `emit` layer (the lit pixels) in the atlas: the scene draws it off, `PropLight` turns
+ * it on.
+ */
+export type SceneProp = {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  sx: number;
+  sy: number;
+  z: number;
+  src?: string;
+  light?: { off: AtlasCell; emit: AtlasCell };
+};
 
 export type SceneLayers = {
   grid: { w: number; h: number };
@@ -36,7 +54,7 @@ function load(src: string) {
   return p;
 }
 
-/** Plate, then the visible props by z. `region` crops to a part of the scene (scene pixels). */
+/** Plate, then the visible props by z (lights off). `region` crops to a part of the scene (scene pixels). */
 export async function composeLayers(
   scene: SceneLayers,
   region = { x: 0, y: 0, w: scene.grid.w, h: scene.grid.h },
@@ -52,7 +70,10 @@ export async function composeLayers(
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, region.w, region.h);
   ctx.drawImage(plate, -region.x, -region.y);
-  props.forEach((p, i) => ctx.drawImage(sprites[i], p.sx, p.sy, p.w, p.h, p.x - region.x, p.y - region.y, p.w, p.h));
+  props.forEach((p, i) => {
+    const { sx, sy } = (!p.src && p.light?.off) || p;
+    ctx.drawImage(sprites[i], sx, sy, p.w, p.h, p.x - region.x, p.y - region.y, p.w, p.h);
+  });
   return c;
 }
 
@@ -97,6 +118,72 @@ export const SceneLayer = memo(function SceneLayer({
       aria-hidden={label ? undefined : true}
       className={`pixelated ${className}`}
       style={style}
+    />
+  );
+});
+
+/**
+ * A light prop of a layered scene turned on: its emit layer in a canvas over the prop's box (percent of the scene),
+ * to be put right over the `SceneLayer`. Turning on plays a warm-up strike, turning off a short stepped fade; `dim` is
+ * the opacity while off (a hover look). Reduced motion: the strike ends lit, so it just switches.
+ */
+export const PropLight = memo(function PropLight({
+  scene,
+  id,
+  on,
+  dim = 0,
+  className = "",
+}: {
+  scene: SceneLayers;
+  id: string;
+  on: boolean;
+  dim?: number;
+  className?: string;
+}) {
+  const prop = scene.props.find((p) => p.id === id);
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [striking, setStriking] = useState(false);
+  const was = useRef(on);
+  useEffect(() => {
+    if (!was.current && on) setStriking(true);
+    was.current = on;
+  }, [on]);
+  useEffect(() => {
+    const cell = prop?.light?.emit;
+    if (!prop || !cell) return;
+    let live = true;
+    load(prop.src ?? scene.atlas)
+      .then((img) => {
+        const ctx = ref.current?.getContext("2d");
+        if (!live || !ctx) return;
+        ctx.clearRect(0, 0, prop.w, prop.h);
+        ctx.drawImage(img, cell.sx, cell.sy, prop.w, prop.h, 0, 0, prop.w, prop.h);
+      })
+      .catch((e) => console.error(e));
+    return () => {
+      live = false;
+    };
+  }, [prop, scene.atlas]);
+  if (!prop?.light || scene.hidden?.has(id)) return null;
+  const G = scene.grid;
+  const style: CSSProperties = {
+    left: `${(prop.x / G.w) * 100}%`,
+    top: `${(prop.y / G.h) * 100}%`,
+    width: `${(prop.w / G.w) * 100}%`,
+    height: `${(prop.h / G.h) * 100}%`,
+    opacity: on ? 1 : dim,
+    // off: a short stepped fade, like a valve cooling down
+    transition: on ? undefined : "opacity 0.3s steps(3)",
+  };
+  return (
+    <canvas
+      ref={ref}
+      width={prop.w}
+      height={prop.h}
+      className={`pixelated pointer-events-none absolute ${on && striking ? "light-strike" : ""} ${className}`}
+      style={style}
+      onAnimationEnd={() => setStriking(false)}
+      aria-hidden
     />
   );
 });

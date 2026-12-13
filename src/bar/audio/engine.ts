@@ -6,6 +6,8 @@
  *   neon  │
  *   room  ┘
  *
+ * plus a dead-end tap, music ─> analyser, for the jukebox's equalizer.
+ *
  * Everything is synthesized; nothing is downloaded. Browsers only allow sound after a user gesture, so the engine is
  * created lazily by `getEngine()` from inside one.
  */
@@ -20,6 +22,8 @@ export interface Engine {
   /** On/off fade, kept apart from the master volume. */
   fade: GainNode;
   buses: Record<Channel, GainNode>;
+  /** Reads the music bus (after its fader) for a spectrum; nothing is heard through it. */
+  analyser: AnalyserNode;
   /** 2 s of white noise and 4 s of pink noise, shared by every noisy voice. */
   white: AudioBuffer;
   pink: AudioBuffer;
@@ -102,7 +106,11 @@ function createEngine(): Engine {
     buses[ch] = gain(ctx, 0);
     buses[ch].connect(master);
   }
-  return { ctx, master, fade, buses, white: whiteNoise(ctx, 2), pink: pinkNoise(ctx, 4) };
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = 256;
+  analyser.smoothingTimeConstant = 0.6;
+  buses.music.connect(analyser);
+  return { ctx, master, fade, buses, analyser, white: whiteNoise(ctx, 2), pink: pinkNoise(ctx, 4) };
 }
 
 function whiteNoise(ctx: BaseAudioContext, seconds: number) {

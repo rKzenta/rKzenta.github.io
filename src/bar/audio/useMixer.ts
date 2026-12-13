@@ -27,6 +27,11 @@ export interface Mixer {
   clink(): void;
   /** Ice in a shaker for `seconds`, if the sound is on. */
   rattle(seconds: number): void;
+  /**
+   * The music's spectrum now (byte magnitudes, low to high, `into.length` of the 128 bins): false, and nothing
+   * written, while the sound is off.
+   */
+  spectrum(into: Uint8Array<ArrayBuffer>): boolean;
 }
 
 const KEY = "bar.mix";
@@ -194,6 +199,12 @@ export function MixerProvider({ children }: { children: ReactNode }) {
     if (onRef.current) rig?.room.rattle(seconds);
   }, []);
 
+  const spectrum = useCallback((into: Uint8Array<ArrayBuffer>) => {
+    if (!onRef.current || !rig) return false;
+    rig.engine.analyser.getByteFrequencyData(into);
+    return true;
+  }, []);
+
   // A remembered "on" waits for the first click that isn't on a sound control (that click would toggle it off).
   useEffect(() => {
     if (!wantOn.current) return;
@@ -207,8 +218,8 @@ export function MixerProvider({ children }: { children: ReactNode }) {
   }, [turn]);
 
   const value = useMemo<Mixer>(
-    () => ({ on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, setJukeboxOpen, clink, rattle }),
-    [on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, clink, rattle],
+    () => ({ on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, setJukeboxOpen, clink, rattle, spectrum }),
+    [on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, clink, rattle, spectrum],
   );
   return createElement(MixerContext.Provider, { value }, children);
 }
