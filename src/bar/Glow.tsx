@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { memo, type CSSProperties } from "react";
 
 export type GlowSpot = {
   /** Center and size in percent of the parent. */
@@ -15,7 +15,7 @@ export type GlowSpot = {
 };
 
 /** Colored light spots blended over generated art, so signs and lamps in a still picture come alive. */
-export function Glow({ spots, className = "" }: { spots: GlowSpot[]; className?: string }) {
+export const Glow = memo(function Glow({ spots, className = "" }: { spots: GlowSpot[]; className?: string }) {
   return (
     <div className={`pointer-events-none absolute inset-0 ${className}`} aria-hidden>
       {spots.map((s, i) => {
@@ -33,4 +33,4 @@ export function Glow({ spots, className = "" }: { spots: GlowSpot[]; className?:
       })}
     </div>
   );
-}
+});

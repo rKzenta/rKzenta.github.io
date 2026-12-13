@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { useMixer } from "../bar/audio/useMixer";
 import { ditherStyle } from "../bar/DitherDissolve";
 import { GameFrame } from "../bar/GameFrame";
@@ -101,7 +101,7 @@ function Pose({ src, pose, alt, style }: { src: string; pose: { x: number; feetY
 }
 
 /** The street at night: far skyline, the buildings across the canal, the gallery with the bar door. */
-function StreetScene({ q }: { q: number }) {
+const StreetScene = memo(function StreetScene({ q }: { q: number }) {
   const [vw, vh] = useViewport();
   const pan = span(q, ...T.pan);
   const cam = camera(pan);
@@ -161,22 +161,41 @@ function StreetScene({ q }: { q: number }) {
       </div>
     </div>
   );
-}
+});
 
 /** Phone look-around: the part of the wall each view centers (percent of its width): window, her, the display shelf, TV and board. */
 const VIEWS = [12, barBack.bartender.x, barBack.shelves.x, 88];
 
+type BarProps = {
+  /** The counter going down, the camera moving onto the shelf, her fading out (0..1 each). */
+  drop: number;
+  zoom: number;
+  barmaidOut: number;
+  /** The brick wall of the projects over the scene (0..1). */
+  brick: number;
+  /** `ShelfStage` has taken over the glasses. */
+  hideGlasses: boolean;
+  /** The HUD hold, when the room can be clicked. */
+  live: boolean;
+};
+
+/** The bar at scroll progress `q`: every mark already clamped, so it only re-renders while something here moves. */
+const barProps = (q: number) => ({
+  drop: span(q, ...T.drop),
+  zoom: span(q, ...T.zoom),
+  barmaidOut: span(q, ...T.barmaidOut),
+  brick: span(q, T.expand[0] + 0.01, T.expand[0] + 0.06),
+  hideGlasses: q >= T.expand[0],
+});
+
 /**
  * The bar: back wall with the city in its window, TV, bartender, counter, and the clickable things on the wall
- * (`BackBar`). `q` drives the move onto the shelf; `live` is the HUD hold, when the room can be clicked. On phones,
- * where only a third of the wall fits, `◂ ▸` and a swipe look around.
+ * (`BackBar`). On phones, where only a third of the wall fits, `◂ ▸` and a swipe look around.
  */
-function BarScene({ q, live }: { q: number; live: boolean }) {
+const BarScene = memo(function BarScene({ drop, zoom, barmaidOut, brick, hideGlasses, live }: BarProps) {
   const { view, setView } = useHub();
   const [vw, vh] = useViewport();
   const narrow = 1.5 * vh > 1.2 * vw;
-  const drop = span(q, ...T.drop);
-  const zoom = span(q, ...T.zoom);
   const z = zoom * zoom * (3 - 2 * zoom);
   // the end scale puts the display shelf across the screen; `shelfLayout` uses the same numbers
   const s = 1 + (zoomEnd(vw, vh).s - 1) * z;
@@ -225,12 +244,12 @@ function BarScene({ q, live }: { q: number; live: boolean }) {
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_55%_40%,transparent_35%,rgba(5,2,12,0.5))]" />
         <Glow spots={barBack.glows} />
         <Tv quad={barBack.tv} />
-        <BackBar live={live} hideGlasses={q >= T.expand[0]} />
+        <BackBar live={live} hideGlasses={hideGlasses} />
         <img
           src="/art/bartender-bar.png"
           alt="The bartender behind the counter, pouring a cocktail"
           className="pixelated pointer-events-none absolute bottom-[16%] h-[66%] w-auto max-w-none -translate-x-1/2 select-none"
-          style={{ left: `${barBack.bartender.x}%`, ...ditherStyle(1 - span(q, ...T.barmaidOut), 3) }}
+          style={{ left: `${barBack.bartender.x}%`, ...ditherStyle(1 - barmaidOut, 3) }}
           draggable={false}
         />
         {/* the counter and stools go down out of frame on the way to the shelf */}
@@ -254,10 +273,10 @@ function BarScene({ q, live }: { q: number; live: boolean }) {
         </>
       )}
       {/* while the shelf widens, the cabinet and the wall around it turn into the brick wall of the projects */}
-      <div className="shelf-wall pointer-events-none absolute inset-0" style={ditherStyle(span(q, T.expand[0] + 0.01, T.expand[0] + 0.06), 6)} />
+      <div className="shelf-wall pointer-events-none absolute inset-0" style={ditherStyle(brick, 6)} />
     </div>
   );
-}
+});
 
 function Clock() {
   const [now, setNow] = useState(() => new Date());
@@ -341,6 +360,10 @@ export function Story() {
   );
 }
 
+// elements created once: scrolling re-renders the frame around them, not them
+const dialog = <BartenderDialog />;
+const panel = <Panel />;
+
 function StoryStage() {
   const [ref, p] = useScrollProgress<HTMLElement>();
   const [vw, vh, cw] = useViewport();
@@ -365,8 +388,6 @@ function StoryStage() {
     if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY + (el.offsetHeight - innerHeight) * T.shelf, behavior: "instant" });
   }, [ref]);
 
-  const dialog = <BartenderDialog />;
-
   if (reduced) {
     // No timeline: the street, then the bar with its HUD.
     return (
@@ -375,7 +396,7 @@ function StoryStage() {
           <StreetScene q={0} />
         </div>
         <div id="inside" className="relative h-screen">
-          <GameFrame scene={<BarScene q={0} live />} dialog={dialog} panel={<Panel />} hidden={uiHidden} onHidden={setUiHidden} />
+          <GameFrame scene={<BarScene {...barProps(0)} live />} dialog={dialog} panel={panel} hidden={uiHidden} onHidden={setUiHidden} />
         </div>
       </section>
     );
@@ -393,9 +414,9 @@ function StoryStage() {
       <div className="sticky top-0 h-screen overflow-hidden bg-bg">
         {barOn && (
           <GameFrame
-            scene={<BarScene q={p} live={hud > 0.5} />}
+            scene={<BarScene {...barProps(p)} live={hud > 0.5} />}
             dialog={dialog}
-            panel={<Panel />}
+            panel={panel}
             hud={hud}
             frame={1 - span(p, ...T.zoom)}
             hidden={uiHidden}
@@ -405,7 +426,7 @@ function StoryStage() {
         <ShelfStage e={span(p, ...T.expand)} vw={vw} vh={vh} cw={cw} onDeepLink={shelfTop} />
         {streetOn && (
           <div className="absolute inset-0" style={ditherStyle(1 - span(p, ...T.dissolve), 6)}>
-            <StreetScene q={p} />
+            <StreetScene q={Math.min(p, T.dissolve[0] + 0.02)} />
           </div>
         )}
       </div>

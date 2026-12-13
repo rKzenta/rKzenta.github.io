@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { memo, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Cocktail, SPRITE_H } from "../bar/Cocktail";
 import { ditherStyle } from "../bar/DitherDissolve";
 import { NeonSign } from "../bar/NeonSign";
@@ -22,7 +22,7 @@ const lerpBox = (a: Box, b: Box, t: number): Box => ({ x: lerp(a.x, b.x, t), y: 
 const at = (b: Box): CSSProperties => ({ left: b.x, top: b.y, width: b.w, height: b.h });
 
 /** `vw` is `100vw` (scrollbar included, as the bar wall is sized), `cw` the page width the stage spans. */
-export function ShelfStage({ e, vw, vh, cw, onDeepLink }: { e: number; vw: number; vh: number; cw: number; onDeepLink: () => void }) {
+export const ShelfStage = memo(function ShelfStage({ e, vw, vh, cw, onDeepLink }: { e: number; vw: number; vh: number; cw: number; onDeepLink: () => void }) {
   const L = useMemo(() => shelfLayout(vw, vh, cw), [vw, vh, cw]);
   const [page, setPage] = useState(0);
   const [open, setOpen] = useState<Project | null>(null);
@@ -167,4 +167,4 @@ export function ShelfStage({ e, vw, vh, cw, onDeepLink }: { e: number; vw: numbe
       {card}
     </div>
   );
-}
+});

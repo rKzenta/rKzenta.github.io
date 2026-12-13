@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Cocktail, cocktailGrid, SPRITE_H, SPRITE_W, type CocktailSpec } from "../bar/Cocktail";
 import { ditherStyle } from "../bar/DitherDissolve";
 import { Glow } from "../bar/Glow";
@@ -255,7 +255,7 @@ function Chalkboard() {
 }
 
 /** Everything clickable on the wall. `live`: the HUD is up and the camera is at rest. */
-export function BackBar({ live, hideGlasses = false }: { live: boolean; hideGlasses?: boolean }) {
+export const BackBar = memo(function BackBar({ live, hideGlasses = false }: { live: boolean; hideGlasses?: boolean }) {
   const { blinds, toggleBlinds, radio, say, served, putBack } = useHub();
   // Leaving the bar (scrolling on), the glass goes back on the shelf, so the zoom finds it there.
   useEffect(() => {
@@ -305,4 +305,4 @@ export function BackBar({ live, hideGlasses = false }: { live: boolean; hideGlas
       })}
     </>
   );
-}
+});
