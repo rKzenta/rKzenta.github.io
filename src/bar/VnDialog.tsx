@@ -19,7 +19,12 @@ export type DialogNode<A extends string = string> = {
   next?: string;
   /** Without choices: fired when the visitor clicks past the last line. */
   action?: A;
+  /** A hint for the scene: the speaker's pose while she says this node (see `onState`). */
+  pose?: string;
 };
+
+/** What the dialog is doing: the node, its pose hint, and whether its lines are still being said. */
+export type DialogState = { id: string; pose?: string; speaking: boolean };
 
 export type DialogScript<A extends string = string> = Record<string, DialogNode<A>>;
 
@@ -32,6 +37,8 @@ type Props<A extends string> = {
   script: DialogScript<A>;
   start: string;
   onAction: (action: A) => void;
+  /** Called when the node or the speaking state changes, so the scene can pose the speaker. */
+  onState?: (state: DialogState) => void;
   aside?: string;
   active?: boolean;
   speed?: number;
@@ -51,7 +58,7 @@ const CHOICE = "data-vn-choice";
  * buttons inside the box. Keys 1-9 pick a choice while the box is on screen, arrows move between them. The current line
  * is announced through a polite live region; choices are read live from `script`, so they can follow app state.
  */
-export function VnDialog<A extends string>({ ref, speaker, script, start, onAction, aside, active, speed, className }: Props<A>) {
+export function VnDialog<A extends string>({ ref, speaker, script, start, onAction, onState, aside, active, speed, className }: Props<A>) {
   const root = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<At>(() => ({ id: start, lines: linesOf(script[start]), visit: 0 }));
   const [live, setLive] = useState("");
@@ -141,6 +148,7 @@ export function VnDialog<A extends string>({ ref, speaker, script, start, onActi
         {({ index, done, last }) => (
           <>
             <Announce text={`${speaker}: ${at.lines[index] ?? ""}`} onText={setLive} />
+            {onState && <Report id={at.id} pose={node?.pose} speaking={!(last && done)} onState={onState} />}
             {last && done && choices && choices.length > 0 && (
               <Choices choices={choices} onPick={choose} />
             )}
@@ -154,6 +162,12 @@ export function VnDialog<A extends string>({ ref, speaker, script, start, onActi
 /** Feeds the live region, which lives outside the keyed box so a new node doesn't remount it (and go unheard). */
 function Announce({ text, onText }: { text: string; onText: (t: string) => void }) {
   useEffect(() => onText(text), [text, onText]);
+  return null;
+}
+
+/** Tells the scene what the dialog is doing; reported from inside the box, where the typing state is known. */
+function Report({ id, pose, speaking, onState }: DialogState & { onState: (s: DialogState) => void }) {
+  useEffect(() => onState({ id, pose, speaking }), [id, pose, speaking, onState]);
   return null;
 }
 
