@@ -5,6 +5,8 @@ export interface Room {
   stop(): void;
   /** One glass set down now (a served drink). */
   clink(): void;
+  /** Ice rattling in a shaker for about `seconds`. */
+  rattle(seconds: number): void;
 }
 
 /**
@@ -52,6 +54,37 @@ export function createRoom(engine: Engine): Room {
     }
   };
 
+  // Shaker: ice cubes knocking, short band-passed noise bursts at the shaking rate (about 6 throws a second), each
+  // throw a cluster of hits.
+  const rattle = (t0: number, seconds: number) => {
+    const bp = filter(ctx, "bandpass", 3200, 1.6);
+    const out = gain(ctx, 1);
+    bp.connect(out).connect(buses.room);
+    const end = t0 + seconds;
+    for (let t = t0; t < end; t += 0.16) {
+      for (let k = 0; k < 3; k++) {
+        const at = t + k * 0.018 + Math.random() * 0.012;
+        const src = ctx.createBufferSource();
+        src.buffer = engine.white;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(0.05 * (1 - k * 0.25), at + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.04);
+        src.connect(g).connect(bp);
+        src.start(at, Math.random() * 1.5);
+        src.stop(at + 0.06);
+        src.onended = () => {
+          src.disconnect();
+          g.disconnect();
+        };
+      }
+    }
+    window.setTimeout(() => {
+      bp.disconnect();
+      out.disconnect();
+    }, (seconds + 0.5) * 1000);
+  };
+
   let timer = 0;
   let running = false;
   const schedule = () => {
@@ -76,6 +109,9 @@ export function createRoom(engine: Engine): Room {
     },
     clink() {
       clink(ctx.currentTime + 0.02, 0.9);
+    },
+    rattle(seconds) {
+      rattle(ctx.currentTime + 0.02, seconds);
     },
   };
 }

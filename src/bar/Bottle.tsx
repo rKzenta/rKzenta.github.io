@@ -5,7 +5,18 @@ import type { ImgHTMLAttributes } from "react";
  * aligned), the liquid as a dithered gradient, a label in its own color with the strength in a tiny 3x5 digit font, a
  * cap or foil, and a dark outline traced automatically (a neon one when `lit`). A new skill only needs a BottleSpec.
  */
-export type BottleShape = "longneck" | "wine" | "liqueur" | "gin" | "whisky" | "decanter" | "absinthe" | "flask";
+export type BottleShape =
+  | "longneck"
+  | "wine"
+  | "liqueur"
+  | "gin"
+  | "whisky"
+  | "decanter"
+  | "absinthe"
+  | "flask"
+  /** The signature decanters of the display shelf (pinned projects), not used for skills. */
+  | "carafe"
+  | "crystal";
 
 export type BottleSpec = {
   shape: BottleShape;
@@ -24,10 +35,11 @@ export const BOTTLE_H = 44;
 
 /*
  * A template is a stack of rows from the top: `c` cap rows, `n` neck rows (empty glass), `b` body rows (liquid) and a
- * `B` base, each with its width (even, centered). `label` is the body rows [from, to] the label covers.
+ * `B` base, each with its width (even, centered). `label` is the body rows [from, to] the label covers; `facets` are
+ * columns (from the body's left edge) cut into the glass, drawn as light lines down the liquid.
  */
 type Part = [kind: "c" | "n" | "b" | "B", width: number, count?: number];
-const SHAPES: Record<BottleShape, { parts: Part[]; label: [number, number] }> = {
+const SHAPES: Record<BottleShape, { parts: Part[]; label: [number, number]; facets?: number[] }> = {
   longneck: { parts: [["c", 4, 2], ["n", 4, 8], ["b", 6], ["b", 8, 16], ["B", 8]], label: [5, 11] },
   wine: { parts: [["c", 4, 6], ["n", 4, 5], ["b", 6], ["b", 8], ["b", 10, 24], ["B", 10]], label: [11, 19] },
   liqueur: { parts: [["c", 6, 3], ["n", 4, 4], ["b", 8], ["b", 10], ["b", 12, 19], ["b", 10], ["B", 10]], label: [8, 16] },
@@ -39,6 +51,15 @@ const SHAPES: Record<BottleShape, { parts: Part[]; label: [number, number] }> = 
   },
   absinthe: { parts: [["c", 4, 3], ["n", 4, 9], ["b", 6], ["b", 8], ["b", 10, 26], ["B", 10]], label: [10, 18] },
   flask: { parts: [["c", 4, 2], ["n", 4, 8], ["b", 6, 3], ["b", 8, 3], ["b", 10, 3], ["b", 12, 8], ["B", 12]], label: [10, 16] },
+  carafe: {
+    parts: [["c", 6], ["c", 4], ["n", 4, 9], ["b", 6], ["b", 8], ["b", 10, 2], ["b", 12, 9], ["b", 10, 2], ["b", 8], ["B", 8]],
+    label: [5, 11],
+  },
+  crystal: {
+    parts: [["c", 2], ["c", 4, 2], ["c", 2], ["n", 4, 2], ["b", 8], ["b", 12, 18], ["b", 10], ["B", 12]],
+    label: [5, 13],
+    facets: [3, 8],
+  },
 };
 
 // 3x5 digits for the label, one string of 15 bits per digit
@@ -71,7 +92,7 @@ export function bottleGrid(spec: BottleSpec, lit = false): (string | null)[][] {
 }
 
 function buildGrid(spec: BottleSpec, lit: boolean): (string | null)[][] {
-  const { parts, label } = SHAPES[spec.shape];
+  const { parts, label, facets = [] } = SHAPES[spec.shape];
   const rows = parts.flatMap(([kind, w, n = 1]) => Array.from({ length: n }, () => ({ kind, w })));
   // the last template row sits one above the bottom, leaving the bottom row for the outline
   const top = BOTTLE_H - 1 - rows.length;
@@ -101,6 +122,7 @@ function buildGrid(spec: BottleSpec, lit: boolean): (string | null)[][] {
         const border = y === Math.min(...labelRows) || y === Math.max(...labelRows);
         c = border ? mix(spec.label, "#140a22", 0.35) : spec.label;
       } else if (x === left + 1) c = mix(liquidAt(x, y), "#ffffff", 0.5);
+      else if (kind === "b" && w >= 12 && facets.includes(x - left)) c = mix(liquidAt(x, y), "#ffffff", 0.25);
       else c = liquidAt(x, y);
       grid[y][x] = c;
     }

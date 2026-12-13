@@ -11,7 +11,8 @@ export type DialogChoice<A extends string = string> = {
 
 export type DialogNode<A extends string = string> = {
   id: string;
-  lines: readonly string[];
+  /** What she says; a function is called once each time the node is entered (a line drawn fresh per visit). */
+  lines: readonly string[] | (() => readonly string[]);
   /** Shown as buttons once the last line is out. */
   choices?: readonly DialogChoice<A>[];
   /** Without choices: the node to go to when the last line is clicked; defaults to the start node. */
@@ -40,6 +41,9 @@ type Props<A extends string> = {
 /** The node being said. Lines are frozen on entry, so a script that changes mid-sentence doesn't rewrite it. */
 type At = { id: string; lines: readonly string[]; visit: number };
 
+const linesOf = (node: DialogNode | undefined): readonly string[] =>
+  !node ? [] : typeof node.lines === "function" ? node.lines() : node.lines;
+
 const CHOICE = "data-vn-choice";
 
 /**
@@ -49,7 +53,7 @@ const CHOICE = "data-vn-choice";
  */
 export function VnDialog<A extends string>({ ref, speaker, script, start, onAction, aside, active, speed, className }: Props<A>) {
   const root = useRef<HTMLDivElement>(null);
-  const [at, setAt] = useState<At>(() => ({ id: start, lines: script[start]?.lines ?? [], visit: 0 }));
+  const [at, setAt] = useState<At>(() => ({ id: start, lines: linesOf(script[start]), visit: 0 }));
   const [live, setLive] = useState("");
   const refocus = useRef(false);
   const node = script[at.id];
@@ -59,7 +63,9 @@ export function VnDialog<A extends string>({ ref, speaker, script, start, onActi
     (to: string | undefined) => {
       const id = to && script[to] ? to : start;
       refocus.current = !!root.current?.contains(document.activeElement);
-      setAt((a) => ({ id, lines: script[id]?.lines ?? [], visit: a.visit + 1 }));
+      // resolved here, not in the updater (StrictMode runs that twice, and a line function draws from a bag)
+      const lines = linesOf(script[id]);
+      setAt((a) => ({ id, lines, visit: a.visit + 1 }));
     },
     [script, start],
   );

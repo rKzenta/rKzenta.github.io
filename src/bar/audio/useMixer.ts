@@ -25,6 +25,8 @@ export interface Mixer {
   setJukeboxOpen(open: boolean): void;
   /** A glass set down on the bar, if the sound is on. */
   clink(): void;
+  /** Ice in a shaker for `seconds`, if the sound is on. */
+  rattle(seconds: number): void;
 }
 
 const KEY = "bar.mix";
@@ -188,6 +190,9 @@ export function MixerProvider({ children }: { children: ReactNode }) {
   const clink = useCallback(() => {
     if (onRef.current) rig?.room.clink();
   }, []);
+  const rattle = useCallback((seconds: number) => {
+    if (onRef.current) rig?.room.rattle(seconds);
+  }, []);
 
   // A remembered "on" waits for the first click that isn't on a sound control (that click would toggle it off).
   useEffect(() => {
@@ -202,8 +207,8 @@ export function MixerProvider({ children }: { children: ReactNode }) {
   }, [turn]);
 
   const value = useMemo<Mixer>(
-    () => ({ on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, setJukeboxOpen, clink }),
-    [on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, clink],
+    () => ({ on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, setJukeboxOpen, clink, rattle }),
+    [on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, clink, rattle],
   );
   return createElement(MixerContext.Provider, { value }, children);
 }

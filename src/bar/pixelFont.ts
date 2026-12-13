@@ -44,3 +44,53 @@ export function drawText(ctx: CanvasRenderingContext2D, text: string, x: number,
     glyphRows(ch).forEach((row, gy) => [...row].forEach((bit, gx) => bit === "1" && ctx.fillRect(x + i * 6 + gx, y + gy, 1, 1))),
   );
 }
+
+// 3x5 pixel font for tiny canvas text (the chalkboard, labels): capitals, digits and a little punctuation. Lowercase
+// draws as capitals. Every glyph advances 4 px (3 + 1 gap).
+export const SMALL_GLYPHS: Record<string, string> = {
+  A: "010 101 111 101 101", B: "110 101 110 101 110", C: "011 100 100 100 011", D: "110 101 101 101 110",
+  E: "111 100 110 100 111", F: "111 100 110 100 100", G: "011 100 101 101 011", H: "101 101 111 101 101",
+  I: "111 010 010 010 111", J: "001 001 001 101 010", K: "101 101 110 101 101", L: "100 100 100 100 111",
+  M: "101 111 111 101 101", N: "110 101 101 101 101", O: "010 101 101 101 010", P: "110 101 110 100 100",
+  Q: "010 101 101 110 011", R: "110 101 110 101 101", S: "011 100 010 001 110", T: "111 010 010 010 010",
+  U: "101 101 101 101 111", V: "101 101 101 101 010", W: "101 101 111 111 101", X: "101 101 010 101 101",
+  Y: "101 101 010 010 010", Z: "111 001 010 100 111",
+  "0": "111 101 101 101 111", "1": "010 110 010 010 111", "2": "110 001 010 100 111", "3": "110 001 010 001 110",
+  "4": "101 101 111 001 001", "5": "111 100 110 001 110", "6": "011 100 111 101 111", "7": "111 001 010 010 010",
+  "8": "111 101 111 101 111", "9": "111 101 111 001 110",
+  ".": "000 000 000 000 010", ":": "000 010 000 010 000", "-": "000 000 111 000 000", "'": "010 010 000 000 000",
+  "#": "101 111 101 111 101", "%": "101 001 010 100 101", "★": "010 111 010 101 000", "~": "000 011 110 000 000",
+  " ": "000 000 000 000 000",
+};
+
+const smallRows = (ch: string) => (SMALL_GLYPHS[ch] ?? SMALL_GLYPHS[ch.toUpperCase()] ?? SMALL_GLYPHS[" "]).split(" ");
+
+/** Width in pixels of `text` in the 3x5 font. */
+export const smallWidth = (text: string) => Math.max(0, [...text].length * 4 - 1);
+
+/**
+ * Draws `text` in the 3x5 font with its top-left corner at (x, y). `pixel(x, y)` may return false to skip a pixel
+ * (chalk that didn't take), or a color to draw it in.
+ */
+export function drawSmall(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  color: string,
+  pixel?: (x: number, y: number) => boolean | string,
+) {
+  [...text].forEach((ch, i) =>
+    smallRows(ch).forEach((row, gy) =>
+      [...row].forEach((bit, gx) => {
+        if (bit !== "1") return;
+        const px = x + i * 4 + gx;
+        const py = y + gy;
+        const look = pixel ? pixel(px, py) : true;
+        if (look === false) return;
+        ctx.fillStyle = typeof look === "string" ? look : color;
+        ctx.fillRect(px, py, 1, 1);
+      }),
+    ),
+  );
+}
