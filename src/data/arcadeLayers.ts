@@ -23,7 +23,6 @@ export const ARCADE_PROPS: SceneProp[] = [
   { id: "cabinet-amber", x: 298, y: 112, w: 55, h: 138, sx: 0, sy: 0, z: 3, light: { off: { sx: 56, sy: 0 }, emit: { sx: 112, sy: 0 } } },
   { id: "vending", x: 353, y: 122, w: 59, h: 134, sx: 300, sy: 0, z: 3, light: { off: { sx: 360, sy: 0 }, emit: { sx: 420, sy: 0 } } },
   { id: "rail-glasses", x: 436, y: 159, w: 58, h: 18, sx: 431, sy: 253, z: 2 },
-  { id: "stool", x: 427, y: 195, w: 40, h: 75, sx: 461, sy: 139, z: 3 },
   { id: "sofa", x: 3, y: 190, w: 224, h: 104, sx: 36, sy: 139, z: 4 },
   { id: "table", x: 107, y: 248, w: 185, h: 72, sx: 0, sy: 253, z: 5 },
 ];

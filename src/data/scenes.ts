@@ -92,6 +92,12 @@ function wallGlows(spots: PropGlow[]): GlowSpot[] {
 export const barBack = {
   grid: BAR_GRID,
   window: { left: 2.9, top: 17.3, right: 17.8, bottom: 55.7 },
+  /**
+   * What the window looks onto: the street of the intro (`street`, its three layers) from `x` (street px) on, `scale`
+   * of the window's height and standing on its sill (the gallery's railing in front, the viaduct and its lit train
+   * behind, clear of the bar's own door), the night sky (`sky`) above it.
+   */
+  windowView: { x: 380, scale: 0.7, sky: "#020211" },
   /** The blinds' headrail over the window (art), where the code-drawn slats hang from. */
   headrail: { x: 1.8, y: 13.6, w: 17.2, h: 3.4 },
   /** TV screen corners (x, y) in percent of the back wall, clockwise from top-left (the TV hangs at an angle); the
@@ -202,6 +208,16 @@ export const arcadeBack = {
   } as Record<string, { x: number; y: number; w: number; h: number }>,
   /** The TV high in the corner, hanging at an angle. */
   tv: [pt(258, 37), pt(309, 29), pt(313, 66), pt(263, 75)] as const,
+  /**
+   * The regulars (phase 10, `crowdArt`). Juno is drawn into the room itself (her sprite is at the wall's grid and
+   * carries its place, `at`); a sprite guest stands at `x` (the figure's centre, wall px) on `foot` (the line its feet
+   * or its stool's foot stand on), `flip` mirrors it (Tam faces the rail). Juno on the sofa's left cushion, Tam at the
+   * drink rail on his own stool (the art's stool is gone). (Okke, `lean`, waits for the back room, phase 09c.)
+   */
+  guests: [
+    { id: "juno", label: "Juno, a regular" },
+    { id: "stool", label: "Tam, a regular", x: 447, foot: 270, flip: true },
+  ] as const,
   /** The archway post at the right edge, the way back into the bar. */
   arch: { x: 95.5, y: 0, w: 4.5, h: 100 },
   glows: [

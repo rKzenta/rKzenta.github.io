@@ -102,7 +102,6 @@ export const ARCADE = {
   vending: "arcade:vending",
   soda: "arcade:soda",
   sofa: "arcade:sofa",
-  rail: "arcade:rail",
   robot: "arcade:poster-robot",
   city: "arcade:poster-city",
   martini: "arcade:poster-martini",
@@ -113,6 +112,9 @@ export const ARCADE = {
   cocktails: "arcade:cocktails",
   cartridges: "arcade:cartridges",
   boxes: "arcade:game-boxes",
+  // the regulars (phase 10)
+  juno: "arcade:juno",
+  tam: "arcade:tam",
 } as const;
 
 /**
@@ -282,7 +284,6 @@ export function bartenderScript({
     { id: ARCADE.soda, lines: ["Good call. Sugar and fizz, zero proof."], next: MORE },
     // sitting a minute works like a glass of water (the sofa's hotspot calls `water()` itself)
     { id: ARCADE.sofa, lines: ["Sit a while. The leather's cold and the room stops spinning. Boots off the cushions."], next: MORE },
-    { id: ARCADE.rail, lines: ["Rest your glass there while you play. Not on the cabinet. Never on the cabinet."], next: MORE },
     { id: ARCADE.robot, lines: ["Mech poster. A regular brought it; swears the game had the best soundtrack to code to."], next: MORE },
     { id: ARCADE.city, lines: ["The city from the river. Looks better on paper than out in the rain."], next: MORE },
     { id: ARCADE.martini, lines: ["Our own poster. I drew the olive."], next: MORE },
@@ -293,6 +294,17 @@ export function bartenderScript({
     { id: ARCADE.cocktails, lines: ["Somebody left two drinks there and went to fight the high score. Not yours."], next: MORE },
     { id: ARCADE.cartridges, lines: ["Blow on them first. It never helped, but it's tradition."], next: MORE },
     { id: ARCADE.boxes, lines: ["Boxes only. The discs walked off years ago."], next: MORE },
+    // the regulars in the corner: bar lore only, nothing a visitor needs lives here
+    {
+      id: ARCADE.juno,
+      lines: ["That's Juno. Same end of the sofa, same pink drink, every night. Says she's waiting for someone. Three years now."],
+      next: MORE,
+    },
+    {
+      id: ARCADE.tam,
+      lines: ["Tam. Plays one round of Memory Leak, loses, sulks at the rail for an hour. Then one more round."],
+      next: MORE,
+    },
     {
       id: "lastcall",
       lines: ["Six shots. One of them is spiked with a segfault. Feeling lucky?"],
