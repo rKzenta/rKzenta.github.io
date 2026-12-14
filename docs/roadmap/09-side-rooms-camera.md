@@ -68,9 +68,10 @@ sliced into layers) and one playable game, "Memory Leak". The right room is phas
 - Third look: the cabinets' glass is a slanted parallelogram under the bezel line (the user drew it), the quads now
   follow it; the drinks only light up on hover; the coffee table lost its hotspot and sitting on the sofa sobers you
   like a glass of water.
+- Fourth look: a served glass on phones landed off screen right of the box (`useCounterSpot` measured the whole wall):
+  a spot now counts only when it is on screen, else the glass stands on the box, and it is re-measured after the camera
+  moves. On phones the game close-up shows only the screen in its bezel, so the game plays at 320x240 CSS px.
 
 ## Follow-ups
 - Merge Conflict as the second playable game; the sofa's TV in couch co-op (from the roadmap idea).
 - The right room is [phase 09c](09c-back-room.md).
-- On phones with the dialog box open, a served glass is placed just right of the box at the wall's far edge, off
-  screen (`useCounterSpot` measures the whole wall, not the view); pre-existing, found by the dialog session.

@@ -186,7 +186,8 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       (reach), the shaker jiggles on the mat with `rattle` (shake), the decanter rises and glows (pour), she holds the
       glass out (serve; the shelf glass leaves, a decanter stays), and once the dialog moves on it dithers onto the
       counter (`CounterTop`: right of the dialog box, measured live from `data-bar-wall` and the box around
-      `data-bar-dialog`, up to `barBack.counter.xMax` before the cards; a hotspot back to the `served` node; where the
+      `data-bar-dialog`, up to `barBack.counter.xMax` before the cards and only where it is on screen, re-measured after the
+      camera moves; a hotspot back to the `served` node; where the
       box leaves no room, phones and windows under about 1440 px, `OnTheBox` stands it on the box's top edge with its
       brass plate; with the box lowered or closed it stands on the counter in front of her),
       `bar.orders` counts it and she says `served:<slug>` (her pitch the first time a session, a story line; drink it /
@@ -222,7 +223,8 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   - `ArcadePanel`: the `arcade` panel, the teal cabinet up close (`arcade-cabinet.png`, `scenes.ts` `arcadeCabinet`:
     its screen hole and blank marquee; only rows `top`..`bottom` shown, marquee to buttons, so the screen is big, its
     brick edges faded into the dark), `ArcadeGame`'s CRT set into the hole, the game's name in `NeonSign` on the marquee, the score and table
-    beside it on wide screens, under it with the d-pad on phones. The cabinet is sized to the largest fit, grown up to
+    beside it on wide screens; below 600 px wide only the screen in its bezel (`arcadeCabinet.tight`), the name in
+    neon above it, the score and d-pad under it. The cabinet is sized to the largest fit, grown up to
     12% when that gives the game the next whole scale.
   - `Outside` (rendered by `Story` when `useTipsy().out`): the blackout. The eyelids close over the bar, a beat of
     black, and they open (twice, groggy) on the street as its own view (`StreetScene` `standalone` at `T.door`: no
