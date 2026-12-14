@@ -5,6 +5,7 @@ import { LensRain } from "../bar/LensRain";
 import { DOOR_BAC, useBac, useTipsy } from "../bar/tipsy";
 import { useReducedMotion } from "../bar/useScrollProgress";
 import { REMARK } from "../data/dialog";
+import { bartender } from "../data/profile";
 import { street } from "../data/scenes";
 import { useHub } from "./BarHub";
 
@@ -114,9 +115,9 @@ function Street({ render, leaving, onIn }: { render: (door: ReactNode) => ReactN
   const clearing = Math.min(1, Math.max(0, (start - bac) / (start - DOOR_BAC)));
   const cells = 10;
   const line = open
-    ? "The lock clicks. She's holding the door for you."
+    ? `The lock clicks. ${bartender.name}'s holding the door for you.`
     : knocked
-      ? "Locked. Through the glass she taps her wrist: give it a minute."
+      ? `Locked. Through the glass ${bartender.name} taps her wrist: give it a minute.`
       : "You wake up outside, on the gallery. The rain's cold. Your head's clearing.";
 
   return (

@@ -3,7 +3,7 @@ import { useMixer } from "../bar/audio/useMixer";
 import { useTipsy } from "../bar/tipsy";
 import { VnDialog } from "../bar/VnDialog";
 import { bartenderScript, greetingLine, START, type DialogAction } from "../data/dialog";
-import { profile } from "../data/profile";
+import { bartender, profile } from "../data/profile";
 import { projects } from "../data/projects";
 import { HOUSE_POUR } from "../data/skills";
 import { useHub } from "./BarHub";
@@ -106,8 +106,8 @@ export function BartenderDialog({ active = true, className }: { active?: boolean
       <OnTheBox />
       <VnDialog
       ref={hub.dialog}
-      speaker={profile.handle}
-      aside="// on shift"
+      speaker={bartender.name}
+      aside={bartender.aside}
       script={script}
       start={START}
       onAction={onAction}

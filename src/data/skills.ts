@@ -38,7 +38,7 @@ export type Skill = {
   note: string;
   /** What she says when she takes the bottle down; defaults to the name and what its strength means. */
   line?: string;
-  /** The year I started with it; the card shows the years only when it is set. */
+  /** The year the owner started with it; the card shows the years only when it is set. */
   since?: number;
   /** Look overrides: shape, liquid, label or cap color. */
   bottle?: Partial<BottleSpec>;
@@ -81,13 +81,13 @@ export const skills: Skill[] = [
   },
   {
     id: "csharp", name: "C#", category: "language", abv: 42,
-    note: "My main language: desktop apps, tools and services. NeoDock is all C#.",
-    line: "C#. The house spirit. Most of what I pour has some in it.",
+    note: "The owner's main language: desktop apps, tools and services. NeoDock is all C#.",
+    line: "C#. The house spirit. The boss puts it in nearly everything.",
     bottle: { shape: "gin", liquid: ["#d8b4fe", "#7e22ce"] },
   },
   {
     id: "dotnet", name: ".NET", category: "platform", abv: 40,
-    note: "The runtime under most of what I build, from WinForms tools to ASP.NET Core services.",
+    note: "The runtime under most of what the owner builds, from WinForms tools to ASP.NET Core services.",
     bottle: { shape: "whisky", liquid: ["#c084fc", "#5b21b6"] },
   },
   {
@@ -236,7 +236,7 @@ export const barTools: BarTool[] = [
   { id: "git", name: "Git", tool: "jigger", line: "Git. The jigger: every pour measured, every change on record." },
   { id: "githubactions", name: "GitHub Actions", tool: "strainer", line: "GitHub Actions. The strainer: nothing reaches the glass until the checks pass." },
   { id: "github", name: "GitHub", tool: "tipjar", line: "GitHub. The tip jar. Stars are welcome." },
-  { id: "windows", name: "Windows", tool: "bucket", line: "Windows. The ice bucket: it goes into everything I serve." },
+  { id: "windows", name: "Windows", tool: "bucket", line: "Windows. The ice bucket: it goes into everything served here." },
 ];
 
 /** What a bar tool is, for its tag and the panel. */

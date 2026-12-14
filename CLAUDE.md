@@ -31,8 +31,10 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
 - Art cost order: code-drawn/procedural → sliced from existing art → one sprite sheet per batch → a single API call
   only for hero pieces (bartender poses, empty room plates). Exception: the counter close-ups (menu, shot game, the
   things on the counter) become rendered images in perspective (phase 13).
-- The bartender is her own character with her own name and voice (phase 09b); rKzenta is the owner and founder of the
-  bar. She speaks about the owner, the owner's drinks and bottles, never as the owner: no line says "I" as rKzenta.
+- The bartender is her own character, **Vesper** (`profile.ts` `bartender`), with her own voice; rKzenta is the owner
+  and founder of the bar (`profile`), always off-screen. She speaks about the owner ("the boss", "rKzenta"), the
+  owner's drinks and bottles, never as the owner: no line says "I" as rKzenta. New lines, stories, labels and panel
+  texts follow that.
 - A visitor reaches projects, skills, about and contacts within 2 clicks from her dialog; no information lives only
   inside a game or an effect.
 
@@ -251,12 +253,14 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     contacts, `#last-call` the shots, `#drink/<slug>` the menu on a drink, `#bottle/<id>` a label, `#arcade` the arcade
     room, `#arcade/<game>` a cabinet up close; a link with one of them (also on a fresh load) jumps to `#inside` and
     opens it.
-  - `BartenderDialog`: the HUD dialog, a `VnDialog` on `dialog.ts` with actions wired to `useMixer`, `useTipsy` and
+  - `BartenderDialog`: the HUD dialog (`bartender.name` on the speaker plate), a `VnDialog` on `dialog.ts` with actions wired to `useMixer`, `useTipsy` and
     the hub (served glass, panels); its `ref` (`VnDialogHandle.go`) is the hub's `dialog`, so the scene can make her
     speak; counts the visit in `bar.visits` once per load.
-- `src/data/`: `profile.ts` (texts, and `contacts` for the business card), `dialog.ts` (the bartender's script: `greetingLine` by local hour, localStorage
-  `bar.visits` and tipsy tier; `bartenderScript` with the branches: the root always offers "What's on the menu?"
-  (projects), "What do you pour?" (skills), "Who are you?", "How do I reach you?" (contacts), music while it is off and
+- `src/data/`: `profile.ts` (the owner's texts, `bartender` (her name and the dialog's aside), and `contacts` for the
+  owner's business card), `dialog.ts` (the bartender's script: `greetingLine` by local hour, localStorage
+  `bar.visits` and tipsy tier, a first visit hears whose bar it is; `bartenderScript` with the branches: the root always offers "What's on the menu?"
+  (projects), "What do you pour?" (skills), "Who are you?" (her), "Who owns this place?" (`owner`: the about path),
+  "How do I reach the owner?" (contacts), music while it is off and
   "Just a drink" (which leads on to "Last call?", the shot game); per project `served:<slug>` (lines
   as a function: `Project.pitch` on the first serve of a session, then a story) and `story:<slug>` ("Tell me more"),
   a `skill:<id>` node per bottle, a `tool:<id>` node per bar tool, `REMARK` nodes

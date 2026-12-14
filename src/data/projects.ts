@@ -10,7 +10,7 @@ export type Project = {
   /** The drink this project is served as. */
   drink: string;
   tagline: string;
-  /** What the bartender says when she serves it; defaults to the drink and the tagline. */
+  /** What the bartender says when she serves it (the owner's drink, in her words); defaults to the drink and the tagline. */
   pitch?: string[];
   description: string;
   /** Project page; falls back to the repository. */
@@ -45,7 +45,7 @@ export const projects: Project[] = [
     drink: "Dock Flight",
     tagline: "A fast, lightweight dock launcher for Windows.",
     pitch: [
-      "Dock Flight. My best seller.",
+      "Dock Flight. The boss's recipe, and the house best seller.",
       "A dock launcher for Windows: one native binary, starts before you let go of the mouse. Docks on any edge of any monitor.",
     ],
     description:
@@ -58,7 +58,7 @@ export const projects: Project[] = [
     pinned: true,
     decanter: { shape: "crystal" },
     stories: [
-      "Rumor has it whoever invented this drink couldn't stand waiting for a dock to load. So they made one that doesn't.",
+      "Rumor has it the boss couldn't stand waiting for a dock to load. So rKzenta mixed one that doesn't.",
       "The first batch came out a hundred megabytes. It got boiled down until it fit in one small binary.",
       "Regulars put it on whichever edge of the screen they like. Some put it on two monitors at once.",
       "No runtime in it. Nothing to install, nothing to update by hand. It updates itself while you're not looking.",

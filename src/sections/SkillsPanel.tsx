@@ -17,7 +17,7 @@ export function SkillsPanel() {
       <h2 id="skills-title" className="flex flex-col items-center gap-3">
         <NeonSign text="MENU" px={5} />
         <span className="sr-only">Menu: skills</span>
-        <span className="font-mono text-sm text-dim">every bottle is something I work with. pick one.</span>
+        <span className="font-mono text-sm text-dim">every bottle is something the owner works with. pick one.</span>
       </h2>
 
       <div className="mt-6 flex flex-col items-center gap-2">

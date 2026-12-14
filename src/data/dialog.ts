@@ -1,5 +1,6 @@
 import { effectOf } from "../bar/effects";
 import { CUTOFF_TIER, TIPSY_LINES } from "../bar/tipsy";
+import { bartender, profile } from "./profile";
 import type { Project } from "./projects";
 import { barTools, skills, strength } from "./skills";
 import { drawStory, firstServe } from "./stories";
@@ -55,13 +56,17 @@ export type Greeting = {
   tipsy: number;
 };
 
-/** The first line, picked by how the visitor walked in. */
+/**
+ * The first line, picked by how the visitor walked in. She is Vesper, who works the bar; the bar is rKzenta's, and a
+ * first visit hears whose it is.
+ */
 export function greetingLine({ hour, visits, tipsy }: Greeting): string {
   if (tipsy > 0) return TIPSY_LINES[Math.min(tipsy, CUTOFF_TIER)];
   if (visits > 0) return "Back again? Your stool's still warm.";
-  if (hour < 6) return "Late one, huh? Grab a stool.";
-  if (hour < 18) return "Bars don't really do daytime, but the door was open. Sit.";
-  return "Evening. Rain's not letting up, huh? Grab a stool.";
+  const bar = `Welcome to ${profile.handle}'s.`;
+  if (hour < 6) return `Late one, huh? ${bar} Grab a stool.`;
+  if (hour < 18) return `Bars don't really do daytime, but the door was open. ${bar} Sit.`;
+  return `Evening. Rain's not letting up, huh? ${bar} Grab a stool.`;
 }
 
 /** When the drink is served: her pitch (the first time this session) and a story. */
@@ -147,7 +152,8 @@ export function bartenderScript({
     { label: "What's on the menu?", to: "menu" },
     { label: "What do you pour?", to: "pour" },
     { label: "Who are you?", to: "who" },
-    { label: "How do I reach you?", to: "reach" },
+    { label: "Who owns this place?", to: "owner" },
+    { label: "How do I reach the owner?", to: "reach" },
     ...(musicOn ? [] : [{ label: "Put some music on", to: "music" }]),
     ...(tipsy > 0 ? [water] : []),
     cut ? { label: "Just a drink", to: "cutoff" } : { label: "Just a drink", action: "drink", to: "drink" },
@@ -163,7 +169,7 @@ export function bartenderScript({
       id: START,
       lines: [
         greeting,
-        "I'm Alex. Nights I pour drinks here. Days I write software for Windows.",
+        `I'm ${bartender.name}. I pour, the boss writes the recipes.`,
         "Look around. Everything behind me is on the menu.",
       ],
       choices: main,
@@ -171,13 +177,31 @@ export function bartenderScript({
     { id: MORE, lines: ["Anything else?"], choices: main },
     {
       id: "who",
+      // about her; the owner's facts live in "owner"
       lines: [
-        "Alex Semachkin, from Ukraine. Coding for Windows since before it was cool to hate it.",
-        "C# and .NET mostly. C++ when something has to go fast or deep.",
+        `${bartender.name}. I've worked this counter since the first neon went up.`,
+        "Best part of the job: rain on the window and somebody asking what's in the glass.",
+        "Worst part: regulars explaining my own shelves to me.",
       ],
       choices: [
+        { label: "Who owns this place?", to: "owner" },
         { label: "What do you pour?", to: "pour" },
-        { label: "Got a GitHub?", action: "github", to: MORE },
+        { label: "Something else", to: MORE },
+      ],
+    },
+    {
+      // the "about" path: one reply from the root, and on to the menu, the shelves and the card
+      id: "owner",
+      lines: [
+        `${profile.handle}. ${profile.name} on paper. Owner, founder, and the one who writes every recipe here.`,
+        `${profile.role}. On GitHub since ${profile.since}, and it shows in the bottles.`,
+        "C# and .NET mostly, C++ when something has to go fast or deep. Every drink on the menu is one of the boss's projects.",
+      ],
+      choices: [
+        { label: "What's on the menu?", to: "menu" },
+        { label: "What's on the shelves?", to: "pour" },
+        { label: "Take a card", action: "contacts", to: MORE },
+        { label: "GitHub", action: "github", to: MORE },
         { label: "Something else", to: MORE },
       ],
     },
@@ -185,7 +209,7 @@ export function bartenderScript({
       id: "menu",
       lines: [
         "Small, fast native things. Apps that start before you finish clicking, binaries you can mail on a floppy.",
-        "Every drink is a project. The menu's on the counter, the house signatures are in the decanters on the lit shelf.",
+        "Every drink is one of the boss's projects. The menu's on the counter, the house signatures are in the decanters on the lit shelf.",
         "Order anything and I'll tell you what's in it.",
       ],
       choices: [
@@ -197,9 +221,9 @@ export function bartenderScript({
     {
       id: "pour",
       lines: [
-        "Everything on the shelves behind me. Every bottle is something I work with.",
+        "Everything on the shelves behind me. Every bottle is something the boss works with.",
         "The stronger it is, the deeper it goes. Top shelf is the hard stuff. Pick one and I'll pour you the story.",
-        "Off shift I mess with cryptography and chat bots. The tools are on the counter.",
+        "After hours the boss messes with cryptography and chat bots. The tools on the counter are the boss's too; I just keep them clean.",
       ],
       choices: [
         { label: "Show me the shelves", action: "skills", to: MORE },
@@ -208,14 +232,14 @@ export function bartenderScript({
     },
     {
       id: "reach",
-      lines: ["Cards are on the counter, take one. Or find me on GitHub, I'm there more than here."],
+      lines: [`The boss's cards are on the counter, take one. Or try GitHub: ${profile.handle} is there more than here.`],
       choices: [
         { label: "Take a card", action: "contacts", to: MORE },
         { label: "GitHub", action: "github", to: MORE },
         { label: "Something else", to: MORE },
       ],
     },
-    { id: REMARK.cards, lines: ["My card. Take one, they're free."], next: MORE },
+    { id: REMARK.cards, lines: ["The owner's card. Take one, they're free."], next: MORE },
     { id: "music", lines: ["Jukebox takes no coins tonight."], action: "music", next: MORE },
     // the drink is poured by the reply that leads here, so the line is picked at the level before it
     { id: "drink", lines: [...drinkLines(tipsy), "Last call's coming, by the way."], choices: afterDrink, pose: "laugh" },
@@ -317,7 +341,8 @@ export function bartenderScript({
       id: REMARK.abv,
       lines: [
         "The proof's on every label. The stronger the bottle, the more fundamental the skill.",
-        "Beer's a library I picked up for one job. Cask strength is what everything else stands on.",
+        "Beer's a library the boss picked up for one job. Cask strength is what everything else stands on.",
+        "Me, I'd skip the beer.",
       ],
       choices: [
         { label: "Show me the shelves", action: "skills", to: MORE },
@@ -351,7 +376,7 @@ export function bartenderScript({
     },
     {
       id: REMARK.booklet,
-      lines: ["The menu. Every drink I make, what goes into it, and where to find it."],
+      lines: ["The menu. Every drink the boss came up with, what goes into it, and where to find it."],
       next: MORE,
     },
   ];

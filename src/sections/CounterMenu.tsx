@@ -111,7 +111,7 @@ function Contents({ order, mode, setMode, at, onPick }: {
       <h2 id="menu-title" className="flex flex-col items-center gap-2">
         <NeonSign text="MENU" px={4} />
         <span className="sr-only">Menu: every project, as a drink</span>
-        <span className="font-mono text-xs text-dim">every drink is a project. pick one.</span>
+        <span className="font-mono text-xs text-dim">every drink is one of the owner's projects. pick one.</span>
       </h2>
       {sorting && (
         <div className="mt-5 flex justify-center gap-1" role="group" aria-label="Sort the drinks">

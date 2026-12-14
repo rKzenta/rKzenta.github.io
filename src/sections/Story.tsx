@@ -14,7 +14,7 @@ import { TIER_NAMES, useBac, useTipsy } from "../bar/tipsy";
 import { TipsyGhost, TipsyScene } from "../bar/TipsyScene";
 import { span, useReducedMotion, useScrollProgress } from "../bar/useScrollProgress";
 import { MORE } from "../data/dialog";
-import { profile } from "../data/profile";
+import { bartender, profile } from "../data/profile";
 import { POSE_SIZE, poseArt, type PoseName } from "../data/poseArt";
 import { barBack, barWall, street } from "../data/scenes";
 import { BackBar, CardHolder, MenuBooklet, WallLights } from "./BackBar";
@@ -119,7 +119,7 @@ const StreetScene = memo(function StreetScene({ q, standalone = false, children 
             <Pose
               src="/art/bartender-railing.png"
               pose={street.railing}
-              alt="The bartender in a long coat, leaning on the railing and looking at the city"
+              alt={`${bartender.name}, the bartender, in a long coat, leaning on the railing and looking at the city`}
               style={ditherStyle(1 - span(q, ...T.railOut), 3)}
             />
             <Pose src="/art/bartender-street.png" pose={street.door} alt="" style={ditherStyle(span(q, ...T.doorIn), 3)} />
@@ -137,7 +137,7 @@ const StreetScene = memo(function StreetScene({ q, standalone = false, children 
             <p className="font-pixel text-sm text-lilac-2">{profile.name}</p>
             <h1 className="mt-2 font-pixel text-3xl leading-tight neon-text sm:text-5xl">{profile.handle}</h1>
             <p className="mt-3 font-mono text-sm text-text sm:text-base">{profile.role}</p>
-            <p className="mt-1 font-mono text-xs text-dim">on GitHub since {profile.since}</p>
+            <p className="mt-1 font-mono text-xs text-dim">owner of the bar · on GitHub since {profile.since}</p>
           </div>
           <div
             className="absolute bottom-6 left-1/2 -translate-x-1/2 font-pixel text-xs text-lilac-2 animate-bob [text-shadow:0_1px_0_#000]"
@@ -160,12 +160,12 @@ const StreetScene = memo(function StreetScene({ q, standalone = false, children 
 });
 
 const POSE_ALT: Record<PoseName, string> = {
-  idle: "The bartender behind the counter, polishing a glass",
-  talk: "The bartender leaning on the counter, talking to you",
-  shake: "The bartender shaking a cocktail shaker over her shoulder",
-  serve: "The bartender holding out a cocktail to you",
-  reach: "The bartender reaching up to the shelf behind her",
-  pour: "The bartender pouring a cocktail",
+  idle: `${bartender.name}, the bartender, behind the counter, polishing a glass`,
+  talk: `${bartender.name}, the bartender, leaning on the counter, talking to you`,
+  shake: `${bartender.name}, the bartender, shaking a cocktail shaker over her shoulder`,
+  serve: `${bartender.name}, the bartender, holding out a cocktail to you`,
+  reach: `${bartender.name}, the bartender, reaching up to the shelf behind her`,
+  pour: `${bartender.name}, the bartender, pouring a cocktail`,
 };
 
 /** Her figure behind the counter (percent of the wall), narrower than the sprite's canvas: a click talks to her. */

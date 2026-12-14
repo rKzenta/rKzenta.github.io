@@ -3,7 +3,7 @@ import { projects, type Project } from "./projects";
 import { cocktailAbv } from "./skills";
 
 /*
- * What she says over a served drink: the project's own lore (`Project.stories`) mixed with generic lines that fit its
+ * What she says over a served drink, in her voice (the owner's recipes, the bar's lore, never "I made"): the project's own lore (`Project.stories`) mixed with generic lines that fit its
  * glass or strength. Lines come out of a shuffle bag kept in sessionStorage, so none repeats before the pool is spent.
  */
 
@@ -20,9 +20,10 @@ type OrderLine = {
 export const orderLines: OrderLine[] = [
   { line: "Funny thing about {drink}: everyone orders it for the looks and stays for what's in it." },
   { line: "I've poured {drink} for people who swore they only drink water. They came back." },
-  { line: "Somebody once asked me what's in {name}. I said: nights. A lot of nights." },
-  { line: "Every bottle in that glass came off my own shelves. No mixers from the store." },
-  { line: "Don't ask how many times I remade this one before it tasted right. The bin out back knows." },
+  { line: "Somebody once asked the boss what's in {name}. The answer was: nights. A lot of nights." },
+  { line: "Every bottle in that glass came off the boss's own shelves. No mixers from the store." },
+  { line: "Don't ask how many times the boss remade this one before it tasted right. The bin out back knows." },
+  { line: "rKzenta came up with {drink}. I just make sure it's cold." },
   { line: "{drink} got its name at three in the morning. Most good things here did." },
   { line: "A martini glass: you hold it by the stem so your hands don't warm it. Same with good code.", glass: "martini" },
   { line: "Served in a coupe, like in the old days. Some things don't need changing.", glass: "coupe" },

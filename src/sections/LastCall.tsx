@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Cocktail, type CocktailSpec } from "../bar/Cocktail";
 import { NeonSign } from "../bar/NeonSign";
 import { useTipsy } from "../bar/tipsy";
+import { bartender } from "../data/profile";
 import { SHOT } from "../data/skills";
 
 const SHOTS = 6;
@@ -81,7 +82,7 @@ export function LastCall() {
           {state === "pick" && "Go on. Pick one."}
           {state === "safe" && !survived && "Clean. Another?"}
           {survived && "You found every clean shot. Respect. The spiked one stays on the shelf."}
-          {state === "crash" && <span className="text-pink">Segmentation fault (core dumped). {sober ? "The bartender hands you water." : "The lights go out…"}</span>}
+          {state === "crash" && <span className="text-pink">Segmentation fault (core dumped). {sober ? `${bartender.name} hands you water.` : "The lights go out…"}</span>}
         </p>
         {(state === "crash" || survived) && (
           <button type="button" onClick={again} className="mt-4 cursor-pointer rounded bg-pink px-4 py-2 font-pixel text-xs text-bg hover:bg-hot">

@@ -573,7 +573,7 @@ export const CardHolder = memo(function CardHolder({ live }: { live: boolean }) 
   return (
     <Hotspot
       rect={barBack.cardHolder}
-      label="Business cards: take one"
+      label="The owner's business cards: take one"
       tag={<span className="pixel-bevel block bg-cell px-2 py-1 font-pixel text-[10px] text-hot">▸ take a card</span>}
       onClick={() => {
         say(REMARK.cards);
