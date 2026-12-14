@@ -91,6 +91,7 @@ export function Hotspot({
       aria-pressed={pressed}
       onClick={onClick}
       tabIndex={live ? 0 : -1}
+      data-hotspot
       className={`group absolute cursor-pointer outline-none hover:z-30 focus-visible:z-30 ${live ? "" : "pointer-events-none"} ${className}`}
       style={{ left: `${rect.x}%`, top: `${rect.y}%`, width: `${rect.w}%`, height: `${rect.h}%`, ...style }}
       {...data}

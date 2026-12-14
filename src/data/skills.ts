@@ -1,4 +1,5 @@
 import type { BottleShape, BottleSpec } from "../bar/Bottle";
+import type { Glass } from "../bar/Cocktail";
 import { projects, type Project } from "./projects";
 
 /*
@@ -210,6 +211,20 @@ export function cocktailAbv(p: Project): number {
   });
   return parts ? Math.round(sum / parts) : 0;
 }
+
+/**
+ * How much a drink raises the visitor's level (`tipsy.tsx` `bac`): its strength times how much the glass holds, so a
+ * stronger cocktail hits harder and a shot less than a full glass.
+ */
+export function dose(abv: number, glass: Glass = "martini"): number {
+  return (abv / 100) * (glass === "shot" ? 0.35 : 0.6);
+}
+/** "Just a drink": the house pour. */
+export const HOUSE_POUR = dose(30, "rocks");
+/** One shot of the last call roulette. */
+export const SHOT = dose(40, "shot");
+/** A project's cocktail. */
+export const projectDose = (p: Project) => dose(cocktailAbv(p), "glass" in p.cocktail ? p.cocktail.glass : "martini");
 
 /** Dev tools are not bottles: they are the bar tools on the counter. */
 export type BarToolKind = "shaker" | "spoon" | "jigger" | "strainer" | "tipjar" | "bucket";

@@ -24,6 +24,8 @@ export const street = {
   railing: { x: 30, feetY: 316, height: 200 },
   /** Pose at the bar door: 185 scene px (the door is about 210); bartender-street.png is 370 px. */
   door: { x: 79.5, feetY: 313, height: 185 },
+  /** The bar's door itself with its frame (percent of the near layer): the way back in after a blackout. */
+  doorRect: { x: 77, y: 25.8, w: 11.1, h: 56.3 },
   /** The blank board over the door, where the neon name goes (percent of the near layer). */
   sign: { x: 81.6, y: 13.5, w: 15.5, h: 12 },
   nearGlows: [

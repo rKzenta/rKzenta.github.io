@@ -1,9 +1,14 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Cocktail, type CocktailSpec } from "../bar/Cocktail";
 import { NeonSign } from "../bar/NeonSign";
 import { useTipsy } from "../bar/tipsy";
+import { SHOT } from "../data/skills";
 
 const SHOTS = 6;
+/** How long the crash shows before the lights go out, in ms. */
+const CRASH_MS = 1400;
+/** The spiked shot puts you out at least this drunk, so the door stays locked for a little while. */
+const SPIKED_BAC = 0.6;
 const COLORS: [string, string][] = [
   ["#ff5fb8", "#c2185b"], ["#c084fc", "#9d4edd"], ["#22d3ee", "#0e7490"],
   ["#fde68a", "#fb923c"], ["#4ade80", "#15803d"], ["#ffd6ec", "#ff5fb8"],
@@ -13,11 +18,13 @@ type State = "pick" | "safe" | "crash";
 
 /**
  * Last call roulette: six shots, one of them spiked with a segfault. Drink them one by one;
- * every safe shot makes the page a bit tipsier, the spiked one crashes the bar. She offers it at the counter ("Last
- * call?"), in a panel; later maybe an arcade cabinet.
+ * every safe shot is a drink, the spiked one crashes you: core dumped, you wake up outside (`useTipsy().blackout`). She
+ * offers it at the counter ("Last call?"), in a panel; later maybe an arcade cabinet.
  */
 export function LastCall() {
-  const { drink, sober } = useTipsy();
+  const { drink, blackout, sober } = useTipsy();
+  const crash = useRef(0);
+  useEffect(() => () => clearTimeout(crash.current), []);
   const [round, setRound] = useState(0);
   const [drunk, setDrunk] = useState<number[]>([]);
   const [state, setState] = useState<State>("pick");
@@ -28,10 +35,10 @@ export function LastCall() {
     setDrunk([...drunk, i]);
     if (i === spiked) {
       setState("crash");
-      sober();
+      crash.current = window.setTimeout(() => blackout(SPIKED_BAC), CRASH_MS);
     } else {
       setState("safe");
-      drink();
+      drink({ dose: SHOT });
     }
   };
   const again = () => {
@@ -74,7 +81,7 @@ export function LastCall() {
           {state === "pick" && "Go on. Pick one."}
           {state === "safe" && !survived && "Clean. Another?"}
           {survived && "You found every clean shot. Respect. The spiked one stays on the shelf."}
-          {state === "crash" && <span className="text-pink">Segmentation fault (core dumped). The bartender hands you water.</span>}
+          {state === "crash" && <span className="text-pink">Segmentation fault (core dumped). {sober ? "The bartender hands you water." : "The lights go out…"}</span>}
         </p>
         {(state === "crash" || survived) && (
           <button type="button" onClick={again} className="mt-4 cursor-pointer rounded bg-pink px-4 py-2 font-pixel text-xs text-bg hover:bg-hot">

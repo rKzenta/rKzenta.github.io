@@ -109,23 +109,74 @@
   }
 }
 
-/* Tipsy page sway, driven by data-tipsy on <html> (see tipsy.tsx). */
-[data-tipsy="1"] .tipsy-target { --sway: 0.25deg; }
-[data-tipsy="2"] .tipsy-target { --sway: 0.5deg; }
-[data-tipsy="3"] .tipsy-target { --sway: 0.9deg; }
-[data-tipsy="4"] .tipsy-target { --sway: 1.4deg; }
-[data-tipsy="5"] .tipsy-target { --sway: 2deg; }
+/* The drinks, on the scene only (tipsy.tsx, TipsyScene.tsx): data-tipsy on <html> is the tier (0 in sober mode),
+   --bac the level. The sway grows with the level; the scene scales up a little so its edges never show. */
+.tipsy-target {
+  --sway-n: clamp(0, calc((var(--bac, 0) - 0.15) / 0.85), 1);
+  --sway: calc(var(--sway-n) * 2.4deg);
+}
 html[data-tipsy]:not([data-tipsy="0"]) .tipsy-target {
   animation: sway 5s ease-in-out infinite;
-  transform-origin: 50% 40vh;
-}
-/* a blur over the whole page is expensive, so only the last drink gets it */
-html[data-tipsy="5"] .tipsy-target {
-  filter: blur(0.7px);
+  transform-origin: 50% 45%;
+  scale: calc(1 + var(--sway-n) * 0.06);
 }
 @keyframes sway {
-  0%, 100% { transform: rotate(calc(var(--sway) * -1)) translateX(calc(var(--sway) * -6)); }
-  50% { transform: rotate(var(--sway)) translateX(calc(var(--sway) * 6)); }
+  0%, 100% { transform: rotate(calc(var(--sway) * -1)) translateX(calc(var(--sway-n) * -14px)); }
+  50% { transform: rotate(var(--sway)) translateX(calc(var(--sway-n) * 14px)); }
+}
+/* tipsy and on: the edges darken, a little wine in the air (a tint, so it stays under reduced motion) */
+.tipsy-vignette {
+  opacity: 0;
+  background:
+    radial-gradient(ellipse at 50% 45%, transparent 38%, rgba(30, 0, 24, 0.75) 100%),
+    rgba(120, 20, 90, 0.08);
+  transition: opacity 1.5s;
+}
+html[data-tipsy="2"] .tipsy-vignette,
+html[data-tipsy="3"] .tipsy-vignette,
+html[data-tipsy="4"] .tipsy-vignette,
+html[data-tipsy="5"] .tipsy-vignette {
+  opacity: clamp(0.35, calc((var(--bac, 0) - 0.35) * 1.4 + 0.35), 0.95);
+}
+/* drunk and on: the second picture drifts beside the first (TipsyGhost), the hotspots wander off their things */
+.tipsy-ghost { animation: ghost-drift 7s ease-in-out infinite; }
+@keyframes ghost-drift {
+  0%, 100% { translate: calc(var(--px) * -6) calc(var(--px) * 1); }
+  50% { translate: calc(var(--px) * 6) calc(var(--px) * -1); }
+}
+html[data-tipsy="3"] [data-hotspot],
+html[data-tipsy="4"] [data-hotspot] {
+  animation: hotspot-drift 6s ease-in-out infinite;
+}
+html[data-tipsy] [data-hotspot]:nth-child(3n + 1) { animation-delay: -2s; }
+html[data-tipsy] [data-hotspot]:nth-child(3n + 2) { animation-delay: -4s; }
+@keyframes hotspot-drift {
+  0%, 100% { transform: translate(0, 0); }
+  33% { transform: translate(3px, -2px); }
+  66% { transform: translate(-2px, 2px); }
+}
+/* the Dock Flight signature effect (effects.ts): the scale is set per hotspot from the pointer */
+[data-effect="dock-flight"] [data-hotspot] { transition: scale 120ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  [data-effect="dock-flight"] [data-hotspot]:hover,
+  [data-effect="dock-flight"] [data-hotspot]:focus-visible { scale: 1.25; }
+}
+
+/* Blacking out (Outside.tsx): the eyelids close in steps, and open twice on the street, the first time not all the
+   way. Reduced motion lands on the last frame: closed, then open. */
+.eyelid { height: 0; }
+.eyes-close { animation: eyes-close 0.9s steps(4, end) forwards; }
+.eyes-wake { animation: eyes-wake 2.2s steps(12, end) forwards; }
+@keyframes eyes-close {
+  from { height: 0; }
+  to { height: 50.5%; }
+}
+@keyframes eyes-wake {
+  0% { height: 50.5%; }
+  30% { height: 30%; }
+  45% { height: 50.5%; }
+  60% { height: 50.5%; }
+  100% { height: 0; }
 }
 
 /* Crash overlay for the spiked shot. */

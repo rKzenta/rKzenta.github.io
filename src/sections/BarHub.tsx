@@ -1,12 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useMixer } from "../bar/audio/useMixer";
-import { useTipsy } from "../bar/tipsy";
+import { effectOf } from "../bar/effects";
+import { CUTOFF_TIER, useTipsy } from "../bar/tipsy";
 import { useReducedMotion } from "../bar/useScrollProgress";
 import type { DialogState, VnDialogHandle } from "../bar/VnDialog";
-import { MAX_TIPSY } from "../bar/tipsy";
 import { makingNode, REMARK, servedNode, skillNode } from "../data/dialog";
 import { countOrder } from "../data/popularity";
 import { poseArt, type PoseName } from "../data/poseArt";
+import { projects } from "../data/projects";
+import { projectDose } from "../data/skills";
 
 /*
  * The bar as a point-and-click hub: what is going on in the room, shared by the scene (hotspots, the back bar, the
@@ -120,7 +122,7 @@ export type Hub = {
   closePanel(): void;
   /**
    * Her pose, by priority: the order in the making (reach, shake, pour), the glass held out (serve), the conversation
-   * (the current node's `pose`, else talk; cutoff at the last tipsy level) until `CHAT_MS` after the dialog last moved
+   * (the current node's `pose`, else talk; cutoff from the cutoff tier on) until `CHAT_MS` after the dialog last moved
    * or while the UI is hidden or a panel is open, else idle, now and then pouring for someone else. Settled by
    * `useSettledPose`, so she never flips back and forth.
    */
@@ -146,7 +148,7 @@ function loadBlinds(): BlindsState {
 export function BarHub({ children }: { children: ReactNode }) {
   const { on, toggle, setJukeboxOpen, clink, rattle } = useMixer();
   const reduced = useReducedMotion();
-  const { drink, level } = useTipsy();
+  const { drink, tier, out } = useTipsy();
   const dialog = useRef<VnDialogHandle>(null);
   const [uiHidden, setUiHidden] = useState(false);
   const [served, setServed] = useState<string | null>(null);
@@ -165,6 +167,8 @@ export function BarHub({ children }: { children: ReactNode }) {
   const sipping = useRef(0);
   const takeAway = useRef(0);
   const steps = useRef<number[]>([]);
+  const servedRef = useRef(served);
+  servedRef.current = served;
 
   /** Stops whatever is going on with the glass: a sip, the take-away, an order in the making. */
   const stopAll = useCallback(() => {
@@ -236,7 +240,9 @@ export function BarHub({ children }: { children: ReactNode }) {
       setFill(f);
       if (f > 0) sipping.current = requestAnimationFrame(step);
       else {
-        drink();
+        const p = projects.find((q) => q.slug === servedRef.current);
+        const fx = effectOf(p?.effect);
+        if (p) drink({ dose: projectDose(p), effect: fx && p.effect ? { id: p.effect, ms: fx.ms } : undefined });
         // a beat with the empty glass, then she takes it away; a fresh one is back on the shelf
         takeAway.current = window.setTimeout(putBack, 800);
       }
@@ -295,6 +301,19 @@ export function BarHub({ children }: { children: ReactNode }) {
     setPanel(null);
   }, []);
 
+  // Blacking out: everything goes back on the shelf and the panels close (a native <dialog> would stay in the top
+  // layer, over the street).
+  useEffect(() => {
+    if (!out) return;
+    stopAll();
+    setServed(null);
+    setBottle(null);
+    setLabel(null);
+    setCard(null);
+    setPanel(null);
+    setUiHidden(false);
+  }, [out, stopAll]);
+
   // The serve pose lasts while she talks about the served drink: it ends once the dialog has been there and left.
   useEffect(() => {
     if (!serving || !talk) return;
@@ -334,7 +353,7 @@ export function BarHub({ children }: { children: ReactNode }) {
     : handing
       ? "serve"
       : talking
-        ? ((talk?.pose as BartenderPose | undefined) ?? (level >= MAX_TIPSY ? "cutoff" : "talk"))
+        ? ((talk?.pose as BartenderPose | undefined) ?? (tier >= CUTOFF_TIER ? "cutoff" : "talk"))
         : elsewhere
           ? "pour"
           : "idle";

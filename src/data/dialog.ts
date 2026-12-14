@@ -1,4 +1,5 @@
-import { MAX_TIPSY, TIPSY_LINES } from "../bar/tipsy";
+import { effectOf } from "../bar/effects";
+import { CUTOFF_TIER, TIPSY_LINES } from "../bar/tipsy";
 import type { Project } from "./projects";
 import { barTools, skills, strength } from "./skills";
 import { drawStory, firstServe } from "./stories";
@@ -14,6 +15,10 @@ export type DialogAction =
   | "music"
   | "github"
   | "drink"
+  /** A glass of water: the level drops (`useTipsy().water`). */
+  | "water"
+  /** A double, poured past the cutoff when you insist: enough to black out. */
+  | "double"
   /** Open a panel over the bar: the menu booklet, the chalkboard, the skills, the business card, the shot game. */
   | "projects"
   | "board"
@@ -43,13 +48,13 @@ export type Greeting = {
   hour: number;
   /** Visits before this one (localStorage `bar.visits`). */
   visits: number;
-  /** Drinks in, from `useTipsy().level`. */
+  /** How drunk, from `useTipsy().tier`. */
   tipsy: number;
 };
 
 /** The first line, picked by how the visitor walked in. */
 export function greetingLine({ hour, visits, tipsy }: Greeting): string {
-  if (tipsy > 0) return TIPSY_LINES[Math.min(tipsy, MAX_TIPSY)];
+  if (tipsy > 0) return TIPSY_LINES[Math.min(tipsy, CUTOFF_TIER)];
   if (visits > 0) return "Back again? Your stool's still warm.";
   if (hour < 6) return "Late one, huh? Grab a stool.";
   if (hour < 18) return "Bars don't really do daytime, but the door was open. Sit.";
@@ -79,30 +84,42 @@ export const REMARK = {
   booklet: "booklet",
   cards: "cards",
   abv: "abv",
+  /** Back in after a blackout on the street. */
+  backIn: "back-in",
 } as const;
 
-/** What she says when you order another one at `level` drinks in. */
-function drinkLines(level: number): string[] {
-  if (level === 0) return ["One on the house. Careful, they're stronger than they look."];
-  return [TIPSY_LINES[Math.min(level + 1, MAX_TIPSY)]];
+/**
+ * What she says as you drink another one at `tier`: the line is picked before the drink lands, so it looks one tier
+ * ahead.
+ */
+function drinkLines(tier: number): string[] {
+  if (tier === 0) return ["One on the house. Careful, they're stronger than they look."];
+  return [TIPSY_LINES[Math.min(tier + 1, CUTOFF_TIER)]];
 }
 
 /**
- * The bartender's script. `greeting` is fixed when she starts talking; `tipsy` and `musicOn` are read live, so the
- * drink line and the reply list follow the room.
+ * The bartender's script. `greeting` is fixed when she starts talking; `tipsy` (the tier), `musicOn` and `served` are
+ * read live, so the drink lines and the reply list follow the room. From the cutoff tier on, every reply that would
+ * pour a drink leads to `cutoff` instead (she offers water); ordering a project still makes and serves it, so its
+ * pitch, stories and links stay one click away.
  */
 export function bartenderScript({
   greeting,
   tipsy,
   musicOn,
   projects,
+  served,
 }: {
   greeting: string;
   tipsy: number;
   musicOn: boolean;
   /** Every project on the menu; each gets its order nodes. */
   projects: readonly Project[];
+  /** The project glass on the counter, if any (its signature effect is announced when it is drunk). */
+  served?: Project | null;
 }): DialogScript {
+  const cut = tipsy >= CUTOFF_TIER;
+  const water: DialogChoice = { label: "Water, please", action: "water", to: "water" };
   // The root: projects, skills, about and contacts are always one reply away (roadmap phase 11).
   const main: DialogChoice[] = [
     { label: "What's on the menu?", to: "menu" },
@@ -110,10 +127,11 @@ export function bartenderScript({
     { label: "Who are you?", to: "who" },
     { label: "How do I reach you?", to: "reach" },
     ...(musicOn ? [] : [{ label: "Put some music on", to: "music" }]),
-    { label: "Just a drink", action: "drink", to: "drink" },
+    ...(tipsy > 0 ? [water] : []),
+    cut ? { label: "Just a drink", to: "cutoff" } : { label: "Just a drink", action: "drink", to: "drink" },
   ];
   const afterDrink: DialogChoice[] = [
-    { label: "Another one", action: "drink", to: "drink" },
+    cut ? { label: "Another one", to: "cutoff" } : { label: "Another one", action: "drink", to: "drink" },
     { label: "Last call?", to: "lastcall" },
     { label: "Something else", to: MORE },
   ];
@@ -179,17 +197,30 @@ export function bartenderScript({
     // the drink is poured by the reply that leads here, so the line is picked at the level before it
     { id: "drink", lines: [...drinkLines(tipsy), "Last call's coming, by the way."], choices: afterDrink, pose: "laugh" },
     {
+      id: "cutoff",
+      lines: ["Nope. You're done for now. Nothing stronger than water until the floor stops moving."],
+      pose: "cutoff",
+      choices: [water, { label: "One more. Please.", action: "double", to: "double" }, { label: "Fine", to: MORE }],
+    },
+    { id: "double", lines: ["Fine. A double, and then you're done. Your funeral."], next: MORE, pose: "cutoff" },
+    { id: "water", lines: ["Here. Water's always on the house. Drink all of it."], next: MORE },
+    {
+      id: REMARK.backIn,
+      lines: ["There you are. You slept it off out on the gallery, in the rain.", "Sit. Water first, then we talk."],
+      next: MORE,
+    },
+    {
       id: "lastcall",
       lines: ["Six shots. One of them is spiked with a segfault. Feeling lucky?"],
       pose: "laugh",
       choices: [
-        { label: "Line them up", action: "lastcall", to: MORE },
+        cut ? { label: "Line them up", to: "cutoff" } : { label: "Line them up", action: "lastcall", to: MORE },
         { label: "Not tonight", to: MORE },
       ],
     },
     ...projects.flatMap((p): DialogNode[] => {
       const onTheBox: DialogChoice[] = [
-        { label: "Drink it", action: "sip", to: "sipped" },
+        cut ? { label: "Drink it", to: "cutoff" } : { label: "Drink it", action: "sip", to: "sipped" },
         { label: "Tell me more", to: storyNode(p.slug) },
         { label: "Open the project", action: "open", to: "served" },
         { label: "GitHub", action: "repo", to: "served" },
@@ -239,12 +270,17 @@ export function bartenderScript({
       id: "served",
       lines: ["It's yours as long as you like."],
       choices: [
-        { label: "Drink it", action: "sip", to: "sipped" },
+        cut ? { label: "Drink it", to: "cutoff" } : { label: "Drink it", action: "sip", to: "sipped" },
         { label: "Read the recipe", action: "card", to: "served" },
         { label: "Put it back", action: "putBack", to: MORE },
       ],
     },
-    { id: "sipped", lines: [...drinkLines(tipsy), "I'll put a fresh one on the shelf."], next: MORE, pose: "laugh" },
+    {
+      id: "sipped",
+      lines: [...drinkLines(tipsy), effectOf(served?.effect)?.line ?? "I'll put a fresh one on the shelf."],
+      next: MORE,
+      pose: "laugh",
+    },
     { id: REMARK.blindsDown, lines: ["Fine, no city tonight. Just us and the neon."], next: MORE },
     { id: REMARK.blindsUp, lines: ["There she is. Still raining."], next: MORE },
     { id: REMARK.blindsHalf, lines: ["Halfway. Just enough city to know it's still out there."], next: MORE },

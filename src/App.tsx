@@ -15,10 +15,9 @@ export default function App() {
     <MixerProvider>
       <TipsyProvider>
         {/* the page ends at the bar: projects, skills, contacts and the shot game open from inside it */}
-        <main className="tipsy-target overflow-x-clip">
+        <main className="overflow-x-clip">
           <Story />
         </main>
-        {/* outside <main>: the tipsy sway transforms it, which would unpin a fixed child */}
         <SoundButton />
       </TipsyProvider>
     </MixerProvider>

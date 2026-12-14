@@ -5,6 +5,7 @@ import { VnDialog } from "../bar/VnDialog";
 import { bartenderScript, greetingLine, START, type DialogAction } from "../data/dialog";
 import { profile } from "../data/profile";
 import { projects } from "../data/projects";
+import { HOUSE_POUR } from "../data/skills";
 import { useHub } from "./BarHub";
 import { OnTheBox } from "./CounterTop";
 
@@ -32,14 +33,14 @@ function visitsBefore(): number {
  */
 export function BartenderDialog({ active, className }: { active?: boolean; className?: string }) {
   const { on, toggle } = useMixer();
-  const { level, drink } = useTipsy();
+  const { tier, drink, water } = useTipsy();
   const hub = useHub();
   const glass = projects.find((p) => p.slug === hub.served);
   // Fixed when she starts talking, so the time, visit count or a wearing-off drink doesn't rewrite her first line.
-  const [greeting] = useState(() => greetingLine({ hour: new Date().getHours(), visits: visitsBefore(), tipsy: level }));
+  const [greeting] = useState(() => greetingLine({ hour: new Date().getHours(), visits: visitsBefore(), tipsy: tier }));
   const script = useMemo(
-    () => bartenderScript({ greeting, tipsy: level, musicOn: on, projects }),
-    [greeting, level, on],
+    () => bartenderScript({ greeting, tipsy: tier, musicOn: on, projects, served: glass }),
+    [greeting, tier, on, glass],
   );
 
   const onAction = useCallback(
@@ -50,7 +51,13 @@ export function BartenderDialog({ active, className }: { active?: boolean; class
           if (!on) toggle();
           break;
         case "drink":
-          drink();
+          drink({ dose: HOUSE_POUR });
+          break;
+        case "double":
+          drink({ dose: 2 * HOUSE_POUR });
+          break;
+        case "water":
+          water();
           break;
         case "projects":
         case "board":
@@ -85,7 +92,7 @@ export function BartenderDialog({ active, className }: { active?: boolean; class
           break;
       }
     },
-    [on, toggle, drink, glass, hub],
+    [on, toggle, drink, water, glass, hub],
   );
 
   return (

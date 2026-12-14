@@ -1,5 +1,6 @@
 import type { BottleSpec } from "../bar/Bottle";
 import type { CocktailSpec } from "../bar/Cocktail";
+import type { EffectId } from "../bar/effects";
 import type { SkillId } from "./skills";
 
 export type Project = {
@@ -25,6 +26,8 @@ export type Project = {
   decanter?: Partial<BottleSpec>;
   /** Lore she tells when she serves it ("rumor has it..."), mixed with the generic lines of `stories.ts`. */
   stories?: string[];
+  /** A signature effect (`bar/effects.ts`) that plays over the scene for a while once the drink is drunk. */
+  effect?: EffectId;
   /** Short tags, shown as the drink's flavor. */
   flavor: string[];
   /** Procedural pixel cocktail, or a generated image in public/art/cocktails/. */
@@ -60,6 +63,7 @@ export const projects: Project[] = [
       "Regulars put it on whichever edge of the screen they like. Some put it on two monitors at once.",
       "No runtime in it. Nothing to install, nothing to update by hand. It updates itself while you're not looking.",
     ],
+    effect: "dock-flight",
     flavor: ["light", "instant", "neon"],
     cocktail: { glass: "martini", liquid: ["#ff5fb8", "#c2185b"], garnish: "cherry" },
   },
