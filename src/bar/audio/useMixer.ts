@@ -2,7 +2,7 @@ import { createContext, createElement, useCallback, useContext, useEffect, useMe
 import { CHANNELS, closeEngine, getEngine, glide, peekEngine, taper, type Channel, type Engine } from "./engine";
 import { createLofi, type Lofi } from "./lofi";
 import { createRain, type Rain } from "./rain";
-import { createRoom, type Room } from "./room";
+import { createRoom, type Place, type Room } from "./room";
 
 export type Fader = Channel | "master";
 export type Volumes = Record<Fader, number>;
@@ -23,8 +23,10 @@ export interface Mixer {
   /** The `SoundButton` popover, so something in a scene (a radio) can open it. */
   jukeboxOpen: boolean;
   setJukeboxOpen(open: boolean): void;
-  /** A glass set down on the bar, if the sound is on. */
-  clink(): void;
+  /** A glass set down (on the bar, or raised by a guest: `vel` 0..1, `pan` -1..1), if the sound is on. */
+  clink(opts?: { vel?: number; pan?: number }): void;
+  /** Where the listener is (the street, the bar, the arcade): the crowd and the arcade's bloops follow. */
+  setPlace(place: Place): void;
   /** Ice in a shaker for `seconds`, if the sound is on. */
   rattle(seconds: number): void;
   /**
@@ -83,15 +85,16 @@ interface Rig {
 let rig: Rig | null = null;
 let suspendTimer = 0;
 
-function getRig(volumes: Volumes, muffle: number): Rig {
+function getRig(volumes: Volumes, muffle: number, place: Place): Rig {
   if (rig) return rig;
   const engine = getEngine();
   rig = { engine, lofi: createLofi(engine), rain: createRain(engine), room: createRoom(engine) };
   for (const f of FADERS) applyVolume(f, volumes[f]);
   rig.rain.setMuffle(muffle);
+  rig.room.setPlace(place);
   if (import.meta.env.DEV) {
     const { ctx, master, fade, buses } = engine;
-    window.__barAudio = { ctx, master, fade, buses, lofi: rig.lofi.stats, rain: rig.rain };
+    window.__barAudio = { ctx, master, fade, buses, lofi: rig.lofi.stats, rain: rig.rain, room: rig.room };
   }
   return rig;
 }
@@ -141,6 +144,7 @@ declare global {
       buses: Record<Channel, GainNode>;
       lofi: Lofi["stats"];
       rain: Rain;
+      room: Room;
     };
   }
 }
@@ -159,11 +163,12 @@ export function MixerProvider({ children }: { children: ReactNode }) {
   const wantOn = useRef(saved.on);
   const volumesRef = useRef(volumes);
   const muffleRef = useRef(0);
+  const placeRef = useRef<Place>("street");
 
   const turn = useCallback((next: boolean) => {
     onRef.current = next;
     setOn(next);
-    if (next) play(getRig(volumesRef.current, muffleRef.current));
+    if (next) play(getRig(volumesRef.current, muffleRef.current, placeRef.current));
     else if (rig) pause(rig);
   }, []);
 
@@ -192,8 +197,12 @@ export function MixerProvider({ children }: { children: ReactNode }) {
     rig?.rain.setMuffle(amount);
   }, []);
 
-  const clink = useCallback(() => {
-    if (onRef.current) rig?.room.clink();
+  const clink = useCallback((opts?: { vel?: number; pan?: number }) => {
+    if (onRef.current) rig?.room.clink(opts?.vel, opts?.pan);
+  }, []);
+  const setPlace = useCallback((place: Place) => {
+    placeRef.current = place;
+    rig?.room.setPlace(place);
   }, []);
   const rattle = useCallback((seconds: number) => {
     if (onRef.current) rig?.room.rattle(seconds);
@@ -218,8 +227,8 @@ export function MixerProvider({ children }: { children: ReactNode }) {
   }, [turn]);
 
   const value = useMemo<Mixer>(
-    () => ({ on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, setJukeboxOpen, clink, rattle, spectrum }),
-    [on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, clink, rattle, spectrum],
+    () => ({ on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, setJukeboxOpen, clink, setPlace, rattle, spectrum }),
+    [on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, clink, setPlace, rattle, spectrum],
   );
   return createElement(MixerContext.Provider, { value }, children);
 }
