@@ -11,7 +11,8 @@ Needs OPENAI_API_KEY in the environment. Raw results go to tools/art/out/ (not c
     python tools/art/generate.py scenes [final] [name...]   (street and bar background layers)
     python tools/art/generate.py scenes3 [name...] | scenes3 final <name>=<variant>...   (round 3 street)
     python tools/art/generate.py bar-plate   (the bar wall emptied of its props, for slice.py)
-    python tools/art/generate.py brick   (tileable brick wall for the shelves)
+    python tools/art/generate.py arcade [dir...] | arcade mix [dir...] | arcade combo [variant...] | arcade final <draft> [lamp...] | arcade-shelf [light...] | arcade-tune | arcade-belt [variant...] | arcade-settle | arcade-restore | arcade-plant | arcade-cabinet [final <v>] | arcade-plate   (the arcade corner, phase 09)
+    python tools/art/generate.py brick  (tileable brick wall for the shelves)
     python tools/art/generate.py relight [railing|street|bar]   (the finals relit for the dark scenes)
     python tools/art/generate.py poses [name...] | poses final <name>=<variant>...   (bar poses, then poses.py)
     python tools/art/generate.py blink [name...]   (the bar poses with closed eyes, for the blink patches)
@@ -182,6 +183,93 @@ def main(argv):
     elif cmd == "bar-plate":
         # The empty room under the bar's props (scene-bar-plate.png), from the source of bar-back.png.
         edit([OUT / "scene-bar2-violet.png"], prompts.BAR_PLATE, "scene-bar-plate", size="1536x1024",
+             background="opaque")
+    elif cmd == "arcade":
+        # Phase 09: the arcade corner, the bar wall as style reference. Drafts: draft-arcade-<dir>.png, one per
+        # direction in prompts.ARCADE_DIRS. "arcade final <dir>" redraws the chosen one (scene-arcade.png).
+        ref = OUT / "scene-bar2-violet.png"
+        if args[:1] == ["final"]:
+            # a direction ("corner") or a round 2 mix draft ("mix-platform-1")
+            name = args[1]
+            room = name.removeprefix("mix-").rsplit("-", 1)[0] if name.startswith("mix-") else name
+            if name.startswith("combo-"):
+                text = prompts.ARCADE_COMBO + prompts.ARCADE_COMBO_VARIANTS[name.removeprefix("combo-").rsplit("-", 1)[0]]
+            elif name.startswith("mix-"):
+                text = prompts.ARCADE_MIX + prompts.ARCADE_MIX_ROOMS[room]
+            else:
+                text = prompts.ARCADE_DIRS[name]
+            # optional lamp variants (prompts.ARCADE_LAMP): one final per name, scene-arcade-<lamp>.png
+            lamps = args[2:]
+            def one(lamp):
+                fix = prompts.ARCADE_FINAL_FIX + prompts.ARCADE_LAMP[lamp] if lamp else ""
+                edit([OUT / f"draft-arcade-{name}.png", ref], prompts.ARCADE + text + prompts.ARCADE_FINAL + fix,
+                     f"scene-arcade-{lamp}" if lamp else "scene-arcade", size="1536x1024", background="opaque")
+            with ThreadPoolExecutor(max(1, len(lamps))) as pool:
+                list(pool.map(one, lamps or [None]))
+        elif args[:1] == ["combo"]:
+            # round 3: draft-arcade-combo-<variant>-0/1, one room from three round 2 drafts
+            refs = [OUT / f"draft-arcade-mix-{n}-0.png" for n in ("platform", "shadows", "rain-window")] + [ref]
+            names = args[1:] or list(prompts.ARCADE_COMBO_VARIANTS)
+            with ThreadPoolExecutor(len(names)) as pool:
+                list(pool.map(lambda n: edit(refs, prompts.ARCADE + prompts.ARCADE_COMBO + prompts.ARCADE_COMBO_VARIANTS[n],
+                                             f"draft-arcade-combo-{n}", size="1536x1024", quality=DRAFT_QUALITY,
+                                             model=DRAFT_MODEL, background="opaque", n=2), names))
+        elif args[:1] == ["mix"]:
+            # round 2: draft-arcade-mix-<room>-0/1, a room draft with the arch and mood of draft-arcade-corner
+            names = args[1:] or list(prompts.ARCADE_MIX_ROOMS)
+            with ThreadPoolExecutor(len(names)) as pool:
+                list(pool.map(lambda n: edit([OUT / f"draft-arcade-{n}.png", OUT / "draft-arcade-corner.png", ref],
+                                             prompts.ARCADE + prompts.ARCADE_MIX + prompts.ARCADE_MIX_ROOMS[n],
+                                             f"draft-arcade-mix-{n}", size="1536x1024", quality=DRAFT_QUALITY,
+                                             model=DRAFT_MODEL, background="opaque", n=2), names))
+        else:
+            names = args or list(prompts.ARCADE_DIRS)
+            with ThreadPoolExecutor(len(names)) as pool:
+                list(pool.map(lambda n: edit([ref], prompts.ARCADE + prompts.ARCADE_DIRS[n], f"draft-arcade-{n}",
+                                             size="1536x1024", quality=DRAFT_QUALITY, model=DRAFT_MODEL,
+                                             background="opaque"), names))
+    elif cmd == "arcade-shelf":
+        # the full-width recess over the sofa: scene-arcade-shelf-<light>.png, edits of scene-arcade-niche.png
+        names = args or list(prompts.ARCADE_SHELF_LIGHT)
+        with ThreadPoolExecutor(len(names)) as pool:
+            list(pool.map(lambda n: edit([OUT / "scene-arcade-niche.png"], prompts.ARCADE_SHELF + prompts.ARCADE_SHELF_LIGHT[n],
+                                         f"scene-arcade-shelf-{n}", size="1536x1024", background="opaque"), names))
+    elif cmd == "arcade-tune":
+        # the chosen recess, dimmer and with drinks: scene-arcade-tuned-0/1.png
+        edit([OUT / "scene-arcade-shelf-strip.png"], prompts.ARCADE_SHELF_TUNE, "scene-arcade-tuned", size="1536x1024",
+             background="opaque", n=2)
+    elif cmd == "arcade-belt":
+        # belt lights and fewer cabinets: scene-arcade-belt-<variant>.png, edits of scene-arcade-tuned-1.png
+        names = args or list(prompts.ARCADE_BELT_VARIANTS)
+        with ThreadPoolExecutor(len(names)) as pool:
+            list(pool.map(lambda n: edit([OUT / "scene-arcade-tuned-1.png"], prompts.ARCADE_BELT + prompts.ARCADE_BELT_VARIANTS[n],
+                                         f"scene-arcade-belt-{n}", size="1536x1024", background="opaque"), names))
+    elif cmd == "arcade-settle":
+        # the chosen room: scene-arcade-settled-0/1.png (two-cab-niche's layout with tuned-1's recess light)
+        edit([OUT / "scene-arcade-belt-two-cab-niche.png", OUT / "scene-arcade-tuned-1.png"], prompts.ARCADE_SETTLE,
+             "scene-arcade-settled", size="1536x1024", background="opaque", n=2)
+    elif cmd == "arcade-restore":
+        # clean furniture and styled cabinets: scene-arcade-restored-0/1.png, an edit of scene-arcade-settled-0.png
+        edit([OUT / "scene-arcade-settled-0.png", OUT / "draft-arcade-mix-platform-0.png",
+              OUT / "draft-arcade-mix-rain-window-0.png"], prompts.ARCADE_RESTORE, "scene-arcade-restored",
+             size="1536x1024", background="opaque", n=2)
+    elif cmd == "arcade-plant":
+        # a plant in the empty corner: scene-arcade-plant-0/1.png, an edit of scene-arcade-restored-1.png
+        edit([OUT / "scene-arcade-restored-1.png"], prompts.ARCADE_PLANT, "scene-arcade-plant", size="1536x1024",
+             background="opaque", n=2)
+    elif cmd == "arcade-cabinet":
+        # the Memory Leak cabinet up close: drafts draft-arcade-cabinet-0/1, "arcade-cabinet final <v>" the final
+        ref = OUT / "scene-arcade.png"
+        if args[:1] == ["final"]:
+            edit([OUT / f"draft-arcade-cabinet-{args[1] if len(args) > 1 else 0}.png", ref],
+                 prompts.ARCADE_CABINET + prompts.ARCADE_CABINET_FINAL, "scene-arcade-cabinet", size="1024x1536",
+                 background="opaque")
+        else:
+            edit([ref], prompts.ARCADE_CABINET, "draft-arcade-cabinet", size="1024x1536", quality=DRAFT_QUALITY,
+                 model=DRAFT_MODEL, background="opaque", n=2)
+    elif cmd == "arcade-plate":
+        # the arcade emptied of its props (scene-arcade-plate.png), for slice.py
+        edit([OUT / "scene-arcade.png"], prompts.ARCADE_PLATE, "scene-arcade-plate", size="1536x1024",
              background="opaque")
     elif cmd == "poses":
         # Bar poses for the pose state machine (roadmap phase 06), the relit bar pose as the character reference.

@@ -435,6 +435,262 @@ BAR_PLATE = (
     "counter. No people, no animals, no readable words. The window glass stays one flat pure green #00FF00."
 )
 
+# Phase 09: the arcade corner left of the bar, a second straight-on wall on the same grid. The bar wall
+# (scene-bar2-violet.png) is the reference for the style, palette and pixel size. Code draws the cabinet screens and
+# marquees, the CRT picture and anything with words, so those stay black or blank.
+ARCADE = (
+    "Draw a NEW room in exactly the same style, pixel size and palette as the input image (the reference, the bar "
+    "this room belongs to): highly detailed pixel art in the style of late-80s Japanese PC-98 adventure games and "
+    "modern cyberpunk pixel art, small crisp pixels as on a 512x341 canvas, hard pixel edges, no anti-aliasing, no "
+    "blur, ordered dithering. The same violet-plum brick, dark wood and string of tiny warm fairy lights as the "
+    "reference, so it reads as the next corner of the same bar, not a separate place. "
+    "It is MUCH DARKER than the reference: low-key, most of the room sinks into deep violet-black shadow, light comes "
+    "only in small pools (a lamp, a neon tube, the glow of the cabinet marquees); this corner is a quiet side nook, "
+    "not the main room, slightly worn and lived-in, not polished. "
+    "The room has depth: we see into a corner, part of the side walls and the floor going back, not a flat wall. "
+    "Arcade cabinets have completely BLANK marquees (lit, no picture, no letters) and screens that are flat solid "
+    "black rectangles. Any TV screen is flat solid black. Posters show fictional games as illustrations only "
+    "(silhouettes, a city, a bartender's glass, mechs, music notes), with no letters, no logos, no titles. "
+    "No people, no characters, no animals, no readable letters, numbers or words anywhere. The image is filled "
+    "edge to edge. "
+)
+# Eight directions for the arcade corner (round 1 was a flat wall, too bright and tidy): camera, furniture and light
+# vary on purpose, the user picks what clicks.
+ARCADE_DIRS = {
+    "corner": (
+        "One-point perspective into a corner: the back wall in the middle, the left side wall receding toward us. "
+        "Three cabinets stand along the left side wall, angled in perspective, their marquees glowing magenta, teal "
+        "and amber. In the right foreground the back of a black leather sofa faces a small CRT on a low cabinet with a "
+        "console. A brick archway post at the right edge leads back into the bar."
+    ),
+    "two-walls": (
+        "Two-point view straight into the corner where two walls meet in the middle of the image. On the left wall a "
+        "row of four cabinets going back in perspective; on the right wall a low TV bench with a CRT and game "
+        "consoles, a shelf of cartridges above. A dark oxblood leather sofa and a low coffee table with controllers, "
+        "cans and an ashtray in the foreground. One hanging lamp with a warm shade."
+    ),
+    "alcove": (
+        "Seen through a wide brick archway from the bar: the arch frames the image, its right post and the bar's brick "
+        "wall at the right edge; beyond the arch a dim, lower-ceilinged alcove, one step down, with two cabinets at "
+        "the back and a black leather couch along the left wall under framed game posters. A single pendant lamp."
+    ),
+    "rain-window": (
+        "A dim back corner with a window in the side wall: rain streaking on the glass, the city lights blurred "
+        "beyond it (the window glass may show a dark rainy city). Cabinets along the back wall, a claw machine and a "
+        "drinks vending machine glowing faintly, a deep black leather sofa with a cushion, a low wooden table with "
+        "a can and a bowl of snacks, a patterned dark carpet."
+    ),
+    "posters": (
+        "A cramped nook whose walls are covered from floor to ceiling with framed and pinned posters of fictional "
+        "indie games (a cyberpunk bartending story, a rhythm game, a mech game, a space shooter), illustrations "
+        "only. A chunky CRT on a low table with consoles and tangled cables, two cabinets squeezed in the corner, a "
+        "dark teal velvet sofa seen from the side, a worn rug, a stack of game boxes."
+    ),
+    "lounge": (
+        "A long view down a narrow lounge: a row of five cabinets recedes along the left wall to a dark far end, a "
+        "low black leather chesterfield sofa on the right with a coffee table, a thin pink neon tube along the "
+        "ceiling edge. The far end of the room disappears into darkness."
+    ),
+    "platform": (
+        "A corner raised two steps above the bar floor, edged with a brass rail; on the platform three cabinets and "
+        "a dark burgundy leather sofa; along the wall a narrow drink rail with a few empty glasses and coasters, as "
+        "in a bar. Framed game posters above the sofa, a pendant lamp, the steps in the foreground."
+    ),
+    "shadows": (
+        "Almost dark: the corner is lit only by the faint glow of three cabinet marquees and one small green-shaded "
+        "lamp; a dark bottle-green leather sofa and an armchair barely visible, a CRT on a cart, posters half lost in "
+        "shadow, the floor reflecting the marquee colors. Very moody and quiet."
+    ),
+}
+# Round 2 (user's pick): the arch and mood of "corner" with the rooms of four other directions. Refs: the room's
+# draft, then draft-arcade-corner, then the bar wall.
+ARCADE_MIX = (
+    " Combine the input images into one new room. Take the room itself (layout, furniture, camera, depth) from the "
+    "FIRST image. Take from the SECOND image only its brick archway post at the right edge, the passage back to the "
+    "bar: keep it a NARROW strip, about one tenth of the width at the right edge, not a big arch framing the scene; "
+    "and take its mood: dim, worn, warm pools of light in deep violet shadow. Match the THIRD image's palette, "
+    "brick and pixel size. "
+)
+ARCADE_MIX_ROOMS = {
+    "two-walls": "Keep the first image's oxblood leather sofa, coffee table with controllers and cans, the TV bench, "
+                 "the row of cabinets and the shelf of cartridges.",
+    "rain-window": "Keep the first image's rainy window, claw machine, drinks vending machine, black leather sofa "
+                   "and low table; the window shows a dark rainy city.",
+    "platform": "Keep the first image's raised platform with the brass rail, the cabinets, the burgundy chesterfield "
+                "and the drink rail with glasses; the steps may be lower so they take less of the image.",
+    "shadows": "Keep the first image's green leather sofa and armchair, green-shaded lamp, CRT on a cart and the "
+               "cabinets, but make it noticeably brighter than the first image: the furniture and posters must read "
+               "clearly, while the corner stays dim and moody.",
+}
+# Round 3 (user's notes on round 2): one room from three drafts. Refs: mix-platform-0, mix-shadows-0,
+# mix-rain-window-0, then the bar wall.
+ARCADE_COMBO = (
+    " Combine the first three input images into ONE new room; match the fourth image's palette, brick and pixel "
+    "size. From the FIRST image take the overall mood and camera, the narrow brick archway post at the right edge "
+    "(the passage back to the bar, about one tenth of the width), the narrow drink rail along the wall with a few "
+    "glasses and a bar stool in front of it, the tufted dark leather chesterfield sofa, the look of the arcade "
+    "cabinets and the framed posters; but NO raised platform and no steps: the floor is level. From the SECOND image "
+    "take the brick wall and its posters. From the THIRD image take the variety: a drinks vending machine and a claw "
+    "machine next to the cabinets, a small TV hanging on the wall (screen flat solid black), a low table in front of "
+    "the sofa with a can and a bowl of snacks on it, and a patterned rug under it. Three arcade cabinets with blank "
+    "lit marquees in different colors (magenta, teal, amber) and flat solid black screens. Dim, worn, cozy, warm "
+    "pools of light in deep violet shadow, but every object reads clearly. "
+)
+ARCADE_COMBO_VARIANTS = {
+    "gloss-corner": "The low table is NOT wood: a black polished table, a glossy black top with sharp reflections of "
+                    "the neon. The small TV hangs high in the corner on a wall bracket, angled toward the sofa.",
+    "lacquer-corner": "The low table is NOT wood: it matches the bar counter, a dark lacquered top with a thin brass "
+                      "edge and a metal base. The small TV hangs high in the corner on a wall bracket, angled toward "
+                      "the sofa.",
+    "gloss-wall": "The low table is NOT wood: a black polished table, a glossy black top with sharp reflections of "
+                  "the neon. The small TV hangs flat on the brick wall above the drink rail.",
+    "lacquer-wall": "The low table is NOT wood: it matches the bar counter, a dark lacquered top with a thin brass "
+                    "edge and a metal base. The small TV hangs flat on the brick wall above the drink rail.",
+}
+ARCADE_FINAL = (
+    " Redraw the first input image as the final version: keep exactly the same composition, camera, layout, objects "
+    "and darkness; match the second image's palette and pixel size; sharpen the pixel art into small crisp pixels and "
+    "add fine detail. Keep the cabinet screens and the TV screen flat solid black, the marquees blank, no letters."
+)
+# The user's changes to the chosen draft (combo-lacquer-corner-1): the claw machine goes, the vending machine takes its
+# place (so drinks can be bought while someone plays), the wall where it stood stays bare; the lamp stood on the sofa.
+ARCADE_FINAL_FIX = (
+    " Changes to the first image: remove the claw machine; move the drinks vending machine into the place where the "
+    "claw machine stood, right of the three arcade cabinets; where the vending machine stood before (between the "
+    "sofa and the cabinets) leave only the empty brick wall, nothing in its place, so that corner breathes. "
+    "Nothing stands on the sofa. "
+)
+ARCADE_LAMP = {
+    "niche": "Above the left end of the sofa, a shallow arched niche set into the brick wall, lit warmly from inside, "
+             "with the green-shaded lamp standing in it and a little decor: a small plant, a stack of game cartridges "
+             "and a tiny figurine.",
+    "sconce": "Instead of a table lamp, a brass wall sconce with a green glass shade is mounted on the brick wall "
+              "above the left end of the sofa, throwing a warm cone of light down the wall onto the sofa.",
+}
+# The niche the user meant: a recess along the whole left wall above the sofa, not a small arch. Edits of
+# scene-arcade-niche.png, one per lighting idea.
+ARCADE_SHELF = (
+    "Edit the input image and change only the left wall above the sofa: replace the small arched niche with one long "
+    "rectangular recess cut into the brick wall, running the WHOLE width of the left wall, from the left edge of the "
+    "image to the first arcade cabinet; its top just under the bottom edge of the posters, its bottom just above the "
+    "sofa's backrest; it has depth: a brick back, a darker inner top, and a flat dark wood ledge as its floor. On the "
+    "ledge, spread out with space between them: a stack of game cartridges, the small robot figurine, a small potted "
+    "plant, a few game boxes, a retro handheld console. "
+    "Keep everything else exactly as it is: same composition, objects, pixel grid, colors and lighting; the arcade "
+    "screens and the TV screen stay flat solid black, the marquees blank, no readable words. "
+)
+ARCADE_SHELF_LIGHT = {
+    "two-lamps": "Two identical green-shaded brass banker's lamps stand on the ledge, one near each end, each "
+                 "throwing a warm pool of light on the brick behind it.",
+    "strip": "No lamps: the recess is lit from inside by a hidden warm amber LED strip along its top edge, an even "
+             "warm glow along the whole back wall of the recess.",
+    "neon-lamps": "Two small lamps of a different style stand on the ledge, one near each end: retro mushroom-shaped "
+                  "lamps with frosted pink-violet glass domes, glowing softly.",
+}
+# The user's pick: the LED strip recess, dimmer, with drinks on the ledge (it is still a bar).
+ARCADE_SHELF_TUNE = (
+    "Edit the input image and change only the recess above the sofa: make its amber LED glow much dimmer and softer, "
+    "about half as bright, a low warm glow that fades toward the bottom of the recess, so the recess no longer "
+    "outshines the arcade marquees; and add two cocktails standing on the ledge among the things already there: a "
+    "martini glass with a pale pink drink and a short rocks glass with an amber drink and ice, each on a small "
+    "coaster. Keep everything else exactly as it is: same composition, objects, pixel grid, colors and lighting; the "
+    "arcade screens and the TV screen stay flat solid black, the marquees blank, no readable words."
+)
+# Round 5 (the dimmed strip felt too dark, the corner too cramped): retro Edison belt lights and one cabinet less.
+# Edits of scene-arcade-tuned-1.png.
+ARCADE_BELT = (
+    "Edit the input image. Make the whole room a little brighter, about as bright as a cozy dim bar: the furniture, "
+    "posters and floor read clearly, the shadows stay violet. Keep the composition, the objects on the ledge (the "
+    "two cocktails included), the pixel grid and the palette; the arcade screens and the TV screen stay flat solid "
+    "black, the marquees blank, no readable words. "
+)
+BELT_IN_NICHE = (
+    "Remove the LED strip in the recess above the sofa; instead a retro Edison belt light (a black cable with "
+    "clear-glass bulbs with glowing warm filaments, about a hand apart) hangs along the top inner edge of the recess "
+    "in shallow loops, the bulbs dangling, lighting the shelf and the brick behind it in warm pools. "
+)
+BELT_ON_CEILING = (
+    "A retro Edison belt light (a black cable with clear-glass bulbs with glowing warm filaments) hangs across the "
+    "ceiling of the room in three long sagging swags from the left wall to the right, the bulbs warm and soft, giving "
+    "the room depth like a bar's patio lights. "
+)
+SOFT_STRIP = "Keep the LED strip in the recess, at a medium, soft warm brightness. "
+ONE_CABINET_LESS = (
+    "Remove the left arcade cabinet (the magenta one nearest the sofa): only the teal and the amber cabinets remain, "
+    "where they stand now; where the magenta one stood, show the brick wall and the floor, so the corner has room to "
+    "breathe. "
+)
+ARCADE_BELT_VARIANTS = {
+    "niche": BELT_IN_NICHE,
+    "ceiling": BELT_ON_CEILING + SOFT_STRIP,
+    "both": BELT_IN_NICHE + BELT_ON_CEILING,
+    "two-cab-niche": ONE_CABINET_LESS + BELT_IN_NICHE,
+    "two-cab-ceiling": ONE_CABINET_LESS + BELT_ON_CEILING + SOFT_STRIP,
+}
+# The user's pick: two-cab-niche's layout, tuned-1's soft LED strip in the recess, a brightness between the two.
+ARCADE_SETTLE = (
+    "Edit the first image. Remove the hanging Edison bulbs and their cable from the recess above the sofa; light the "
+    "recess instead with a hidden LED strip along its top edge, exactly like the recess in the second image: a soft, "
+    "low warm amber glow on the brick that fades toward the ledge. No bulbs anywhere. Make the whole room's "
+    "brightness halfway between the first image (brighter) and the second image (darker): the furniture and posters "
+    "still read, the shadows are deeper and more violet than in the first image, less pink. Keep the first image's "
+    "layout exactly: two arcade cabinets (teal and amber), the vending machine, the sofa, the table, the rug, the "
+    "drink rail and stool, the posters, the TV and every object on the ledge, at the same places, same pixel grid. "
+    "The arcade screens and the TV screen stay flat solid black, the marquees blank, no readable words."
+)
+# The furniture looked worn out; in a bar everything is kept neat. The cabinets get their own side art again, like
+# the left cabinet of mix-platform-0 (moon and mountains) and the cabinet of mix-rain-window-0 (diagonal stripes).
+ARCADE_RESTORE = (
+    "Edit the first image. Restore the furniture to a well-kept, clean state, as in a neat bar: the chesterfield "
+    "sofa's leather is smooth and polished, with no cracks, tears, scuffs or peeling; the two arcade cabinets and the "
+    "vending machine have clean intact paint, no scratches, cracks or rust. Give each arcade cabinet its own "
+    "illustrated side art and color scheme: the teal cabinet gets a painted side panel with a big moon over layered "
+    "mountains, like the left cabinet in the second image; the amber cabinet gets bold diagonal stripes and a "
+    "starburst, like the cabinet in the third image. Their marquees stay blank (no letters), the screens flat solid "
+    "black. Keep everything else exactly as in the first image: composition, layout, objects, pixel grid, colors, "
+    "the soft LED strip in the recess and the brightness. No readable words."
+)
+# The empty corner between the sofa's right end and the teal cabinet: one plant, not more clutter.
+ARCADE_PLANT = (
+    "Edit the input image and add only one thing: in the empty corner where the two walls meet, between the right "
+    "end of the sofa and the teal arcade cabinet, a tall potted plant on the floor (a fiddle-leaf fig or a slim "
+    "palm in a dark ceramic pot), partly in shadow, its leaves reaching about the height of the recess. Keep "
+    "everything else exactly as it is: same composition, objects, pixel grid, colors, brightness and lighting; the "
+    "arcade screens and the TV screen stay flat solid black, the marquees blank, no readable words."
+)
+# The Memory Leak cabinet up close (the arcade panel): the teal cabinet of the corner seen straight on. Code puts the
+# game in the screen hole (flat green, keyed out) and the name on the blank marquee.
+ARCADE_CABINET = (
+    "Highly detailed pixel art in exactly the same style, palette and pixel size as the input image (the arcade corner "
+    "of a small neon bar): late-80s PC-98 adventure games and modern cyberpunk pixel art, crisp pixels, no blur, "
+    "ordered dithering. One upright arcade cabinet seen straight on and close, filling the image from top to bottom, "
+    "centered, a tall portrait composition: the teal cabinet of the input image, well kept and clean, its side panels "
+    "painted with a big pink moon over layered violet mountains and stars, chrome trim and a teal glow on the edges. "
+    "From top to bottom: a lit marquee panel that is completely BLANK (an even soft teal glow, no picture, no letters); "
+    "a thick dark bezel around a big screen; the screen itself is one flat solid pure green #00FF00 rectangle with "
+    "slightly rounded corners, nothing on it; a sloped control panel with a red ball-top joystick on the left and six "
+    "round arcade buttons (pink, yellow, teal) on the right, two small start buttons; under it a coin door with two "
+    "glowing coin slots, a kick plate at the bottom. Behind the cabinet only the dark violet brick wall, dim. No "
+    "people, no animals, no readable letters, numbers or logos anywhere."
+)
+ARCADE_CABINET_FINAL = (
+    " Redraw the first input image as the final version: keep exactly the same composition, cabinet and proportions; "
+    "sharpen it into small crisp pixels and add fine detail (worn-in but clean paint, screws, chrome edges, button "
+    "highlights). The screen stays one flat solid pure green #00FF00 rectangle, the marquee blank, no letters."
+)
+ARCADE_PLATE = (
+    "Edit the input image: remove every loose object and keep the room. Same room, same camera, same framing, same "
+    "pixel grid, same palette and lighting, every wall, edge, the recess and the archway at exactly the same place. "
+    "Remove: the sofa, the low table with the can and the bowl, the rug, both arcade cabinets, the drinks vending "
+    "machine, the bar stool, the glasses on the drink rail, the TV and its wall bracket, all five framed posters, "
+    "both hanging plants and the small shelf with bottles, the tall potted plant in the corner, and every object on "
+    "the recess ledge (cartridges, figurine, plant, cocktails, game boxes, handheld). Where they were, continue the "
+    "violet brick walls, the wooden floor and its reflections, with the same light falling on them. Keep: the brick "
+    "walls, the empty recess with its ledge and its soft LED glow, the narrow drink rail itself (empty), the "
+    "archway post at the right, the ceiling and the string of fairy lights. No people, no animals, no readable "
+    "words."
+)
+
 # GitHub avatar: a square bust in the bar, made for a small circle (face centered, big and readable).
 AVATAR_BASE = (
     "Square profile picture. Highly detailed anime pixel art in the style of late-80s Japanese PC-98 visual novels "
