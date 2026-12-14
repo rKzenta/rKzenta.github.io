@@ -20,3 +20,30 @@ Part of the roadmap, see [README](README.md) for the decisions and the phase ord
 - "Cipher Sour" and "Bot Fizz" are skill cocktails in today's `skills.ts`, not projects, and they disappear with phase
   04. Signature effects are keyed to `Project.effect`, so only NeoDock's "Dock Flight" has one for now; the other two
   stay as ideas for future projects (or for skill bottles, if a bottle tasting gets an effect).
+
+## Checklist (done 2026-12-14)
+- [x] Continuous `bac` 0..1.2 in `tipsy.tsx`: doses from ABV × glass volume (`skills.ts` `dose`), decay per second,
+  3.6x faster outside, sessionStorage `bar.tipsy`; only the tier is React state.
+- [x] Tiers on the scene only (`TipsyScene`, `TipsyGhost`, `bar.css`): sway from 0.15, vignette + chromatic
+  aberration from 0.35, double vision + hotspot drift + *hic* from 0.55, cutoff from 0.8 (her `cutoff` pose, water),
+  blackout from 1. The dialog, drawer and panels are outside the wrapper.
+- [x] Blackout → `Outside`: eyelids close, wake up on the street (standalone view on the door), lens rain, fast
+  sobering, the door opens under 0.4 (user decision: no early "she lets you in"), she greets you back.
+- [x] Signature effects: `src/bar/effects.ts`, `Project.effect`; NeoDock's Dock Flight (30 s dock magnification).
+- [x] Water at any time ("Water, please", −0.3); a sober mode toggle in the drawer (no effects, no blackout).
+- [x] Reduced motion: no sway, drift, ghosts or rain motion on the lens; tints only; straight cuts to the street.
+
+## Notes from the session (2026-12-14)
+- The spiked Last Call shot now blacks you out (core dumped) at bac 0.6 at least, so the door waits ~10 s (user
+  decision); in sober mode it just crashes the game.
+- With the cutoff at 0.8 and the house pour at 0.18, plain drinking could never reach 1, so the cutoff offers "One
+  more. Please." → a double (0.36), the way to black out on purpose. A blackout from drinking sets bac to 1.0, so the
+  door opens after about 33 s.
+- The sway used to transform `<main>` (dialog and HUD too); it is on the scene wrappers now.
+- Reduced motion was checked in code only (the browser pane can't emulate it): the global `bar.css` rule stops the
+  sway, drift and eyelid animations, `TipsyGhost` and `LensRain` motion check `useReducedMotion`.
+
+## Follow-ups
+The user's review (2026-12-14): the blackout transition stays, but being thrown out and made to wait each time is to
+be reworked. The current behavior stays until [phase 15](15-drinking-v3.md), which collects the ideas (morning, bar
+time, soft warnings, outside as a place, mini-games, hangover, retro crash).

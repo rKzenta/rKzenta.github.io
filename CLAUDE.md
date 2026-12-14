@@ -29,7 +29,8 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
 - Skills are bottles on the back shelves, their strength (ABV) is how fundamental the skill is; projects are cocktails
   whose ingredients are skill bottles.
 - Art cost order: code-drawn/procedural → sliced from existing art → one sprite sheet per batch → a single API call
-  only for hero pieces (bartender poses, empty room plates).
+  only for hero pieces (bartender poses, empty room plates). Exception: the counter close-ups (menu, shot game, the
+  things on the counter) become rendered images in perspective (phase 13).
 - A visitor reaches projects, skills, about and contacts within 2 clicks from her dialog; no information lives only
   inside a game or an effect.
 
@@ -37,12 +38,23 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
 
 - `src/bar/`: the shared neon bar kit. **Source of truth**; `NeoDock/site/src/bar/` is a copy, keep them in step.
   - `bar.css`: Tailwind `@theme` (colors, fonts, keyframes) and utilities (`neon-text`, `neon-box`, `neon-glow`,
-    `scanlines`, `pixelated`), rain, tipsy sway, glitch.
+    `scanlines`, `pixelated`), rain, the drink effects (scene sway and vignette from `--bac`, ghost drift, hotspot drift
+    and Dock Flight's scale on `[data-hotspot]`, the blackout eyelids), glitch.
   - `pixelFont.ts`: the 5x7 `GLYPHS` table (6 px advance) and `drawText(ctx, text, x, y, color)` / `textWidth` for
     canvas; the 3x5 `SMALL_GLYPHS` (4 px advance, capitals and digits) with `drawSmall(ctx, text, x, y, color, pixel?)`
     (`pixel(x, y)` may skip a pixel or recolor it: chalk) / `smallWidth`. `NeonSign` (the font as a glowing SVG word), `DialogBox` (VN typewriter; plain `lines` loop, `onEnd` ends
     instead, `children` render under the text, as a function they get `{index, done, last}`), `PixelSprite` (char-grid
-    sprites), `tipsy.tsx` (drink level context), `useScrollProgress` (+ `useReducedMotion`, `span`), `random.ts` (seeded PRNG).
+    sprites), `tipsy.tsx` (how drunk: `bac` 0..1.2 in a
+    ref, each drink adds its `dose`, wearing off every second, 3.6x faster outside (`setOutside`); written to `--bac`
+    and `data-tipsy` (the tier, 0 in sober mode) on `<html>`, so only tier changes re-render; tiers sober / buzzed
+    0.15 / tipsy 0.35 / drunk 0.55 / cut off 0.8 / out 1 (`blackout`, `comeBack`, the door opens under `DOOR_BAC`);
+    `water()`, signature `effect {id, until}`, `drinks`; sober mode (localStorage `bar.sober`) turns every effect and
+    the blackout off; sessionStorage `bar.tipsy`; `useBac(step)` for meters; `TIPSY_LINES` by tier),
+    `TipsyScene` (wrap a scene, never the HUD, in it: the sway, the vignette and the signature effect's root;
+    `TipsyGhost` over a `SceneLayer`: red and cyan copies a scene pixel aside from tipsy on, a drifting double from
+    drunk on, from `composeLayers`; nothing under reduced motion), `effects.ts` (signature effects: `EFFECTS` id →
+    `{name, ms, line, start(root, reduced)}`, `useSignatureEffect`; `dock-flight` scales every `[data-hotspot]` by its
+    distance to the pointer, reduced motion only the hovered one), `useScrollProgress` (+ `useReducedMotion`, `span`), `random.ts` (seeded PRNG).
   - `VnDialog`: branching VN talk on `DialogBox`. A script is `{id, lines, choices?: {label, to?, action?}[], next?,
     action?}` nodes; replies show as pixel buttons once a node's lines are out, keys 1-9 pick one while the box is on
     screen, arrows move focus, the current line goes to an `aria-live` region. Lines freeze on entering a node, choices
@@ -65,7 +77,8 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     cap/neck/body/base rows on a 14x44 grid (`BOTTLE_W/H`, bottom-aligned), Bayer-dithered liquid (`facets`: light
     columns cut in the glass), a label in its own color with the ABV in a 3x5 digit font, outline traced (neon when
     `lit`, the hover look); `bottleGrid`, `bottleUrl` (cached data URL), `<Bottle>`.
-  - `PixelRain` (low-res canvas rain with floor splashes, fixed 30 fps), `Glow` (blended light spots: flicker/pulse/blink; `still` stops them),
+  - `PixelRain` (low-res canvas rain with floor splashes, fixed 30 fps), `LensRain` (drops on the "camera", sliding
+    down with short trails; a still frame under reduced motion), `Glow` (blended light spots: flicker/pulse/blink; `still` stops them),
     `DitherDissolve` (`ditherStyle(progress)` mask, `DitherIn` reveal on scroll), `Tv` (the bar TV: a 92x60 canvas at
     the wall's own pixel size, 1 px overscan, warped onto the screen's four corners with `perspective.ts` `quadMatrix`,
     a rect-to-quad CSS `matrix3d`, and `pixelated`; channels are draw functions at 10 fps (ad, weather, commits,
@@ -75,7 +88,7 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     `GameFrame` (full-screen HUD over a scene: bevel inset, dialog at the bottom, the panel in a `▸ bar` drawer on
     every screen size so nothing covers the scene for good; `hud`/`frame` fade it; with `hidden`/`onHidden` a
     "hide ui" toggle and the H key put the dialog and drawer away; its buttons, dialog and drawer are marked `data-hud`), `Hotspot` (a clickable region of a scene in
-    percent: a real button with pixel corner brackets and a name tag on hover/focus, `tagAt` top / bottom / inside,
+    percent: a real button marked `data-hotspot` with pixel corner brackets and a name tag on hover/focus, `tagAt` top / bottom / inside,
     raised over its neighbours while hovered, `live` false lets clicks through; the tag is placed when it shows, keeping
     off the screen edges and every `[data-hud]` element, so `tagAt` is only a preference), `SceneLayer` (a scene as
     layers: an empty room plate plus `SceneProp`s `{id, x, y, w, h, sx, sy, z, src?}` cut from one atlas, drawn into a
@@ -103,11 +116,12 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     - the street: three layers pan at 0.15 / 0.45 / 1x of the camera (railing pose → door pose), then a pause at the
       door ("come in");
     - a dither dissolve straight into the full-screen bar, then the bar with the HUD (dialog; drawer with time,
-      weather, tab and `Jukebox`) from `T.hold` to the end of the page. The bar is a point-and-click hub (`BarHub`
+      weather, your tab (drinks, tier and a meter, the signature effect's seconds left, sober mode) and `Jukebox`)
+      from `T.hold` to the end of the page. The bar is a point-and-click hub (`BarHub`
       context: served glass or taken bottle, the order in the making, her pose, blinds, hide UI, `say(node)`, the open
       panel, the menu page (`card`) and label card, phone view): she is a `PoseSprite` (`Bartender`; `pose` by priority:
       the order step reach / shake / pour, `serve` while she holds the glass out (`handing`, until the dialog leaves
-      `served:<slug>`), the conversation (the node's `pose` or talk, cutoff at the last tipsy level) until 12 s after
+      `served:<slug>`), the conversation (the node's `pose` or talk, cutoff from the cutoff tier on) until 12 s after
       the dialog last moved or while the UI is hidden or a panel open, else idle wiping a glass with now and then a pour
       for someone else; `useSettledPose` lets the order steps and serve switch at once and holds anything else 300 ms
       and at least 1 s after the last switch, so she never flips; poses without art fall back through
@@ -151,9 +165,17 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       and a swipe move between four views (window, her, display shelf, TV and board).
       A scroll that stops just short of the door or in the dissolve, while going down, snaps to the door
       pause or to the bar hold (`useSnaps`, `SNAPS`), and `#inside` points at the bar hold. The rain is muffled inside
-      (`setMuffle`). Scrolling up reverses to the street.
+      (`setMuffle`). Scrolling up reverses to the street. Both scenes are wrapped in `TipsyScene`; the dialog,
+      drawer and panels are not, so the drinks never touch them.
 
     Under reduced motion: two static screens, the street and the bar with its HUD.
+  - `Outside` (rendered by `Story` when `useTipsy().out`): the blackout. The eyelids close over the bar, a beat of
+    black, and they open (twice, groggy) on the street as its own view (`StreetScene` `standalone` at `T.door`: no
+    poses, title or hints; the door `Hotspot` on `street.doorRect` in the gallery layer) with `LensRain` and a box
+    ("head clearing" meter, try the door). The page is `inert` and doesn't scroll meanwhile; the rain isn't muffled.
+    The door is locked while bac ≥ `DOOR_BAC` (she taps her wrist through the glass), then "go back in" dithers back
+    to the bar and she says `REMARK.backIn`. The hub puts everything back and closes the panels when you black out.
+    Reduced motion: straight cuts.
   - `BarPanels` (rendered once inside `BarHub` by `Story`): the panels over the bar, each a `BarModal` (a native
     `<dialog>`: Esc, ✕ or the backdrop close it; content mounted only while open; `full` makes it a whole screen
     whose content draws its own room, the boxed ones don't animate): `CounterMenu` (full: the counter top from above,
@@ -165,7 +187,8 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     `ChalkText` headings; the signatures and, with two drinks or more, the most ordered; an entry opens its menu page
     or orders it), `SkillsPanel` (the two bottle shelves up close on `Plank`s, the strength scale and the bar tools; a
     bottle opens its label), `ContactsPanel` (the business card, `contacts` from `profile.ts`, `.selectable`),
-    `LastCall` (the shot roulette) and `LabelCard` on top of all (a skill bottle's label: ABV and what it means,
+    `LastCall` (the shot roulette: a clean shot is a drink (`SHOT`), the spiked one crashes and blacks you out at
+    bac 0.6 at least) and `LabelCard` on top of all (a skill bottle's label: ABV and what it means,
     category, note, years when `since` is set, "in cocktails" → the menu on that drink, put it back). What is open is
     kept in the hash with `replaceState`: `#on-tap` the menu, `#specials` the board, `#menu` skills, `#contact`
     contacts, `#last-call` the shots, `#drink/<slug>` the menu on a drink, `#bottle/<id>` a label; a link with one of
@@ -174,23 +197,27 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     the hub (served glass, panels); its `ref` (`VnDialogHandle.go`) is the hub's `dialog`, so the scene can make her
     speak; counts the visit in `bar.visits` once per load.
 - `src/data/`: `profile.ts` (texts, and `contacts` for the business card), `dialog.ts` (the bartender's script: `greetingLine` by local hour, localStorage
-  `bar.visits` and tipsy level; `bartenderScript` with the branches: the root always offers "What's on the menu?"
+  `bar.visits` and tipsy tier; `bartenderScript` with the branches: the root always offers "What's on the menu?"
   (projects), "What do you pour?" (skills), "Who are you?", "How do I reach you?" (contacts), music while it is off and
   "Just a drink" (which leads on to "Last call?", the shot game); per project `making:<slug>`, `served:<slug>` (lines
   as a function: `Project.pitch` on the first serve of a session, then a story) and `story:<slug>` ("Tell me more"),
   a `skill:<id>` node per bottle, a `tool:<id>` node per bar tool and `REMARK` nodes
-  for the room's objects; actions `music`/`github`/`drink`/`projects`/`board`/`skills`/`contacts`/`lastcall` (panels)/`card` (menu page)/
+  for the room's objects; "Water, please" once you've had something (`water`); from the cutoff tier every reply that
+  would pour leads to `cutoff` instead (water, or "One more. Please." → a `double`, enough to black out), while
+  ordering a project still serves it (its pitch and links stay reachable); `sipped` says the served drink's signature
+  effect line; actions `music`/`github`/`drink`/`water`/`double`/`projects`/`board`/`skills`/`contacts`/`lastcall` (panels)/`card` (menu page)/
   `open`/`repo`/`sip`/`putBack` (the served glass)/`label`/`shelve` (the taken bottle); a drink is poured by the
   reply that leads to the `drink` node, since a node with choices fires no action of its own), `skills.ts` (the
   skills as bottles: `Skill {id, name, category, abv, note, line?, since?, bottle?}`; ABV 4..70 is how fundamental it
   is, `strength(abv)` the drink and meaning, `bottleOf` the shape by ABV and label color by category, `shelves` the
   two cabinet shelves, `projectsWith(id)`, `cocktailAbv(p)` the mean of the ingredients' ABVs with the base counted
-  twice; `barTools` the dev tools as bar tools), `projects.ts` (`ingredients` are skill ids, base first; `pinned`
-  makes a house signature, `decanter` its look, `stories` her lore lines), `stories.ts` (generic `orderLines` by
+  twice; `dose(abv, glass)` how hard a drink hits (strength × the glass's volume), `projectDose`, `HOUSE_POUR`, `SHOT`; `barTools` the dev tools as bar tools), `projects.ts` (`ingredients` are skill ids, base first; `pinned`
+  makes a house signature, `decanter` its look, `stories` her lore lines, `effect` its signature effect), `stories.ts` (generic `orderLines` by
   glass/strength with `{drink}`/`{name}`; `drawStory(slug)` from a shuffle bag in sessionStorage `bar.stories`,
   `firstServe`), `popularity.ts` (`projects.stats.json` from `tools/stats.ts`; `score` = downloads + 20 x stars, local
   `bar.orders` as tie-break; `sortProjects(mode)`, `signatures(slots)`, `topOrdered()` empty with one drink),
-  `scenes.ts` (`street`: art grid, railing/floor lines and pose placement in art pixels, sign board and glows in %;
+  `scenes.ts` (`street`: art grid, railing/floor lines and pose placement in art pixels, sign board, the door
+  (`doorRect`) and glows in %;
   `barWall`: the bar wall as `SceneLayer` layers, `propRect(id)` (a prop's box in %, for hotspots) and `propShown(id)`;
   `bottles-top`/`bottles-bottom` are always hidden (the skill bottles replace them), in dev `?layers=-tv,-lantern`
   hides more; `barBack`: window, headrail, TV corners (the screen shows only with

@@ -8,6 +8,8 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 - **Skills = bottles** on the back shelves. **Bottle strength (ABV) = how fundamental the skill is**: weak drinks (beer/cider/wine) for narrow tools and libraries, liqueurs/vermouth for frameworks, spirits for languages and platforms, the strongest (absinthe/cask strength) for deep foundations (C#/.NET, C++, Win32, cryptography). Bottle type follows strength; label color = category. "Top shelf" = strongest.
 - **Projects = cocktails** in the menu. Their ingredients are skill bottles; a cocktail's strength is derived from its ingredients.
 - No separate "recruiter fast lane" page: everything goes through the bar, so in-scene UX (phase 11) must make the portfolio readable within 1–2 clicks.
+- Counter close-ups (user decision, 2026-12-14): the views over the counter (the menu, the shot game, the things on
+  the counter) become rendered, detailed images in perspective (phase 13), an exception to the art cost rule below.
 - Art cost rule: don't generate each object through the API. Prefer, in order: code-drawn/procedural sprites → slicing the existing art → one sprite sheet per batch of objects → single API calls only for hero pieces (bartender poses, empty-room plate).
 
 ## Phase order (each phase = one session)
@@ -21,21 +23,24 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 05 | [05-menu-orders-featured.md](05-menu-orders-featured.md) | #3b, #4, #5 menus, ordering, featured | 04 | done |
 | 06 | [06-bartender-poses.md](06-bartender-poses.md) | #2 poses + pose state machine | 02 (05 uses it) | done |
 | 07 | [07-object-states.md](07-object-states.md) | #9 on/off variants | 02 | done |
-| 08 | [08-tipsy-v2.md](08-tipsy-v2.md) | #7 drunkenness and street | 05 | todo |
+| 08 | [08-tipsy-v2.md](08-tipsy-v2.md) | #7 drunkenness and street | 05 | done |
 | 09 | [09-side-rooms-camera.md](09-side-rooms-camera.md) | #10 left/right rooms, #11 camera turn | 02, 07 | todo |
 | 10 | [10-crowd-ambience.md](10-crowd-ambience.md) | #10 NPCs, crowd sound | 09 | todo |
 | 11 | [11-ux-readability.md](11-ux-readability.md) | #13 (principles apply from phase 03 on; final pass here), name plates, bottle and cocktail redesign | all | todo |
 | 12 | [12-weather-snow.md](12-weather-snow.md) | #12 snow (low priority) | — | todo |
+| 13 | [13-counter-art.md](13-counter-art.md) | rendered counter close-ups (glasses, shakers, menu, her over the counter) | 11 (glasses match) | todo |
+| 14 | [14-last-call-v2.md](14-last-call-v2.md) | the shot game on the counter view | 13 | todo |
+| 15 | [15-drinking-v3.md](15-drinking-v3.md) | consequences of drinking: morning, warnings, outside, mini-games (discuss first) | 08 (idea 4 after 14) | todo |
 
-Phases 06 and 07 can run in parallel with 04/05 (different files).
+Phases 06 and 07 can run in parallel with 04/05 (different files). Phase 15 starts with a discussion that compares
+variants for each idea before anything is built.
 
 ## How to start a session
 "Read `docs/roadmap/README.md` and `docs/roadmap/NN-*.md`, then the repo's `CLAUDE.md`, and implement phase NN." Each session ends with: `npm run build`, a check in the browser (desktop + phone width + reduced motion), an updated `CLAUDE.md` (layout/conventions it changed), a ticked checklist in the phase file and its Status above (`todo` → `in progress` → `done`). Shared kit rule: `src/bar/` is the source of truth that `NeoDock/site/src/bar/` copies; note kit changes for syncing in the log below.
 
 ## Kit sync log
 Files added or changed in `src/bar/` that `NeoDock/site/src/bar/` doesn't have yet. Add a line when a phase
-touches the kit; remove it once copied. Planned: `effects.ts` (08),
-`PixelWeather` (12).
+touches the kit; remove it once copied. Planned: `PixelWeather` (12).
 
 - `Hotspot.tsx`: the tag is placed clear of `[data-hud]` elements and the screen edges (phase 01).
 - `GameFrame.tsx`, `SoundButton.tsx`: `data-hud` on the HUD boxes (phase 01).
@@ -52,6 +57,14 @@ touches the kit; remove it once copied. Planned: `effects.ts` (08),
 - `bar.css`: `light-strike` (phase 07).
 - `audio/engine.ts`, `audio/useMixer.ts`: the music `analyser` tap and `spectrum(into)` (phase 07).
 - `Tv.tsx`: `handle` (`TvHandle.next`), `interactive`, `className` (phase 07).
+- `tipsy.tsx`: rewritten, a continuous `bac` with tiers, doses, water, blackout, sober mode; `drink()` now takes
+  `{dose, effect?}` (phase 08).
+- `TipsyScene.tsx` (new): `TipsyScene` (scene-only sway, vignette, signature effect root) and `TipsyGhost` (phase 08).
+- `effects.ts` (new): signature effects registry, `dock-flight`, `useSignatureEffect` (phase 08).
+- `LensRain.tsx` (new): rain drops on the "camera" (phase 08).
+- `Hotspot.tsx`: `data-hotspot` on the button (phase 08).
+- `bar.css`: the tipsy rules rewritten (`--bac` sway on `.tipsy-target`, vignette, ghost and hotspot drift, Dock
+  Flight, eyelids); the page-wide sway and blur are gone (phase 08).
 
 ## References to look at (Pinterest / games)
 VA-11 Hall-A, Coffee Talk (bar + VN dialog), Necrobarista, Kathy Rain / Gemini Rue / Blackwell (2D point-and-click room changes and hotspot reveal), Thimbleweed Park (verb-free hotspots, edge exits). Pinterest searches: "pixel art bar interior", "pixel art arcade corner", "pixel liquor shelf", "pixel art chalkboard menu", "cyberpunk bar pixel crowd silhouettes", "pixel art snow street night".
