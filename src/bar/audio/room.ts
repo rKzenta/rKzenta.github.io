@@ -12,6 +12,8 @@ export interface Room {
   rattle(seconds: number): void;
   /** Move the listener: the crowd and the arcade's bloops change level and side. */
   setPlace(place: Place): void;
+  /** One of the room's sounds right now, to hear or measure it (dev: `window.__barAudio.room.sample("laugh")`). */
+  sample(kind: "laugh" | "creak" | "bloop" | "clink"): void;
 }
 
 /**
@@ -21,7 +23,7 @@ export interface Room {
  */
 const PLACES: Record<Place, { crowd: number; crowdPan: number; bloops: number; bloopPan: number; bloopTone: number }> = {
   street: { crowd: 0.3, crowdPan: 0, bloops: 0, bloopPan: 0, bloopTone: 900 },
-  bar: { crowd: 1, crowdPan: 0, bloops: 0.22, bloopPan: -0.6, bloopTone: 1800 },
+  bar: { crowd: 1, crowdPan: 0, bloops: 0.3, bloopPan: -0.6, bloopTone: 1800 },
   arcade: { crowd: 0.5, crowdPan: 0.5, bloops: 1, bloopPan: 0, bloopTone: 9000 },
 };
 
@@ -144,7 +146,8 @@ export function createRoom(engine: Engine): Room {
     voice.connect(env);
     env.connect(lo).connect(out);
     env.connect(hi).connect(out);
-    const level = 0.05 + Math.random() * 0.04;
+    // loud enough to rise out of the murmur (measured: about its level while it sounds)
+    const level = 0.7 + Math.random() * 0.5;
     for (let k = 0; k < n; k++) {
       const t = t0 + k * (0.17 + Math.random() * 0.04);
       const fall = 1 - k * 0.04;
@@ -170,8 +173,8 @@ export function createRoom(engine: Engine): Room {
     const bp = filter(ctx, "bandpass", 700 + Math.random() * 700, 9);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(0.09, t0 + 0.04);
-    g.gain.setValueAtTime(0.09, t0 + len - 0.06);
+    g.gain.exponentialRampToValueAtTime(0.7, t0 + 0.04);
+    g.gain.setValueAtTime(0.7, t0 + len - 0.06);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
     o.connect(bp).connect(g).connect(out);
     o.start(t0);
@@ -180,7 +183,7 @@ export function createRoom(engine: Engine): Room {
   };
 
   // The cabinets: square blips in short runs, now and then a coin (two rising notes) or a little fall (a life lost).
-  const blip = (t: number, f: number, len: number, type: OscillatorType = "square", amp = 0.012) => {
+  const blip = (t: number, f: number, len: number, type: OscillatorType = "square", amp = 0.08) => {
     const o = ctx.createOscillator();
     o.type = type;
     o.frequency.value = f;
@@ -202,7 +205,7 @@ export function createRoom(engine: Engine): Room {
       blip(t, 987.77, 0.07);
       blip(t + 0.07, 1318.5, 0.3);
     } else if (r < 0.25) {
-      for (let k = 0; k < 4; k++) blip(t + k * 0.11, PENTA[6 - k * 2] / 2, 0.1, "triangle", 0.03);
+      for (let k = 0; k < 4; k++) blip(t + k * 0.11, PENTA[6 - k * 2] / 2, 0.1, "triangle", 0.2);
     } else {
       const n = 2 + Math.floor(Math.random() * 4);
       let i = Math.floor(Math.random() * 5);
@@ -239,8 +242,8 @@ export function createRoom(engine: Engine): Room {
         clink(t, vel, Math.random() * 1.2 - 0.6);
         if (Math.random() < 0.35) clink(t + 0.09 + Math.random() * 0.08, vel * 0.7);
       });
-      every(25000, 70000, laugh);
-      every(30000, 90000, creak);
+      every(15000, 45000, laugh);
+      every(20000, 60000, creak);
       every(2000, 6000, (t) => place !== "street" && bloop(t));
     },
     stop() {
@@ -253,6 +256,13 @@ export function createRoom(engine: Engine): Room {
     },
     rattle(seconds) {
       rattle(ctx.currentTime + 0.02, seconds);
+    },
+    sample(kind) {
+      const t = ctx.currentTime + 0.02;
+      if (kind === "laugh") laugh(t);
+      else if (kind === "creak") creak(t);
+      else if (kind === "bloop") bloop(t);
+      else clink(t, 0.9);
     },
     setPlace(next) {
       place = next;
