@@ -187,3 +187,32 @@ export const PropLight = memo(function PropLight({
     />
   );
 });
+
+/**
+ * A copy of one prop as it looks in the art (a light lit), filling its positioned parent: put it in a `Hotspot` whose
+ * rect is the prop's box and give it a hover look through `className` (a lift by a scene pixel, a brighter picture),
+ * hidden until then. The scene under it stays as it is, so the copy only has to show what changes.
+ */
+export const PropCopy = memo(function PropCopy({ scene, id, className = "" }: { scene: SceneLayers; id: string; className?: string }) {
+  const prop = scene.props.find((p) => p.id === id);
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (!prop) return;
+    let live = true;
+    load(prop.src ?? scene.atlas)
+      .then((img) => {
+        const ctx = ref.current?.getContext("2d");
+        if (!live || !ctx) return;
+        ctx.clearRect(0, 0, prop.w, prop.h);
+        ctx.drawImage(img, prop.sx, prop.sy, prop.w, prop.h, 0, 0, prop.w, prop.h);
+      })
+      .catch((e) => console.error(e));
+    return () => {
+      live = false;
+    };
+  }, [prop, scene.atlas]);
+  if (!prop || scene.hidden?.has(id)) return null;
+  return (
+    <canvas ref={ref} width={prop.w} height={prop.h} className={`pixelated pointer-events-none absolute inset-0 h-full w-full ${className}`} aria-hidden />
+  );
+});

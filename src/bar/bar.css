@@ -221,6 +221,22 @@ html[data-tipsy] [data-hotspot]:nth-child(3n + 2) { animation-delay: -4s; }
   100% { opacity: 1; }
 }
 
+/* The camera's whip-pan between rooms (Rooms.tsx, 450 ms): a few frames of horizontal smear in the fastest middle of
+   the slide (the `whip-s` / `whip-l` SVG blurs), and the counter in front moving a little ahead of the wall, the way a
+   turning head sees the near things go by faster. `--whip-dir` is the pan's direction (1: to the room on the right). */
+.whipping { animation: whip-smear 0.45s steps(1) 1; }
+@keyframes whip-smear {
+  0% { filter: none; }
+  22% { filter: url(#whip-s); }
+  36% { filter: url(#whip-l); }
+  64% { filter: url(#whip-s); }
+  78% { filter: none; }
+}
+[data-whipping] [data-whip-lead] { animation: whip-lead 0.45s cubic-bezier(0.65, 0, 0.35, 1) 1; }
+@keyframes whip-lead {
+  50% { translate: calc(var(--whip-dir, 0) * -4%) 0; }
+}
+
 /* Chunky pixel bevel for the game frame (GameFrame.tsx). */
 @utility pixel-bevel {
   border: 4px solid #2c1a40;

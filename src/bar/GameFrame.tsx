@@ -4,9 +4,15 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
  * A full-screen pixel HUD over a scene, in the spirit of PC-98 adventure screens: a chunky bevel inset around the
  * viewport, the dialog box at the bottom and a panel in a drawer behind a "▸ bar" button (the scene itself is the
  * interface, so nothing covers it for good). Our own layout; it does not copy any game's interface. `hud` (0..1)
- * fades the dialog and drawer in and out, `frame` (0..1) the bevel itself. With `onHidden`, a "hide ui" toggle (and the H key) puts the dialog and panel away so
- * the scene can be looked at; `hidden` is the current state, owned by the caller.
+ * fades the dialog and drawer in and out, `frame` (0..1) the bevel itself. With `onHidden`, a "hide ui" toggle (and the H key) puts the dialog, panel
+ * and frame away so the scene can be looked at; `hidden` is the current state, owned by the caller. With
+ * `onDialogMode`, the dialog box gets its own ▾ and ✕ on its top edge: `low` slides it down to that edge with the
+ * speaker plate (▴ raises it), `closed` takes it away (kept mounted, so the caller can bring it back with what it says
+ * next); `dialogMode` is owned by the caller too.
  */
+export type DialogMode = "open" | "low" | "closed";
+
+const BOX_BTN = "pixel-bevel cursor-pointer bg-cell px-2 py-0.5 font-pixel text-xs text-text hover:text-hot";
 export function GameFrame({
   scene,
   dialog,
@@ -15,6 +21,8 @@ export function GameFrame({
   frame = 1,
   hidden = false,
   onHidden,
+  dialogMode = "open",
+  onDialogMode,
   className = "",
   style,
 }: {
@@ -25,6 +33,8 @@ export function GameFrame({
   frame?: number;
   hidden?: boolean;
   onHidden?: (hidden: boolean) => void;
+  dialogMode?: DialogMode;
+  onDialogMode?: (mode: DialogMode) => void;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -32,6 +42,7 @@ export function GameFrame({
   const [drawer, setDrawer] = useState(false);
   const live = hud > 0.5;
   const shown = live && !hidden;
+  const boxOpen = dialogMode === "open";
 
   // H toggles the UI while the HUD is up and nothing else wants the key.
   const toggle = useRef<() => void>(() => {});
@@ -56,8 +67,13 @@ export function GameFrame({
   return (
     <div ref={root} className={`absolute inset-0 overflow-hidden ${className}`} style={style}>
       {scene}
-      {/* the frame: a bevel inset around the screen, with rivets in the corners */}
-      <div className="pointer-events-none absolute inset-2 sm:inset-3" style={{ opacity: (0.35 + 0.65 * hud) * frame }} aria-hidden>
+      {/* the frame: a bevel inset around the screen, with rivets in the corners; it is there only while the dialog is
+          open, the focus on the conversation (lowered, closed or hidden, the scene goes edge to edge) */}
+      <div
+        className={`pointer-events-none absolute inset-2 transition-opacity duration-300 motion-reduce:transition-none sm:inset-3 ${hidden || !boxOpen ? "opacity-0!" : ""}`}
+        style={{ opacity: (0.35 + 0.65 * hud) * frame }}
+        aria-hidden
+      >
         <div className="pixel-bevel absolute inset-0 bg-transparent" />
         {["top-1 left-1", "top-1 right-1", "bottom-1 left-1", "bottom-1 right-1"].map((pos) => (
           <span key={pos} className={`absolute ${pos} size-2 bg-edge-2 shadow-[inset_-1px_-1px_0_#120818]`} />
@@ -68,7 +84,33 @@ export function GameFrame({
       <div className="pointer-events-none absolute inset-0" style={{ opacity: hud }} inert={!live}>
         <div className={`absolute inset-0 transition-opacity duration-300 ${hidden ? "opacity-0" : ""}`} inert={!shown}>
           <div className="absolute right-5 bottom-5 left-5 sm:right-7 sm:bottom-7 sm:left-7">
-            <div data-hud className={`mx-auto max-w-3xl ${shown ? "pointer-events-auto" : ""}`}>{dialog}</div>
+            {/* low: slid down until only the top edge with the speaker plate is left on screen; closed: all the way out */}
+            <div
+              data-hud
+              className={`relative mx-auto max-w-3xl transition-[translate,opacity] duration-200 ease-out motion-reduce:transition-none ${
+                dialogMode === "low" ? "translate-y-[calc(100%-1.6rem)]" : dialogMode === "closed" ? "translate-y-[calc(100%+2rem)] opacity-0" : ""
+              }`}
+            >
+              <div className={shown && boxOpen ? "pointer-events-auto" : ""} inert={!boxOpen}>
+                {dialog}
+              </div>
+              {onDialogMode && dialogMode !== "closed" && (
+                <div className={`absolute top-0 right-6 z-20 flex gap-1.5 ${shown ? "pointer-events-auto" : ""}`}>
+                  {boxOpen ? (
+                    <button type="button" onClick={() => onDialogMode("low")} title="Lower the dialog" aria-label="Lower the dialog" className={BOX_BTN}>
+                      ▾
+                    </button>
+                  ) : (
+                    <button type="button" onClick={() => onDialogMode("open")} title="Raise the dialog" aria-label="Raise the dialog" className={BOX_BTN}>
+                      ▴
+                    </button>
+                  )}
+                  <button type="button" onClick={() => onDialogMode("closed")} title="Close the dialog" aria-label="Close the dialog" className={BOX_BTN}>
+                    ✕
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           {drawer && (

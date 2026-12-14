@@ -1,6 +1,6 @@
 import { memo, useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { cocktailGrid } from "./Cocktail";
-import { quadMatrix, type Pt } from "./perspective";
+import { quadMatrix, unitToQuad, type Pt } from "./perspective";
 import { drawText, textWidth } from "./pixelFont";
 import { seeded } from "./random";
 import { useReducedMotion } from "./useScrollProgress";
@@ -216,26 +216,6 @@ function drawNoise(ctx: CanvasRenderingContext2D) {
     img.data[i + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
-}
-
-// ---- perspective ------------------------------------------------------------------------------------------------
-
-/** Projective map of the unit square onto `quad` (corners clockwise from top-left), as in `quadMatrix`. */
-function unitToQuad([[x0, y0], [x1, y1], [x2, y2], [x3, y3]]: readonly [Pt, Pt, Pt, Pt]) {
-  const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3;
-  const dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
-  let g = 0, k = 0;
-  if (Math.abs(dx3) > 1e-9 || Math.abs(dy3) > 1e-9) {
-    const den = dx1 * dy2 - dx2 * dy1;
-    g = (dx3 * dy2 - dx2 * dy3) / den;
-    k = (dx1 * dy3 - dx3 * dy1) / den;
-  }
-  const a = x1 - x0 + g * x1, b = x3 - x0 + k * x3;
-  const d = y1 - y0 + g * y1, e = y3 - y0 + k * y3;
-  return (u: number, v: number): Pt => {
-    const w = g * u + k * v + 1;
-    return [(a * u + b * v + x0) / w, (d * u + e * v + y0) / w];
-  };
 }
 
 // ---- component --------------------------------------------------------------------------------------------------

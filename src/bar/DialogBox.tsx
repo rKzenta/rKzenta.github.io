@@ -92,12 +92,19 @@ export function DialogBox({ speaker, lines, speed = 40, active = true, aside, cl
     );
   }
 
-  // With children the box is a panel: buttons can't nest, so only the text is the click-to-continue button.
+  // With children the box is a panel: buttons can't nest, so the text is the click-to-continue button for keys and
+  // screen readers, and a click anywhere else on the panel (not on a reply or a link) continues too.
   const extra = typeof children === "function" ? children({ index, done, last }) : children;
   return (
     <div className={`relative pt-5 ${className}`}>
       {tag}
-      <div className="neon-box scanlines relative bg-bg px-6 pt-8 pb-10 font-mono text-base leading-relaxed text-text sm:text-lg">
+      <div
+        onClick={(e) => {
+          if (!(e.target instanceof Element) || e.target.closest("button, a, input, select, textarea")) return;
+          advance();
+        }}
+        className="neon-box scanlines relative cursor-pointer bg-bg px-6 pt-8 pb-10 font-mono text-base leading-relaxed text-text sm:text-lg"
+      >
         {frame}
         {asideEl}
         <button type="button" onClick={advance} className="relative block w-full cursor-pointer text-left" aria-label={ariaLabel}>

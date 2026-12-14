@@ -75,7 +75,7 @@ function load(): Saved {
   try {
     const s = JSON.parse(sessionStorage.getItem(STORE) ?? "null") as Saved | null;
     if (!s || typeof s.bac !== "number") return fresh;
-    const gone = Math.max(0, (Date.now() - s.at) / 1000) * INSIDE_RATE;
+    const gone = Number.isFinite(s.at) ? Math.max(0, (Date.now() - s.at) / 1000) * INSIDE_RATE : 0;
     const bac = Math.min(SOBER_CAP, Math.max(0, s.bac - gone));
     const effect = s.effect && s.effect.until > Date.now() ? s.effect : null;
     return { bac, drinks: Math.max(0, s.drinks | 0), at: Date.now(), effect };
