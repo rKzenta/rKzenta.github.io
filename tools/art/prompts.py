@@ -713,3 +713,107 @@ AVATAR_CUTOUT = (
     "framing, face, hair, clothes, hand and glass, same pixels and colors, same position in the frame). Everything "
     "behind her becomes fully transparent. No new objects, no text."
 )
+
+# The bar's guests (phase 10): one sprite sheet of regulars with dim, barely drawn faces (`out/crowd-face-ref.png`), cut by `slice.py --sheet`, snapped by crowd.py.
+# Each guest is drawn twice side by side at one scale (glass low / raised), so the two frames match; the walker is
+# for the passers-by behind the bar window. The arcade corner is the style reference.
+CROWD = (
+    "A sprite sheet in exactly the same style, palette and pixel size as the input image (the arcade corner of a small "
+    "neon bar): late-80s PC-98 adventure games and modern cyberpunk pixel art, crisp pixels, hard edges, no blur, "
+    "ordered dithering. The whole background is one flat solid pure green #00FF00, with nothing else on it: no floor, "
+    "no furniture, no shadows on the ground, no frames or grid lines. Eight figures of bar guests, each standing alone "
+    "with plenty of green between them, in two rows of four, all at the same scale, full body from head to feet. "
+    "The guests are anonymous night-time regulars whose faces are dim and barely drawn, exactly like the face in the "
+    "second input image: the face sits in the dark of the room, its skin tone muted and darkened, lit only by a thin "
+    "magenta rim along one cheek; the features are only hinted by a few dark pixels (a shadow where the eyes are, the "
+    "line of the nose, a mouth as one darker stroke), never drawn in detail, no visible eyes or eye whites; not a "
+    "pure black blank, not a bright flat skin oval either. Dark clothes (black, charcoal, deep plum, navy) with only a few dim details, a thin bright magenta neon rim light "
+    "along one edge of each figure, otherwise low-key and dark. Top row, left to right: (1) a woman with a short dark "
+    "bob sitting on an invisible sofa seen three-quarters from the front, legs crossed, a cocktail glass held low in "
+    "her lap; (2) the very same woman in the very same pose, only the glass raised to her lips; (3) a man in a hoodie "
+    "sitting on a tall bar stool seen from behind and a little from the left, one elbow resting forward on an "
+    "invisible rail, a glass in that hand down on the rail; (4) the very same man in the very same pose, only the "
+    "glass lifted to his mouth. Bottom row: (5) a lanky person in a long coat and a beanie standing, one shoulder "
+    "leaning on an invisible wall, a beer bottle held low; (6) the very same person in the very same pose, only the "
+    "bottle raised to drink; (7) a person in a long coat walking to the right in profile under an open umbrella, "
+    "mid-stride; (8) the very same walker at the next step, the other leg forward. The pairs must be identical "
+    "except for the arm and glass. Draw the stool, the sofa and the wall only as empty green: the sitting figures "
+    "float in their sitting pose. No text, no letters, no numbers, no logos, no animals."
+)
+CROWD_FINAL = (
+    " Redraw the first input image as the final version: keep exactly the same eight figures, poses, layout and "
+    "scale; sharpen them into small crisp pixels with fine detail in the folds of the clothes and the rim light; the "
+    "background stays one flat solid pure green #00FF00, the faces stay dim and only hinted (no detailed eyes or "
+    "mouth), no letters. Fix one thing: the man on the bar stool (figures 3 and 4) has both legs, the near leg bent "
+    "with its foot on the stool's footrest ring and the far leg visible behind it, its foot also on the ring, the "
+    "same in both frames."
+)
+
+# Phase 10, round 2: Juno drawn into the arcade itself, so she sits in the sofa in the room's light (a sprite pasted
+# over the room looked stuck on). The first image is the arcade (out/scene-arcade.png), the second her sprite from the
+# crowd sheet. crowd.py cuts her out of the result by its difference from the room.
+ARCADE_JUNO = (
+    "Edit the first image (the arcade corner of a small neon bar) and add exactly one person, changing nothing else: "
+    "the woman of the second image, the same character and outfit (dark plum-black chin-length bob, black leather "
+    "jacket over a dark top, dark sheer tights, black ankle boots, a pink martini held low in her lap), sitting on the "
+    "LEFT seat cushion of the leather chesterfield sofa, just right of the left armrest. She sits in the sofa's own "
+    "perspective, the way the sofa faces: the sofa stands along the back wall and is seen almost from the front, a "
+    "little from the right, so she faces out of it toward the viewer, her hips square on the seat cushion, her back "
+    "and shoulders flat against the tufted backrest and parallel to it, her head straight above her shoulders; her "
+    "legs come forward off the front edge of the cushion, crossed at the knee, her knees pointing out of the sofa "
+    "toward the viewer, her boots on the floor right in front of the sofa. Not turned sideways, not leaning toward "
+    "the armrest, not twisted. She really sits in it: her weight presses the "
+    "cushion down a little, the leather creases around her, her shadow falls softly on the seat and the backrest. She "
+    "is lit like the room: warm orange light from the LED strip of the recess above and behind her on her hair and "
+    "shoulders, the magenta and violet of the room on her side, the rest of her dim. Her face is dim and barely drawn, "
+    "the features only hinted by a few dark pixels, as in the second image. Same scale as the room (a seated adult "
+    "next to that sofa). Keep everything else exactly as it is: same composition, objects, pixel grid, palette, "
+    "lighting and brightness; the screens stay black, the marquees blank, no readable words."
+)
+ARCADE_JUNO_RAISE = (
+    "Edit the input image and change only one thing: the woman sitting on the sofa raises her martini glass to her "
+    "lips to sip, her arm bent, the glass in front of her chin. Everything else stays exactly the same, pixel for pixel: "
+    "her body, legs, boots, hair, the sofa, the room, the light."
+)
+# The scene-sprites rule (user, 2026-12-14): with every edit of a finished scene, also ask for the scene broken into
+# its objects, each apart on flat green, so later adds, removals and swaps are easy. slice.py --sheet cuts the result.
+SCENE_EXPLODE = (
+    "Redraw the input image (a pixel-art room) as a sprite sheet of its objects: every separate object of the room "
+    "drawn on its own, whole and complete (also the parts that other objects hide in the room), in exactly the same "
+    "pixel-art style, palette, lighting and pixel size, and at the same scale relative to each other as in the room. "
+    "Lay them out in rows with wide gaps of empty background between them; no object touches another or the edge. The "
+    "whole background is one flat solid pure green #00FF00: no walls, no floor, no shadows on the ground, no frames, "
+    "no labels. Objects to include, each once: "
+)
+ARCADE_OBJECTS = (
+    "the leather chesterfield sofa (empty), the woman sitting on it (only her, in her sitting pose, without the sofa), "
+    "the low coffee table with the soda can and the bowl of snacks, the rug, the teal arcade cabinet, the amber arcade "
+    "cabinet, the drinks vending machine, the TV with its wall bracket, each of the five framed posters, the two "
+    "hanging plants, the small wall shelf with bottles, the tall potted plant, and each item on the recess ledge "
+    "(cartridges, figurine, small plant, two cocktails, game boxes, handheld), the drink rail with its glasses. The "
+    "arcade and TV screens stay flat black, the marquees blank, no readable words."
+)
+
+# The passer-by's walk cycle (phase 10, round 3): two steps walked oddly, so four frames of the same walker, the
+# references being the two frames of the crowd sheet (out/crowd/crowd-5.png, -6.png).
+WALK_CYCLE = (
+    "A sprite sheet of a walk cycle, in exactly the same pixel-art style, palette, pixel size and character as the "
+    "input images: the same person in a long dark coat with a shoulder bag, walking to the right in profile under the "
+    "same open dark umbrella with a magenta neon rim light. Four frames in one row, left to right, evenly spaced with "
+    "wide gaps, every frame the same scale, the head and the umbrella at the same height in all four (only a slight "
+    "bob): (1) contact, the right leg forward, heel down, the left leg back; (2) passing, the left leg swinging "
+    "forward past the standing right leg, the body a little higher; (3) contact, the left leg forward, heel down, the "
+    "right leg back; (4) passing, the right leg swinging forward past the standing left leg. The arm with the "
+    "umbrella stays still, the coat swings a little with the legs. The background is one flat solid pure green "
+    "#00FF00 with nothing else on it, no ground, no shadows, no letters."
+)
+# Round 4: facing the camera she looked posed; she turns toward the coffee table (an edit of the pick of ARCADE_JUNO).
+ARCADE_JUNO_TURN = (
+    "Edit the input image and change only the woman sitting on the sofa: turn her about 30 degrees to her left, toward "
+    "the low coffee table on the right of the image, as if she were sitting with friends around it. Her hips and "
+    "shoulders turn toward the table, her head turns that way too, her crossed legs come off the front of the cushion "
+    "pointing toward the table (down and to the right of the image), her boots on the floor between the sofa and the "
+    "table. She still sits deep in the same seat cushion with her back half against the backrest, the pink martini "
+    "held low in her lap, the same character, outfit, dim barely drawn face and lighting. Everything else stays "
+    "exactly the same, pixel for pixel: the sofa, the table, the room, the light."
+)

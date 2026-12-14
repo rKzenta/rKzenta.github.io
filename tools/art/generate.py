@@ -12,6 +12,10 @@ Needs OPENAI_API_KEY in the environment. Raw results go to tools/art/out/ (not c
     python tools/art/generate.py scenes3 [name...] | scenes3 final <name>=<variant>...   (round 3 street)
     python tools/art/generate.py bar-plate   (the bar wall emptied of its props, for slice.py)
     python tools/art/generate.py arcade [dir...] | arcade mix [dir...] | arcade combo [variant...] | arcade final <draft> [lamp...] | arcade-shelf [light...] | arcade-tune | arcade-belt [variant...] | arcade-settle | arcade-restore | arcade-plant | arcade-cabinet [final <v>] | arcade-plate   (the arcade corner, phase 09)
+    python tools/art/generate.py crowd | crowd final <variant>   (the guests' sprite sheet, phase 10, then crowd.py)
+    python tools/art/generate.py arcade-juno | arcade-juno turn <v> | arcade-juno raise <v | turn-v>   (Juno drawn into the arcade; crowd.py cuts her)
+    python tools/art/generate.py walk-cycle   (the passer-by's four walking frames, then slice.py --sheet and crowd.py)
+    python tools/art/generate.py explode <scene.png> <objects> <name>   (a scene as a sheet of its objects, then slice.py --sheet)
     python tools/art/generate.py brick  (tileable brick wall for the shelves)
     python tools/art/generate.py relight [railing|street|bar]   (the finals relit for the dark scenes)
     python tools/art/generate.py poses [name...] | poses final <name>=<variant>...   (bar poses, then poses.py)
@@ -271,6 +275,39 @@ def main(argv):
         # the arcade emptied of its props (scene-arcade-plate.png), for slice.py
         edit([OUT / "scene-arcade.png"], prompts.ARCADE_PLATE, "scene-arcade-plate", size="1536x1024",
              background="opaque")
+    elif cmd == "crowd":
+        # The guests' sprite sheet on flat green (phase 10), the arcade as the style reference and a guest's dim face
+        # (crowd-face-ref.png, cut from an earlier draft) as the face reference: drafts
+        # draft-crowd-0/1, "crowd final <v>" redraws the chosen one (crowd.png); then slice.py --sheet and crowd.py.
+        ref, face = OUT / "scene-arcade.png", OUT / "crowd-face-ref.png"
+        if args[:1] == ["final"]:
+            edit([OUT / f"draft-crowd-{args[1] if len(args) > 1 else 0}.png", ref, face], prompts.CROWD + prompts.CROWD_FINAL,
+                 "crowd", size="1536x1024", background="opaque")
+        else:
+            edit([ref, face], prompts.CROWD, "draft-crowd", size="1536x1024", quality=DRAFT_QUALITY, model=DRAFT_MODEL,
+                 background="opaque", n=2)
+    elif cmd == "arcade-juno":
+        # Juno sitting in the arcade itself (scene-arcade-juno-0/1.png), her crowd sprite as the reference; then
+        # "arcade-juno raise <v>" sips from the chosen one (scene-arcade-juno-raise.png).
+        if args[:1] == ["turn"]:
+            # turned toward the table: scene-arcade-juno-turn-0/1.png, an edit of the chosen render
+            edit([OUT / f"scene-arcade-juno-{args[1] if len(args) > 1 else 1}.png"], prompts.ARCADE_JUNO_TURN,
+                 "scene-arcade-juno-turn", size="1536x1024", background="opaque", n=2)
+        elif args[:1] == ["raise"]:
+            edit([OUT / f"scene-arcade-juno-{args[1] if len(args) > 1 else 0}.png"], prompts.ARCADE_JUNO_RAISE,
+                 "scene-arcade-juno-raise", size="1536x1024", background="opaque")
+        else:
+            edit([OUT / "scene-arcade.png", OUT / "crowd" / "crowd-3.png"], prompts.ARCADE_JUNO, "scene-arcade-juno",
+                 size="1536x1024", background="opaque", n=2)
+    elif cmd == "walk-cycle":
+        # The passer-by in four frames (walk-cycle-0/1.png), the crowd sheet's two steps as references.
+        edit([OUT / "crowd" / "crowd-5.png", OUT / "crowd" / "crowd-6.png"], prompts.WALK_CYCLE, "walk-cycle",
+             size="1536x1024", background="opaque", n=2)
+    elif cmd == "explode":
+        # The scene-sprites rule: a finished scene as a sheet of its objects on flat green (out/<name>.png), objects
+        # from prompts (e.g. ARCADE_OBJECTS); cut it with slice.py --sheet.
+        scene, objects, name = args[0], getattr(prompts, args[1]), args[2]
+        edit([Path(scene)], prompts.SCENE_EXPLODE + objects, name, size="1536x1024", background="opaque")
     elif cmd == "poses":
         # Bar poses for the pose state machine (roadmap phase 06), the relit bar pose as the character reference.
         # Drafts: draft-pose-<name>-0/1. "poses final <name>=<variant>..." redraws the chosen draft (pose-<name>.png).

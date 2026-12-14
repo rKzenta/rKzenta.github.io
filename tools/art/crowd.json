@@ -1,0 +1,149 @@
+{
+  "juno": {
+    "scene": "arcade",
+    "rect": [
+      66,
+      168,
+      62,
+      141
+    ],
+    "frames": {
+      "idle": "scene-arcade-juno-turn-0.png",
+      "raise": "scene-arcade-juno-raise.png"
+    },
+    "poly": [
+      [
+        78,
+        171
+      ],
+      [
+        92,
+        170
+      ],
+      [
+        100,
+        175
+      ],
+      [
+        101,
+        188
+      ],
+      [
+        110,
+        192
+      ],
+      [
+        112,
+        205
+      ],
+      [
+        110,
+        226
+      ],
+      [
+        114,
+        234
+      ],
+      [
+        122,
+        240
+      ],
+      [
+        126,
+        248
+      ],
+      [
+        124,
+        258
+      ],
+      [
+        112,
+        262
+      ],
+      [
+        107,
+        266
+      ],
+      [
+        107,
+        285
+      ],
+      [
+        108,
+        300
+      ],
+      [
+        104,
+        307
+      ],
+      [
+        84,
+        307
+      ],
+      [
+        80,
+        300
+      ],
+      [
+        82,
+        280
+      ],
+      [
+        84,
+        266
+      ],
+      [
+        76,
+        262
+      ],
+      [
+        70,
+        255
+      ],
+      [
+        68,
+        240
+      ],
+      [
+        69,
+        212
+      ],
+      [
+        72,
+        201
+      ],
+      [
+        74,
+        190
+      ],
+      [
+        74,
+        178
+      ]
+    ]
+  },
+  "stool": {
+    "height": 250,
+    "frames": {
+      "idle": "crowd/crowd-1.png",
+      "raise": "crowd/crowd-2.png"
+    }
+  },
+  "lean": {
+    "height": 264,
+    "frames": {
+      "idle": "crowd/crowd-7.png",
+      "raise": "crowd/crowd-8.png"
+    }
+  },
+  "walker": {
+    "height": 96,
+    "frames": {
+      "step1": "walk/walk-1.png",
+      "step2": "walk/walk-2.png",
+      "step3": "walk/walk-3.png",
+      "step4": "walk/walk-4.png"
+    },
+    "anchor": "top"
+  }
+}
