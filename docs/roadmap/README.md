@@ -10,6 +10,9 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 - No separate "recruiter fast lane" page: everything goes through the bar, so in-scene UX (phase 11) must make the portfolio readable within 1–2 clicks.
 - Counter close-ups (user decision, 2026-12-14): the views over the counter (the menu, the shot game, the things on
   the counter) become rendered, detailed images in perspective (phase 13), an exception to the art cost rule below.
+- The bartender is her own character (user decision, 2026-12-14): her own name and voice; rKzenta is the owner and
+  founder of the bar. She talks about the owner, the owner's house drinks (projects) and bottles (skills), never as the
+  owner (phase 09b).
 - Art cost rule: don't generate each object through the API. Prefer, in order: code-drawn/procedural sprites → slicing the existing art → one sprite sheet per batch of objects → single API calls only for hero pieces (bartender poses, empty-room plate).
 
 ## Phase order (each phase = one session)
@@ -24,8 +27,10 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 06 | [06-bartender-poses.md](06-bartender-poses.md) | #2 poses + pose state machine | 02 (05 uses it) | done |
 | 07 | [07-object-states.md](07-object-states.md) | #9 on/off variants | 02 | done |
 | 08 | [08-tipsy-v2.md](08-tipsy-v2.md) | #7 drunkenness and street | 05 | done |
-| 09 | [09-side-rooms-camera.md](09-side-rooms-camera.md) | #10 left/right rooms, #11 camera turn | 02, 07 | todo |
-| 10 | [10-crowd-ambience.md](10-crowd-ambience.md) | #10 NPCs, crowd sound | 09 | todo |
+| 09 | [09-side-rooms-camera.md](09-side-rooms-camera.md) | #11 camera turn, #10 left room (arcade) | 02, 07 | done |
+| 09b | [09b-bartender-character.md](09b-bartender-character.md) | the bartender as her own character, rKzenta as the owner | 09 | todo |
+| 09c | [09c-back-room.md](09c-back-room.md) | #10 right room (rest of the bar) | 09b | todo |
+| 10 | [10-crowd-ambience.md](10-crowd-ambience.md) | #10 NPCs, crowd sound | 09c | todo |
 | 11 | [11-ux-readability.md](11-ux-readability.md) | #13 (principles apply from phase 03 on; final pass here), name plates, bottle and cocktail redesign | all | todo |
 | 12 | [12-weather-snow.md](12-weather-snow.md) | #12 snow (low priority) | — | todo |
 | 13 | [13-counter-art.md](13-counter-art.md) | rendered counter close-ups (glasses, shakers, menu, her over the counter) | 11 (glasses match) | todo |
@@ -65,6 +70,21 @@ touches the kit; remove it once copied. Planned: `PixelWeather` (12).
 - `Hotspot.tsx`: `data-hotspot` on the button (phase 08).
 - `bar.css`: the tipsy rules rewritten (`--bac` sway on `.tipsy-target`, vignette, ghost and hotspot drift, Dock
   Flight, eyelids); the page-wide sway and blur are gone (phase 08).
+- `arcade/` (new): the arcade kit, `Crt` (160x120 canvas in a bezel, whole-pixel scale, scanlines, bloom, 1 px RGB
+  split, vignette), `useGameLoop` (fixed 60 Hz loop, `GameInput`, keys, swipes), `DPad`, `scores.ts` (local top 5),
+  `games.ts` (lazy registry), `ArcadeGame` in `ArcadeScreen.tsx`, and `games/memoryLeak.ts` (phase 09). It imports
+  `src/data/contributions.json`: NeoDock needs its own copy or a fake year (the game falls back to a seeded one).
+- `arcade/Attract.tsx` (new): `AttractScreen`, a cabinet's attract loop drawn per pixel of the art's glass on the
+  scene's grid, and the demo loops in `ATTRACT` (phase 09).
+- `tipsy.tsx`: a saved state without a finite `at` no longer turns `bac` into NaN (phase 09).
+- `DialogBox.tsx`: with `children`, a click anywhere on the panel but a reply or link continues (phase 09).
+- `arcade/Crt.tsx`: `bezel={false}`; `ArcadeScreen.tsx`: `cabinet` and `infoClassName`, a late canvas starts the game
+  (phase 09).
+- `perspective.ts`: `unitToQuad` moved here from `Tv.tsx` and exported, `quadToUnit` its inverse (phase 09).
+- `SceneLayer.tsx`: `PropCopy`, a prop's copy for hover looks (phase 09).
+- `bar.css`: the whip-pan's `whipping` smear and `[data-whip-lead]` keyframes (phase 09).
+- `GameFrame.tsx`: `dialogMode` / `onDialogMode` (`DialogMode`: the box's own ▾ lowers it to its top edge with the
+  speaker plate, ▴ raises it, ✕ closes it, kept mounted and `inert`), the bevel frame shows only while the box is open (lowered, closed or "hide ui" fade it).
 
 ## References to look at (Pinterest / games)
 VA-11 Hall-A, Coffee Talk (bar + VN dialog), Necrobarista, Kathy Rain / Gemini Rue / Blackwell (2D point-and-click room changes and hotspot reveal), Thimbleweed Park (verb-free hotspots, edge exits). Pinterest searches: "pixel art bar interior", "pixel art arcade corner", "pixel liquor shelf", "pixel art chalkboard menu", "cyberpunk bar pixel crowd silhouettes", "pixel art snow street night".

@@ -1,0 +1,14 @@
+# Phase 09c: the back room (#10)
+
+Part of the roadmap, see [README](README.md) for the decisions and the phase order. Split off from
+[phase 09](09-side-rooms-camera.md), which builds the camera turn and the left room; this room uses the same strip. It comes after
+[phase 09b](09b-bartender-character.md): the bar belongs to rKzenta and its staff are characters of their own, so the
+second bartender gets a name and voice in the same way, and the notice board speaks about the owner, not in the owner's voice.
+
+**Right room (rest of the bar):** a second bartender (a non-alcoholic bar: water/coffee = sobering), tables with faceless NPC silhouettes (phase 10), interactive ideas: a **notice board** (contacts, CV, "now open to..." — the employer path), a phone booth (call → mailto/Telegram), a dartboard minigame, overheard chatter when you click a table (clearly fictional dev banter, never fake testimonials).
+
+**Art:** an empty plate (1 precision call) + props via sprite sheets, the same pipeline as the arcade
+(`generate.py`, `slice.py` with its own manifest).
+
+**Done when:** the room is reachable to the right of the bar by mouse edge, arrows, keyboard and swipe, like the
+arcade; the notice board gives the employer path in 2 clicks.

@@ -31,6 +31,8 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
 - Art cost order: code-drawn/procedural → sliced from existing art → one sprite sheet per batch → a single API call
   only for hero pieces (bartender poses, empty room plates). Exception: the counter close-ups (menu, shot game, the
   things on the counter) become rendered images in perspective (phase 13).
+- The bartender is her own character with her own name and voice (phase 09b); rKzenta is the owner and founder of the
+  bar. She speaks about the owner, the owner's drinks and bottles, never as the owner: no line says "I" as rKzenta.
 - A visitor reaches projects, skills, about and contacts within 2 clicks from her dialog; no information lives only
   inside a game or an effect.
 
@@ -38,12 +40,12 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
 
 - `src/bar/`: the shared neon bar kit. **Source of truth**; `NeoDock/site/src/bar/` is a copy, keep them in step.
   - `bar.css`: Tailwind `@theme` (colors, fonts, keyframes) and utilities (`neon-text`, `neon-box`, `neon-glow`,
-    `scanlines`, `pixelated`), rain, the drink effects (scene sway and vignette from `--bac`, ghost drift, hotspot drift
+    `scanlines`, `pixelated`), rain, the whip-pan (`whipping` smear, `[data-whip-lead]`), the drink effects (scene sway and vignette from `--bac`, ghost drift, hotspot drift
     and Dock Flight's scale on `[data-hotspot]`, the blackout eyelids), glitch.
   - `pixelFont.ts`: the 5x7 `GLYPHS` table (6 px advance) and `drawText(ctx, text, x, y, color)` / `textWidth` for
     canvas; the 3x5 `SMALL_GLYPHS` (4 px advance, capitals and digits) with `drawSmall(ctx, text, x, y, color, pixel?)`
     (`pixel(x, y)` may skip a pixel or recolor it: chalk) / `smallWidth`. `NeonSign` (the font as a glowing SVG word), `DialogBox` (VN typewriter; plain `lines` loop, `onEnd` ends
-    instead, `children` render under the text, as a function they get `{index, done, last}`), `PixelSprite` (char-grid
+    instead, `children` render under the text (a click anywhere on the box but a reply continues), as a function they get `{index, done, last}`), `PixelSprite` (char-grid
     sprites), `tipsy.tsx` (how drunk: `bac` 0..1.2 in a
     ref, each drink adds its `dose`, wearing off every second, 3.6x faster outside (`setOutside`); written to `--bac`
     and `data-tipsy` (the tier, 0 in sober mode) on `<html>`, so only tier changes re-render; tiers sober / buzzed
@@ -87,7 +89,10 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     through `handle` (`TvHandle.next`), and `className` goes on its picture),
     `GameFrame` (full-screen HUD over a scene: bevel inset, dialog at the bottom, the panel in a `▸ bar` drawer on
     every screen size so nothing covers the scene for good; `hud`/`frame` fade it; with `hidden`/`onHidden` a
-    "hide ui" toggle and the H key put the dialog and drawer away; its buttons, dialog and drawer are marked `data-hud`), `Hotspot` (a clickable region of a scene in
+    "hide ui" toggle and the H key put the dialog, drawer and bevel frame away; with `dialogMode`/`onDialogMode` the
+    box has its own ▾ (lowered to its top edge with the speaker plate, ▴ raises it) and ✕ (closed: gone but mounted,
+    `inert`), short slides, none under reduced motion; the bevel frame shows only while the box is open, the focus on
+    the conversation; its buttons, dialog and drawer are marked `data-hud`), `Hotspot` (a clickable region of a scene in
     percent: a real button marked `data-hotspot` with pixel corner brackets and a name tag on hover/focus, `tagAt` top / bottom / inside,
     raised over its neighbours while hovered, `live` false lets clicks through; the tag is placed when it shows, keeping
     off the screen edges and every `[data-hud]` element, so `tagAt` is only a preference), `SceneLayer` (a scene as
@@ -96,7 +101,31 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     swaps one for its own image; `composeLayers(scene, region?)` gives the composite, or a crop of it, as a canvas; a
     prop with `light` (its `off` and `emit` atlas cells) is drawn off, and `PropLight` turns it on: its emit cell in a
     canvas over the prop, put right over the `SceneLayer`; `on` plays a warm-up strike (`light-strike` in `bar.css`,
-    lit at its end so reduced motion just switches), off a short stepped fade, `dim` is the opacity while off).
+    lit at its end so reduced motion just switches), off a short stepped fade, `dim` is the opacity while off;
+    `PropCopy` draws one prop as in the art (a light lit) filling its parent, for a hover look inside its `Hotspot`).
+    `perspective.ts`: `quadMatrix` and `unitToQuad` (projective maps of a rect onto a screen quad) and `quadToUnit`
+    (its inverse, to sample a picture per pixel of a surface).
+  - `arcade/`: the arcade kit and its games. `ArcadeGame` (`ArcadeScreen.tsx`, `<ArcadeGame id="memory-leak" />`,
+    fills its parent) lazy-loads a game from `games.ts` (`{id, name, blurb, load}`), runs it in `Crt` (a 160x120
+    canvas scaled by whole device pixels in a bezel: scanlines, a bloom from `drop-shadow` on lit pixels, so games
+    `clearRect` their background, a 1 px red/blue split as an SVG filter (off under reduced motion), a vignette), pauses
+    it (P, or a hidden tab), asks for 3-letter initials when a round makes the top 5 (`scores.ts`, localStorage
+    `bar.arcade.<game>`, last initials in `bar.arcade.initials`) and shows the table on the screen and under it, with
+    a `DPad` on coarse pointers; `cabinet={(screen) => …}` sets the screen (a bezel-less `Crt`, `bezel={false}`) into a
+    drawn cabinet and `infoClassName` places the score and table; a canvas that mounts after the module starts the game
+    on the next tick. `useGameLoop.ts`: the `Game` / `GameModule` contract (`create(ctx, input, onEnd)`
+    returns `{update, draw, score, playing}`), a fixed 60 Hz loop on rAF (stopped in a hidden tab), `GameInput`
+    (`events` in order since the last update, `held`), keys (arrows/WASD, Space/Enter, P) and `swipeHandlers` (a swipe
+    is a direction, a tap A). `games/memoryLeak.ts`: a snake on a 40x26 field of 4 px cells under a 16 px HUD; the
+    contribution year from `src/data/contributions.json` (a seeded fake year without it) in two bands of weeks as
+    GitHub draws them; a lit day scores its level (x the round) and grows the snake by it, walls (the outer ring) and
+    the tail are a SEGFAULT, the whole year eaten is "heap exhausted" and a faster round. `Attract.tsx`:
+    `AttractScreen`, a cabinet screen's attract loop on the scene's own pixel grid: a canvas over the screen's bounding
+    box in scene pixels (placed in % of `frame`, its parent's box), where each pixel of the art's black glass inside
+    `quad` (from `composeLayers`) shows the 56x88 picture sampled through `quadToUnit` at twice the wall grid (2x2 per wall pixel, the 2x sprite rule), nearest neighbour, inset from the glass's edges (`INSET_U`/`INSET_V`), toned down to the room; 10 fps,
+    paused offscreen, a still frame under reduced motion; pictures from `ATTRACT` (Memory Leak's snake on the last
+    weeks of the graph, Merge Conflict's falling blocks), no text and cells of 2-4 px so the mapping keeps shapes
+    whole; no game code loads for it.
   - `audio/`: all sound, synthesized with WebAudio (no audio files). `engine.ts`: one lazy `AudioContext`, master gain ->
     on/off fade -> soft limiter, four channel buses `music`/`rain`/`neon`/`room`, and a dead-end `analyser` on `music`. `lofi.ts`: procedural lofi (76 BPM,
     swung 16ths, jazzy progressions picked by the seeded PRNG every 8 bars, FM Rhodes, sine bass, synth drums, vinyl
@@ -118,11 +147,14 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     - a dither dissolve straight into the full-screen bar, then the bar with the HUD (dialog; drawer with time,
       weather, your tab (drinks, tier and a meter, the signature effect's seconds left, sober mode) and `Jukebox`)
       from `T.hold` to the end of the page. The bar is a point-and-click hub (`BarHub`
-      context: served glass or taken bottle, the order in the making, her pose, blinds, hide UI, `say(node)`, the open
-      panel, the menu page (`card`) and label card, phone view): she is a `PoseSprite` (`Bartender`; `pose` by priority:
+      context: served glass or taken bottle, the order in the making, her pose, blinds, hide UI, the dialog box's `talk` mode
+      (`open` / `low` / `closed`, `GameFrame`'s `dialogMode`; `say(node)` and a blackout put it back `open`, the
+      dialog's number keys work only while open), `say(node)`, the open panel, the menu page (`card`) and label card,
+      phone view): she is a `PoseSprite` (`Bartender`, under a "Talk to her" `Hotspot` that brightens her and says
+      `MORE`; `pose` by priority:
       the order step reach / shake / pour, `serve` while she holds the glass out (`handing`, until the dialog leaves
       `served:<slug>`), the conversation (the node's `pose` or talk, cutoff from the cutoff tier on) until 12 s after
-      the dialog last moved or while the UI is hidden or a panel open, else idle wiping a glass with now and then a pour
+      the dialog last moved, not while the UI is hidden, the box is down or a panel open, else idle wiping a glass with now and then a pour
       for someone else; `useSettledPose` lets the order steps and serve switch at once and holds anything else 300 ms
       and at least 1 s after the last switch, so she never flips; poses without art fall back through
       `POSE_FALLBACK`, `poseSprite()`); `BackBar` draws the skill bottles on the cabinet's two shelves (`barBack.cabinet`, one wall px per
@@ -150,25 +182,48 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       `CardHolder` and `MenuBooklet` (also in `BackBar.tsx`, drawn after the counter) are code-drawn on the counter top:
       the business cards right of the dialog box (→ contacts) and the closed menu booklet left of it (→ the menu); the
       box covers both below about 1440 px and on phones. A decanter or glass click, the menu's Order and the board's
-      order all call `order(slug)`: she says `making:<slug>`, the ingredient bottles light up and lift in recipe order
+      order all call `order(slug)`: the dialog box goes down to its plate (no line to be cut off), the ingredient bottles light up and lift in recipe order
       (reach), the shaker jiggles on the mat with `rattle` (shake), the decanter rises and glows (pour), she holds the
       glass out (serve; the shelf glass leaves, a decanter stays), and once the dialog moves on it dithers onto the
       counter (`CounterTop`: right of the dialog box, measured live from `data-bar-wall` and the box around
       `data-bar-dialog`, up to `barBack.counter.xMax` before the cards; a hotspot back to the `served` node; where the
       box leaves no room, phones and windows under about 1440 px, `OnTheBox` stands it on the box's top edge with its
-      brass plate),
+      brass plate; with the box lowered or closed it stands on the counter in front of her),
       `bar.orders` counts it and she says `served:<slug>` (her pitch the first time a session, a story line; drink it /
       tell me more / open / GitHub / recipe / put it back); `ORDER_MS` times the steps (each is her pose), reduced
       motion serves at once.
       After a drink the glass drains, she takes the empty one away (it dithers off) and a full one is back on
-      the shelf; put back and scrolling back out send it back the same way. On phones (a third of the wall fits) `◂ ▸`
-      and a swipe move between four views (window, her, display shelf, TV and board).
+      the shelf; put back and scrolling back out send it back the same way. The bar wall's content is `BarWall`, one
+      room of `Rooms` (below); on phones (a third of the wall fits) `◂ ▸` and a swipe move between its four views
+      (window, her, display shelf, TV and board) and on into the arcade.
       A scroll that stops just short of the door or in the dissolve, while going down, snaps to the door
       pause or to the bar hold (`useSnaps`, `SNAPS`), and `#inside` points at the bar hold. The rain is muffled inside
       (`setMuffle`). Scrolling up reverses to the street. Both scenes are wrapped in `TipsyScene`; the dialog,
       drawer and panels are not, so the drinks never touch them.
 
     Under reduced motion: two static screens, the street and the bar with its HUD.
+  - `Rooms`: the camera inside the bar. The rooms (`rooms.ts` `ROOMS`: the arcade, the bar) stand side by side on one
+    strip, each a `BW`x`BH` wall (the bar's box is `data-bar-wall`), only the current one not `inert`; the strip's
+    `translate` is the room's slot, the look-around (`ROOM_VIEWS`, her in the bar, the middle elsewhere on desktop) and a
+    peek. A fine pointer in the outer 8% of the screen peeks 2.5vw toward a neighbour and shows `◂ arcade` / `bar ▸`;
+    the arrow, ←/→ (not from the dialog, a panel or a field) and a swipe turn: a 450 ms ease-in-out whip-pan with the
+    `whip-s`/`whip-l` SVG smear and the counter (`data-whip-lead`) running ahead. Phones: `◂ ▸` and swipes walk the
+    views and on into the next room (`ENTRY_VIEW`). Reduced motion: no slide, a 4-step dither. The hub's `room` /
+    `goRoom(room, view?)`; `order` turns back to the bar, a blackout and scrolling back out of the hold
+    (`StoryStage`) too.
+  - `Arcade` (`ArcadeWall`): the arcade corner left of the bar through the archway (`arcadeWall` layers): the
+    cabinets and the vending machine are lights kept on (`PropLight`), `AttractScreen`s on the cabinets' screens, the
+    `Tv` on the corner TV, and hotspots with `PropCopy` hover looks (a lift by a wall pixel for small things, a
+    brighter picture for posters, the drinks, the sofa and the vending machine, the cabinets' marquees warming up (a
+    blended light with `light-strike` over `arcadeBack.marquees`) and their screens brighter; no outlines, a traced
+    edge over painted art looks crooked): the teal cabinet plays Memory Leak (`openGame`), the amber one is out of
+    order, the vending machine offers a soda (water), sitting on the sofa sobers you like water (`water()` on the
+    click), the archway goes back to the bar; every other thing is her `ARCADE` line (the table has no hotspot).
+  - `ArcadePanel`: the `arcade` panel, the teal cabinet up close (`arcade-cabinet.png`, `scenes.ts` `arcadeCabinet`:
+    its screen hole and blank marquee; only rows `top`..`bottom` shown, marquee to buttons, so the screen is big, its
+    brick edges faded into the dark), `ArcadeGame`'s CRT set into the hole, the game's name in `NeonSign` on the marquee, the score and table
+    beside it on wide screens, under it with the d-pad on phones. The cabinet is sized to the largest fit, grown up to
+    12% when that gives the game the next whole scale.
   - `Outside` (rendered by `Story` when `useTipsy().out`): the blackout. The eyelids close over the bar, a beat of
     black, and they open (twice, groggy) on the street as its own view (`StreetScene` `standalone` at `T.door`: no
     poses, title or hints; the door `Hotspot` on `street.doorRect` in the gallery layer) with `LensRain` and a box
@@ -187,26 +242,28 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     `ChalkText` headings; the signatures and, with two drinks or more, the most ordered; an entry opens its menu page
     or orders it), `SkillsPanel` (the two bottle shelves up close on `Plank`s, the strength scale and the bar tools; a
     bottle opens its label), `ContactsPanel` (the business card, `contacts` from `profile.ts`, `.selectable`),
-    `LastCall` (the shot roulette: a clean shot is a drink (`SHOT`), the spiked one crashes and blacks you out at
+    `ArcadePanel` (full, the hub's `game`), `LastCall` (the shot roulette: a clean shot is a drink (`SHOT`), the spiked one crashes and blacks you out at
     bac 0.6 at least) and `LabelCard` on top of all (a skill bottle's label: ABV and what it means,
     category, note, years when `since` is set, "in cocktails" → the menu on that drink, put it back). What is open is
     kept in the hash with `replaceState`: `#on-tap` the menu, `#specials` the board, `#menu` skills, `#contact`
-    contacts, `#last-call` the shots, `#drink/<slug>` the menu on a drink, `#bottle/<id>` a label; a link with one of
-    them (also on a fresh load) jumps to `#inside` and opens it.
+    contacts, `#last-call` the shots, `#drink/<slug>` the menu on a drink, `#bottle/<id>` a label, `#arcade` the arcade
+    room, `#arcade/<game>` a cabinet up close; a link with one of them (also on a fresh load) jumps to `#inside` and
+    opens it.
   - `BartenderDialog`: the HUD dialog, a `VnDialog` on `dialog.ts` with actions wired to `useMixer`, `useTipsy` and
     the hub (served glass, panels); its `ref` (`VnDialogHandle.go`) is the hub's `dialog`, so the scene can make her
     speak; counts the visit in `bar.visits` once per load.
 - `src/data/`: `profile.ts` (texts, and `contacts` for the business card), `dialog.ts` (the bartender's script: `greetingLine` by local hour, localStorage
   `bar.visits` and tipsy tier; `bartenderScript` with the branches: the root always offers "What's on the menu?"
   (projects), "What do you pour?" (skills), "Who are you?", "How do I reach you?" (contacts), music while it is off and
-  "Just a drink" (which leads on to "Last call?", the shot game); per project `making:<slug>`, `served:<slug>` (lines
+  "Just a drink" (which leads on to "Last call?", the shot game); per project `served:<slug>` (lines
   as a function: `Project.pitch` on the first serve of a session, then a story) and `story:<slug>` ("Tell me more"),
-  a `skill:<id>` node per bottle, a `tool:<id>` node per bar tool and `REMARK` nodes
-  for the room's objects; "Water, please" once you've had something (`water`); from the cutoff tier every reply that
+  a `skill:<id>` node per bottle, a `tool:<id>` node per bar tool, `REMARK` nodes
+  for the room's objects and `ARCADE` nodes for the arcade's ("Got any games?" after a drink turns there); "Water, please" once you've had something (`water`); from the cutoff tier every reply that
   would pour leads to `cutoff` instead (water, or "One more. Please." → a `double`, enough to black out), while
   ordering a project still serves it (its pitch and links stay reachable); `sipped` says the served drink's signature
   effect line; actions `music`/`github`/`drink`/`water`/`double`/`projects`/`board`/`skills`/`contacts`/`lastcall` (panels)/`card` (menu page)/
-  `open`/`repo`/`sip`/`putBack` (the served glass)/`label`/`shelve` (the taken bottle); a drink is poured by the
+  `open`/`repo`/`sip`/`putBack` (the served glass)/`label`/`shelve` (the taken bottle)/`arcade` (turn there)/`game`
+  (play Memory Leak); a drink is poured by the
   reply that leads to the `drink` node, since a node with choices fires no action of its own), `skills.ts` (the
   skills as bottles: `Skill {id, name, category, abv, note, line?, since?, bottle?}`; ABV 4..70 is how fundamental it
   is, `strength(abv)` the drink and meaning, `bottleOf` the shape by ABV and label color by category, `shelves` the
@@ -226,7 +283,9 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   light, the card holder and the menu booklet on the
   counter, the bar tools' mat on the back counter (2 px headroom for the shaking shaker),
   glows in % (a glow with `prop` is placed in % of that prop's box and hides with it); re-measure if the art is
-  regenerated), `barLayers.ts` (generated by `slice.py`: the plate, the atlas and every prop's place; never edit),
+  regenerated); `arcadeWall` (the arcade's layers), `arcadeRect(id)`, `arcadeBack` (the cabinets' screen quads, the
+  corner TV's quad, the archway, glows), `barLayers.ts` and `arcadeLayers.ts` (generated by `slice.py`: the plate, the
+  atlas and every prop's place; never edit), `rooms.ts` (`ROOMS`, `ROOM_VIEWS`, `ENTRY_VIEW`, `HOME_VIEW`),
   `poseArt.ts` (generated by `poses.py`: her bar poses, their shared size and blink layers; never edit).
 - `public/art/`: processed art.
   - Street: `street-far.png` (opaque sky and skyline), `street-mid.png` (buildings across the canal, viaduct; transparent
@@ -236,7 +295,8 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     bottle cabinet with an empty lit display shelf, TV, blank chalkboard, neon martini and neon cat; the window is
     transparent) as layers from `slice.py`: `bar-plate.png` (the room with every prop cut out and the empty wall from
     the AI plate under them) and `bar-props.png` (the props' atlas); `bar-counter.png` (512 wide, transparent above
-    the counter).
+    the counter). The arcade corner (512x341, the same grid; its right edge meets the bar wall's left edge through a
+    brick archway) as `arcade-plate.png` and `arcade-props.png`.
   - Bartender: `bartender-railing.png`, `bartender-street.png`, `bartender-portrait.png`, `avatar.png` (GitHub,
     460x460); the bar poses in `bartender/` (`<pose>.png`, 300x450 each on one canvas, `<pose>-blink.png`): pour, idle,
     talk, shake, serve, reach.
@@ -252,6 +312,9 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   release downloads, created/pushed dates; `GITHUB_TOKEN` if set) into `src/data/projects.stats.json`, which is
   committed. On any failure it keeps the file and exits 0. The deploy workflow runs it before the build, also weekly
   on a schedule.
+- `node tools/contributions.ts` reads the public contribution calendar (`github.com/users/rKzenta/contributions`,
+  `data-date`/`data-level` per day) into `src/data/contributions.json` (`{fetchedAt, days: [[date, level]]}`,
+  committed) for Memory Leak; same failure rule, run by the deploy workflow after the stats.
 
 ## Art pipeline (`tools/art/`, Python, run by hand)
 
@@ -289,7 +352,8 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   - Bar layers (`tools/art/layers/`, committed): `bar-back.png` is the flat wall (the slice source, not served),
     `bar-plate-ai.png` the same wall emptied of its props (`generate.py bar-plate`, `prompts.BAR_PLATE`, pixelated with
     the wall's flags above), `layers.json` the manifest (`{id, rect: [x, y, w, h], z, mask?}` in art px; `mask` is
-    `diff` by default, `rect`, or a rect-sized PNG next to it; `threshold`, default 36, goes down to 14-18 for dark props
+    `diff` by default, `rect`, `{poly: [[x, y], ...]}` (a silhouette traced by hand in scene px, for props with a hover
+    look), or a rect-sized PNG next to it; `grow: 0` keeps a diff mask from growing 1 px; `threshold`, default 36, goes down to 14-18 for dark props
     on the dark wall; a pixel inside two rects can end up in both sprites, so keep rects apart where one prop must
     hide alone; `light: {core, off: "dim" | "plate", keep?, mask?}` makes it a light, see below).
     `python tools/art/slice.py [--preview]` aligns the AI
@@ -305,6 +369,16 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     and a light's emit loses what a higher prop covers. `--preview` also writes `out/lights-preview.png`
     (on | off | emit). `slice.py --sheet <sheet.png>
     <prefix>` cuts a sprite sheet drawn on flat `#00FF00` into trimmed sprites (new props, one call per batch).
+  - Arcade (phase 09): `generate.py arcade` (eight directions, `ARCADE` + `ARCADE_DIRS`, the bar wall as style
+    reference), `arcade mix` / `arcade combo` (later rounds), then edits of the pick (`arcade-shelf`, `-tune`, `-belt`,
+    `-settle`, `-restore`, `-plant`) and `arcade-plate`; the chosen image was graded locally and pixelated with
+    `--width 512 256 --opaque` (no `--tone`) into `tools/art/layers/arcade-back.png` / `arcade-plate-ai.png`, sliced with
+    `slice.py tools/art/layers/arcade.json` (the manifest's `name` prefixes the exports: `ARCADE_PLATE`…). Posters,
+    the TV and the cabinets' screens: `mask: "rect"` or black in the art, code draws on them; the cabinets, vending
+    machine, sofa, table, stool and tall plant have polygon masks, so their hover looks have clean edges.
+    `generate.py arcade-cabinet [final <v>]` made the close-up (`ARCADE_CABINET`, the arcade as reference, the screen
+    flat `#00FF00`), graded like the room and pixelated with `--width 256 256 --key --hole` into
+    `public/art/arcade-cabinet.png`.
   - `generate.py railing <ref>` made the railing pose.
   - `generate.py avatar [look|glass]` makes GitHub avatar variants (`prompts.AVATAR`, the relit bar pose as reference);
     `avatar-cutout` cuts the character out, and `avatar2x.py <full> <cut> <out>` composites the background on a 128
