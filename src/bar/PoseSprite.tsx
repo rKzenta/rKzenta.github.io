@@ -34,7 +34,8 @@ function image(src: string): HTMLImageElement {
  * another grid at the non-integer scale, through a CSS transform, a second image over the sprite, or a 1.3 px shift,
  * and she seemed to twitch.) Every pose shares one canvas size
  * (`size`), so swapping them never moves her. `className`/`style` place the box; its width follows the canvas' aspect.
- * Under reduced motion poses swap at once and she neither blinks nor breathes.
+ * Under reduced motion poses swap at once and she neither blinks nor breathes; `still` stops the blinks and breaths
+ * too (a sprite in a room that isn't on screen).
  */
 export function PoseSprite({
   poses,
@@ -43,6 +44,7 @@ export function PoseSprite({
   alt,
   className = "",
   style,
+  still = false,
 }: {
   poses: Record<string, PoseArt>;
   pose: string;
@@ -50,6 +52,7 @@ export function PoseSprite({
   alt: string;
   className?: string;
   style?: CSSProperties;
+  still?: boolean;
 }) {
   const reduced = useReducedMotion();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -60,8 +63,8 @@ export function PoseSprite({
   const [p, setP] = useState(1);
   const [loaded, setLoaded] = useState(0);
   const current = useRef(pose);
-  const blinking = useBlink(!reduced);
-  const inhaled = useBreath(!reduced);
+  const blinking = useBlink(!reduced && !still);
+  const inhaled = useBreath(!reduced && !still);
 
   // every pose is fetched up front, so the first switch to one doesn't flash an empty box; redraw as they arrive
   useEffect(() => {
