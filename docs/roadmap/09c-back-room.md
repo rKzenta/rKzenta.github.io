@@ -11,6 +11,11 @@ with this phase.
 
 **Right room (rest of the bar):** a second bartender (a non-alcoholic bar: water/coffee = sobering), tables with faceless NPC silhouettes (phase 10), interactive ideas: a **notice board** (contacts, CV, "now open to..." — the employer path), a phone booth (call → mailto/Telegram), a dartboard minigame, overheard chatter when you click a table (clearly fictional dev banter, never fake testimonials).
 
+**Waiting here from phase 10:** Okke, a regular leaning on a wall with a beer (`crowd.json` `lean`,
+`public/art/crowd/lean-{idle,raise}.png`, 2x sprites); in the arcade he crowded the corner. Her line about him was:
+"Okke holds up that corner. One beer all night; says he's keeping an eye on the cabinets for the boss. Nobody asked
+him to."
+
 **Art:** an empty plate (1 precision call) + props via sprite sheets, the same pipeline as the arcade
 (`generate.py`, `slice.py` with its own manifest).
 

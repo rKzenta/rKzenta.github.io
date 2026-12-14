@@ -29,12 +29,14 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 08 | [08-tipsy-v2.md](08-tipsy-v2.md) | #7 drunkenness and street | 05 | done |
 | 09 | [09-side-rooms-camera.md](09-side-rooms-camera.md) | #11 camera turn, #10 left room (arcade) | 02, 07 | done |
 | 09b | [09b-bartender-character.md](09b-bartender-character.md) | the bartender as her own character, rKzenta as the owner | 09 | done |
-| 10 | [10-crowd-ambience.md](10-crowd-ambience.md) | #10 NPCs, crowd sound (bar and arcade; the right room's crowd with 09c) | 09b | todo |
+| 10 | [10-crowd-ambience.md](10-crowd-ambience.md) | #10 NPCs, crowd sound (bar and arcade; the right room's crowd with 09c) | 09b | done |
 | 11 | [11-ux-readability.md](11-ux-readability.md) | #13 (principles apply from phase 03 on; final pass here), name plates, bottle and cocktail redesign | all | todo |
 | 12 | [12-weather-snow.md](12-weather-snow.md) | #12 snow (low priority) | — | todo |
 | 13 | [13-counter-art.md](13-counter-art.md) | rendered counter close-ups (glasses, shakers, menu, her over the counter) | 11 (glasses match) | todo |
 | 14 | [14-last-call-v2.md](14-last-call-v2.md) | the shot game on the counter view | 13 | todo |
 | 15 | [15-drinking-v3.md](15-drinking-v3.md) | consequences of drinking: morning, warnings, outside, mini-games (discuss first) | 08 (idea 4 after 14) | todo |
+| 16 | [16-train.md](16-train.md) | a train on the viaduct, in the street and the bar window, with sound (low priority) | 10 | todo |
+| 17 | [17-arcade-review.md](17-arcade-review.md) | why the arcade feels wrong next to the bar (discuss first) | 10 | todo |
 | 09c | [09c-back-room.md](09c-back-room.md) | #10 right room (rest of the bar) | 09b | deferred |
 
 Phases 06 and 07 can run in parallel with 04/05 (different files). Phase 09c (the right room) is deferred to the end
@@ -86,6 +88,11 @@ touches the kit; remove it once copied. Planned: `PixelWeather` (12).
 - `bar.css`: the whip-pan's `whipping` smear and `[data-whip-lead]` keyframes (phase 09).
 - `GameFrame.tsx`: `dialogMode` / `onDialogMode` (`DialogMode`: the box's own ▾ lowers it to its top edge with the
   speaker plate, ▴ raises it, ✕ closes it, kept mounted and `inert`), the bevel frame shows only while the box is open (lowered, closed or "hide ui" fade it).
+- `audio/room.ts`: the crowd (murmur, laughs, chair creaks) and the arcade's bloops with `setPlace(place)`, `clink(vel,
+  pan)`; `audio/useMixer.ts`: `setPlace`, `clink({vel, pan})`, `room` on `window.__barAudio` (phase 10).
+- `PoseSprite.tsx`: `still` (phase 10).
+- `tint.ts` (new): `tintRim`, a palette swap of a sprite's colourful pixels (phase 10).
+- `Guest.tsx` (new): a guest that sips now and then (no breath), calling `onRaise` (phase 10).
 
 ## References to look at (Pinterest / games)
 VA-11 Hall-A, Coffee Talk (bar + VN dialog), Necrobarista, Kathy Rain / Gemini Rue / Blackwell (2D point-and-click room changes and hotspot reveal), Thimbleweed Park (verb-free hotspots, edge exits). Pinterest searches: "pixel art bar interior", "pixel art arcade corner", "pixel liquor shelf", "pixel art chalkboard menu", "cyberpunk bar pixel crowd silhouettes", "pixel art snow street night".

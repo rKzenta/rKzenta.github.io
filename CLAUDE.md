@@ -71,7 +71,12 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     its box in whole device pixels, so the browser shows it 1:1. A breath draws the frame one device pixel higher (the
     whole figure, a rigid shift). A second image over the sprite, a CSS transform or a canvas stretched by a fraction
     of a pixel made the browser re-raster her on another grid, and she twitched. Reduced motion swaps poses at once,
-    no blink, no breath.
+    no blink, no breath; `still` stops the blinks and breaths too (a room that isn't on screen).
+  - `Guest`: a guest in a scene, a `PoseSprite` of `GuestArt` `{idle, raise?}` that sips now and then (`raise` for
+    ~2 s every 12-30 s, `onRaise` as the glass comes up: a clink); never breathes or blinks (a crowd that bobs looks
+    busy); `tint` moves its rim light's hue; `still` or reduced motion: one pose. `tint.ts`: `tintRim(src, #rrggbb)`,
+    a cached data URL of the sprite with only its bright, saturated pixels (the neon rim) moved to that hue, the dark
+    body and coat kept.
   - `Cocktail` v2: 20x24 glass templates (martini, coupe, rocks, highball, flute, shot, mug, tiki, snifter), liquid as a
     Bayer-dithered 2-3 stop gradient, outline traced automatically, garnish on the rim; `level` drains it. `SPRITE_W/H`.
     `cocktailGrid(spec, level)` returns the sprite as rows of colors (outline included) for canvas drawing; `Cocktail`
@@ -132,11 +137,16 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     on/off fade -> soft limiter, four channel buses `music`/`rain`/`neon`/`room`, and a dead-end `analyser` on `music`. `lofi.ts`: procedural lofi (76 BPM,
     swung 16ths, jazzy progressions picked by the seeded PRNG every 8 bars, FM Rhodes, sine bass, synth drums, vinyl
     crackle, tape wow; look-ahead scheduler; `next()` reseeds). `rain.ts`: rain + drips with `setMuffle(0..1)`
-    (lowpass for "heard from inside"). `room.ts`: neon hum/buzz on `neon`, guest murmur, glass clinks and the shaker's ice
-    `rattle` on `room`.
+    (lowpass for "heard from inside"). `room.ts`: neon hum/buzz on `neon`; on `room` the crowd (the guests' murmur,
+    a laugh every 15-45 s, a chair creaking every 20-60 s, each about the murmur's level while it sounds) on its own gain and panner, glass clinks (`clink(vel, pan)`),
+    the shaker's ice `rattle`, and the arcade cabinets' bloops (blips, a coin, a lost life) through a lowpass and a
+    panner; `setPlace(street | bar | arcade)` glides them (`PLACES`): outside the crowd is faint and the bloops off, at
+    the bar the bloops are faint and on the left, in the arcade they are near and the bar's crowd comes from the right. `sample(kind)`
+    plays one of them now (in dev `window.__barAudio.room.sample("laugh")`), to hear or measure it.
     `useMixer.ts`: `MixerProvider` (in `App`) + `useMixer()` = `{on, toggle, volumes, setVolume, next, tune, setMuffle,
-    jukeboxOpen, setJukeboxOpen, clink, rattle, spectrum}` (the `SoundButton` popover state, so a scene object can open
-    it; `clink` sets a glass down on the `room` bus, `rattle(seconds)` shakes ice; `spectrum(into)` reads the music's
+    jukeboxOpen, setJukeboxOpen, clink, setPlace, rattle, spectrum}` (the `SoundButton` popover state, so a scene object
+    can open it; `clink({vel, pan}?)` sets a glass down on the `room` bus, `setPlace` is set by `StoryStage` from the
+    street / the hub's room, `rattle(seconds)` shakes ice; `spectrum(into)` reads the music's
     spectrum, false while off; `setMuffle` goes to 1.25 for "blinds down"),
     saved in localStorage `bar.mix`; off by default, a remembered "on" starts at the first pointerdown outside
     `[data-sound-toggle]`; in dev the graph is on `window.__barAudio`.
@@ -198,7 +208,15 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       After a drink the glass drains, she takes the empty one away (it dithers off) and a full one is back on
       the shelf; put back and scrolling back out send it back the same way. The bar wall's content is `BarWall`, one
       room of `Rooms` (below); on phones (a third of the wall fits) `◂ ▸` and a swipe move between its four views
-      (window, her, display shelf, TV and board) and on into the arcade.
+      (window, her, display shelf, TV and board) and on into the arcade. The window looks onto the street of the
+      intro: its three layers stacked from `barBack.windowView.x`, `scale` (0.7) of the window's height and standing
+      on its sill, the night sky (`sky`) above (the gallery's railing, the viaduct, the city), and between them and
+      the rain `Passerby` (`src/sections/Passerby.tsx`): every 25-60 s (the first after 4-12 s) a walker under an
+      umbrella (`crowdArt.walker`, a four-frame walk cycle `step1..4`, 0.26 s a frame at 60 sprite px/s so the feet
+      don't slide; its rim magenta, cyan or amber by `tintRim`, either way) walks along the gallery's floor
+      (`street.floorY`) on a canvas at 2x the wall's grid, 12 fps only while crossing; waits while the window is off screen or the tab hidden; nothing under reduced
+      motion. The bar itself has no guests (its only seats are the foreground
+      stools): the crowd there is sound.
       A scroll that stops just short of the door or in the dissolve, while going down, snaps to the door
       pause or to the bar hold (`useSnaps`, `SNAPS`), and `#inside` points at the bar hold. The rain is muffled inside
       (`setMuffle`). Scrolling up reverses to the street. Both scenes are wrapped in `TipsyScene`; the dialog,
@@ -221,7 +239,15 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     blended light with `light-strike` over `arcadeBack.marquees`) and their screens brighter; no outlines, a traced
     edge over painted art looks crooked): the teal cabinet plays Memory Leak (`openGame`), the amber one is out of
     order, the vending machine offers a soda (water), sitting on the sofa sobers you like water (`water()` on the
-    click), the archway goes back to the bar; every other thing is her `ARCADE` line (the table has no hotspot).
+    click), the archway goes back to the bar; every other thing is her `ARCADE` line (the table has no hotspot). The
+    regulars (`Regulars`, `arcadeBack.guests`, art from `crowdArt`): Juno on the sofa's left cushion, drawn into the
+    room itself (a scene guest at the wall's grid, placed by its `at`), and Tam at the drink rail on his own stool (a
+    2x sprite, mirrored to face the rail; the art has no stool there any more, and the rail is no hotspot). Each sits in
+    a box raised to `z-30` after every other hotspot: a `Guest` and its own hotspot over it (her `ARCADE.juno/tam`
+    line), the sprite brighter while it is hovered (`group/guest`). A `THINGS` entry may click on part of its prop only
+    (`area`, wall px) with its hover look still the whole prop: the sofa's free cushions, so its tag and look stay
+    clear of Juno. They sip only while the arcade is the room on screen, a sip clinks on their side. (Okke, `lean`,
+    waits for the back room, 09c.)
   - `ArcadePanel`: the `arcade` panel, the teal cabinet up close (`arcade-cabinet.png`, `scenes.ts` `arcadeCabinet`:
     its screen hole and blank marquee; only rows `top`..`bottom` shown, marquee to buttons, so the screen is big, its
     brick edges faded into the dark), `ArcadeGame`'s CRT set into the hole, the game's name in `NeonSign` on the marquee, the score and table
@@ -292,7 +318,8 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   regenerated); `arcadeWall` (the arcade's layers), `arcadeRect(id)`, `arcadeBack` (the cabinets' screen quads, the
   corner TV's quad, the archway, glows), `barLayers.ts` and `arcadeLayers.ts` (generated by `slice.py`: the plate, the
   atlas and every prop's place; never edit), `rooms.ts` (`ROOMS`, `ROOM_VIEWS`, `ENTRY_VIEW`, `HOME_VIEW`),
-  `poseArt.ts` (generated by `poses.py`: her bar poses, their shared size and blink layers; never edit).
+  `poseArt.ts` (generated by `poses.py`: her bar poses, their shared size and blink layers; never edit), `crowdArt.ts`
+  (generated by `crowd.py`: the guests' frames and canvas sizes; never edit).
 - `public/art/`: processed art.
   - Street: `street-far.png` (opaque sky and skyline), `street-mid.png` (buildings across the canal, viaduct; transparent
     sky) and `street-near.png` (the gallery; transparent above and through the railing). All three are 1152x384
@@ -306,6 +333,9 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   - Bartender: `bartender-railing.png`, `bartender-street.png`, `bartender-portrait.png`, `avatar.png` (GitHub,
     460x460); the bar poses in `bartender/` (`<pose>.png`, 300x450 each on one canvas, `<pose>-blink.png`): pour, idle,
     talk, shake, serve, reach.
+  - Guests: `crowd/<guest>-<frame>.png`, each guest's frames on one canvas: `juno` (`idle` / `raise`, cut out of the
+    arcade at its own grid), `stool` and `lean` (`idle` / `raise`, 2x the arcade wall's grid), `walker` (`step1`..`4`,
+    the passer-by's walk cycle in the bar window, 2x the bar wall's grid).
   - **Sprites at 2x the scene grid**: a sprite is snapped to exactly twice the art-pixel height it occupies in its
     scene, so her pixels are half the size of the walls' (finer face and hands, like VN characters over a background):
     400 / 370 px for the 200 / 185 px slots on the 384-high street, 450 px over the 341-high bar wall. Its slot
@@ -381,10 +411,31 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     `--width 512 256 --opaque` (no `--tone`) into `tools/art/layers/arcade-back.png` / `arcade-plate-ai.png`, sliced with
     `slice.py tools/art/layers/arcade.json` (the manifest's `name` prefixes the exports: `ARCADE_PLATE`…). Posters,
     the TV and the cabinets' screens: `mask: "rect"` or black in the art, code draws on them; the cabinets, vending
-    machine, sofa, table, stool and tall plant have polygon masks, so their hover looks have clean edges.
+    machine, sofa, table and tall plant have polygon masks, so their hover looks have clean edges. The stool by the
+    drink rail was baked out of `arcade-back.png` from the AI plate (phase 10: Tam brings his own).
     `generate.py arcade-cabinet [final <v>]` made the close-up (`ARCADE_CABINET`, the arcade as reference, the screen
     flat `#00FF00`), graded like the room and pixelated with `--width 256 256 --key --hole` into
     `public/art/arcade-cabinet.png`.
+  - Guests (phase 10): `generate.py crowd` makes two drafts of the sprite sheet (`prompts.CROWD`: eight figures on
+    flat `#00FF00`, pairs glass low / raised and a walker's two steps; the arcade as style reference and
+    `out/crowd-face-ref.png` for the dim, barely drawn faces), `crowd final <v>` redraws the pick (`out/crowd.png`);
+    `slice.py --sheet out/crowd.png out/crowd/crowd` cuts it (pieces numbered by position, not in sheet order: look
+    before mapping), and `crowd.py` (manifest `tools/art/crowd.json`: per guest `height` in sprite px and its frames)
+    drops green-tinted pixels and specks, snaps every frame of a guest at one scale (96 colours, `--key`), pads them
+    onto one canvas aligned on the body's lower third, and writes `public/art/crowd/` and `src/data/crowdArt.ts`;
+    `--preview` shows each guest's frames side by side and overlaid. `generate.py walk-cycle` drew the passer-by's
+    four frames (`prompts.WALK_CYCLE`, the sheet's two steps as references; `"anchor": "top"` in `crowd.json` aligns
+    them on the head and umbrella, not the swinging legs). A guest can be drawn into its room instead
+    (`generate.py arcade-juno`, `arcade-juno turn <v>` (turned toward the table, the one in use), then
+    `arcade-juno raise turn-<v>`: edits of `out/scene-arcade.png`, the source that
+    pixelates to `arcade-back.png` as is), so it sits in the furniture and the room's light; its `crowd.json` entry
+    (`scene`, `rect`, `poly`) cuts it out: each frame pixelated like the room and aligned to it, everything inside the
+    traced `poly` (a pure difference from the room loses dark boots on a dark floor), in the room's palette.
+  - **Scene sprites rule** (user, 2026-12-14): with every edit of a finished scene, also ask the model for that scene
+    broken into its objects, each apart on flat green with room between them (`generate.py explode <scene.png>
+    <OBJECTS> <name>`, `prompts.SCENE_EXPLODE` + a list of the scene's objects such as `ARCADE_OBJECTS`), and cut it
+    with `slice.py --sheet` into `tools/art/layers/<room>-sprites/` (committed): stock for later adds, removals and
+    swaps. The arcade's are there (phase 10), not wired into the room.
   - `generate.py railing <ref>` made the railing pose.
   - `generate.py avatar [look|glass]` makes GitHub avatar variants (`prompts.AVATAR`, the relit bar pose as reference);
     `avatar-cutout` cuts the character out, and `avatar2x.py <full> <cut> <out>` composites the background on a 128
