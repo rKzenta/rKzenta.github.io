@@ -12,10 +12,10 @@ import { useHub } from "./BarHub";
  * it on wide screens, under it on phones (with the d-pad).
  */
 
-/** The largest box of the given width:height ratio that fits its parent, in CSS px. */
+/** The largest box of the given width:height ratio that fits its parent, in CSS px, and the parent's own size. */
 function useFit(ratio: number) {
   const ref = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState<[number, number] | null>(null);
+  const [size, setSize] = useState<{ fit: [number, number]; box: [number, number] } | null>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -24,7 +24,7 @@ function useFit(ratio: number) {
       const h = el.clientHeight;
       if (!w || !h) return;
       const fitW = Math.min(w, h * ratio);
-      setSize([Math.floor(fitW), Math.floor(fitW / ratio)]);
+      setSize({ fit: [Math.floor(fitW), Math.floor(fitW / ratio)], box: [w, h] });
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -34,20 +34,34 @@ function useFit(ratio: number) {
 
 const pct = (r: { x: number; y: number; w: number; h: number }) => ({ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` });
 
+type Crop = { x0: number; x1: number; y0: number; y1: number };
+/** Wide screens: stepped up close, from the marquee to the buttons. */
+const WIDE: Crop = { x0: 0, x1: CAB.w, y0: CAB.top, y1: CAB.bottom };
+/** Phones: only the screen in its bezel, so the game is big enough to play (the name goes above it). */
+const TIGHT: Crop = CAB.tight;
+/** Below this width (CSS px) the close-up is the tight one. */
+const NARROW = 600;
+
 function Cabinet({ name, screen }: { name: string; screen: ReactNode }) {
-  // stepped up close: from the marquee to the buttons, so the screen is big enough for the game
-  const view = CAB.bottom - CAB.top;
-  const [ref, fit] = useFit(CAB.w / view);
+  const [crop, setCrop] = useState<Crop>(WIDE);
+  const cw = crop.x1 - crop.x0;
+  const ch = crop.y1 - crop.y0;
+  const [ref, measured] = useFit(cw / ch);
+  useEffect(() => {
+    if (measured) setCrop(measured.box[0] < NARROW ? TIGHT : WIDE);
+  }, [measured]);
   // The CRT scales the game by whole device pixels, so a screen a few pixels short of the next step would show it at
   // the step below: grow the cabinet up to 12% (its faded edges absorb it) when that reaches the next whole scale.
-  let size = fit;
-  if (fit) {
+  let size = measured?.fit;
+  if (size) {
     const dpr = window.devicePixelRatio || 1;
-    const hole = (fit[0] * CAB.screen.w) / 100;
+    const holeShare = (((CAB.screen.w / 100) * CAB.w) / cw);
+    const hole = size[0] * holeShare;
     const k = Math.max(1, Math.floor((hole * dpr * 1.12) / SCREEN_W));
-    const w = Math.max(fit[0], Math.ceil(((k * SCREEN_W) / dpr / CAB.screen.w) * 100));
-    size = [w, Math.round((w * view) / CAB.w)];
+    const w = Math.max(size[0], Math.ceil((k * SCREEN_W) / dpr / holeShare));
+    size = [w, Math.round((w * ch) / cw)];
   }
+  const fade = crop === TIGHT ? 5 : 14;
   return (
     <div ref={ref} className="flex min-h-0 min-w-0 flex-1 items-center justify-center self-stretch">
       {size && (
@@ -57,11 +71,19 @@ function Cabinet({ name, screen }: { name: string; screen: ReactNode }) {
             width: size[0],
             height: size[1],
             // the brick around the cabinet fades into the dark room
-            maskImage: "linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent), linear-gradient(#000 80%, transparent)",
+            maskImage: `linear-gradient(90deg, transparent, #000 ${fade}%, #000 ${100 - fade}%, transparent), linear-gradient(#000 ${crop === TIGHT ? 94 : 80}%, transparent)`,
             maskComposite: "intersect",
           }}
         >
-          <div className="absolute left-0 w-full" style={{ top: `${(-CAB.top / view) * 100}%`, height: `${(CAB.h / view) * 100}%` }}>
+          <div
+            className="absolute"
+            style={{
+              left: `${(-crop.x0 / cw) * 100}%`,
+              top: `${(-crop.y0 / ch) * 100}%`,
+              width: `${(CAB.w / cw) * 100}%`,
+              height: `${(CAB.h / ch) * 100}%`,
+            }}
+          >
             {/* the screen sits behind the cabinet's glass hole */}
             <div className="absolute bg-black" style={pct(CAB.screen)}>
               {screen}
@@ -86,6 +108,8 @@ export function ArcadePanel() {
       <h2 id="arcade-title" className="sr-only">
         {entry.name}
       </h2>
+      {/* phones see only the screen: the marquee's name goes above it */}
+      <NeonSign text={entry.name.toUpperCase()} px={4} color="#5eead4" flicker={false} className="mb-3 h-auto w-[min(70%,280px)] sm:hidden" />
       <ArcadeGame
         id={game}
         className="min-h-0 w-full flex-1 lg:flex-row lg:items-center lg:justify-center lg:gap-8"

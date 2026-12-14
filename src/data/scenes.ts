@@ -227,6 +227,8 @@ export const arcadeCabinet = {
   /** The rows the close-up shows: from the marquee's top to just under the joystick and buttons (a big screen). */
   top: 8,
   bottom: 222,
+  /** The phones' close-up: only the screen in its bezel (px of the image). */
+  tight: { x0: 62, x1: 194, y0: 62, y1: 176 },
   screen: cab(74, 73, 108, 91),
   marquee: cab(60, 13, 137, 32),
 } as const;
