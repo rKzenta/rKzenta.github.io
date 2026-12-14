@@ -23,6 +23,7 @@ import { BarPanels } from "./BarPanels";
 import { BartenderDialog } from "./BartenderDialog";
 import { CounterTop } from "./CounterTop";
 import { Outside } from "./Outside";
+import { Passerby } from "./Passerby";
 import { Rooms, useViewport } from "./Rooms";
 
 /*
@@ -193,20 +194,33 @@ const Bartender = memo(function Bartender({ live }: { live: boolean }) {
   );
 });
 
+/** The street's layers seen through the bar window, all on one grid, the gallery in front. */
+const WINDOW_LAYERS = ["/art/street-far.png", "/art/street-mid.png", "/art/street-near.png"];
+/** The layers' box in the window: `windowView.scale` of its height on the sill, the left edge at `windowView.x`. */
+const WINDOW_STYLE = {
+  height: `${barBack.windowView.scale * 100}%`,
+  bottom: 0,
+  left: `${(-(barBack.windowView.x / street.grid.h) * barBack.windowView.scale * ((barBack.window.bottom - barBack.window.top) / 100) * (barBack.grid.h / barBack.grid.w) / ((barBack.window.right - barBack.window.left) / 100) * 100).toFixed(2)}%`,
+};
+
 /**
- * The bar's back wall: the city in its window, TV, bartender, counter, and the clickable things on the wall
+ * The bar's back wall: the gallery in its window, TV, bartender, counter, and the clickable things on the wall
  * (`BackBar`), filling its room's box on the strip (`Rooms`). `live`: the HUD is up and the room can be clicked.
  */
 const BarWall = memo(function BarWall({ live }: { live: boolean }) {
   const win = barBack.window;
   return (
     <>
-      {/* the city behind the window, under the back wall (its window is transparent) */}
+      {/* the gallery outside the window (the street of the intro: its railing, the viaduct, the city), under the back
+          wall (its window is transparent); someone walks by on the wet floor now and then */}
       <div
         className="absolute overflow-hidden"
-        style={{ left: `${win.left}%`, top: `${win.top}%`, width: `${win.right - win.left}%`, height: `${win.bottom - win.top}%` }}
+        style={{ left: `${win.left}%`, top: `${win.top}%`, width: `${win.right - win.left}%`, height: `${win.bottom - win.top}%`, background: barBack.windowView.sky }}
       >
-        <img draggable={false} src="/art/street-far.png" alt="" className="pixelated absolute h-full w-auto max-w-none" style={{ left: "-60%" }} />
+        {WINDOW_LAYERS.map((src) => (
+          <img key={src} draggable={false} src={src} alt="" className="pixelated absolute w-auto max-w-none" style={WINDOW_STYLE} />
+        ))}
+        <Passerby />
         <PixelRain pixel={3} density={3} />
       </div>
       <SceneLayer
@@ -401,7 +415,7 @@ const barSceneStill = (
 function StoryStage() {
   const [ref, p] = useScrollProgress<HTMLElement>();
   const reduced = useReducedMotion();
-  const { setMuffle } = useMixer();
+  const { setMuffle, setPlace } = useMixer();
   const { uiHidden, setUiHidden, talk, setTalk, blinds, room, goRoom } = useHub();
   const { out, setOutside } = useTipsy();
   useSnaps(ref, reduced);
@@ -418,6 +432,9 @@ function StoryStage() {
     lastMuffle.current = muffle;
     setMuffle(muffle);
   }, [muffle, setMuffle]);
+  // the crowd and the cabinets' bloops follow you: muted out on the street, from the left at the bar, near in the arcade
+  const place = out || onStreet ? "street" : room;
+  useEffect(() => setPlace(place), [place, setPlace]);
 
   const hud = reduced ? 1 : span(p, ...T.hudIn);
   // back out on the street the camera goes back to the bar, which is what dissolves into it next time
