@@ -32,6 +32,9 @@ jobs:
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
+      # the contribution calendar for the arcade's Memory Leak; on failure the committed year is kept
+      - run: node tools/contributions.ts
+        continue-on-error: true
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         with:
