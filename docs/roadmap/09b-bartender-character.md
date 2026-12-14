@@ -1,7 +1,7 @@
 # Phase 09b: the bartender as her own character
 
 Part of the roadmap, see [README](README.md) for the decisions and the phase order. Comes right after
-[phase 09](09-side-rooms-camera.md) and before the back room ([phase 09c](09c-back-room.md)), which adds more staff
+[phase 09](09-side-rooms-camera.md) and before the back room ([phase 09c](09c-back-room.md), deferred to the end of the roadmap), which adds more staff
 and should be written in this voice from the start.
 
 **Current:** the bartender speaks as if she were rKzenta. The dialog's speaker plate is `profile.handle` ("rKzenta"),
@@ -11,6 +11,19 @@ stories and pitches talk about "my shelves" and "nights" spent on the projects.
 **User decision (2026-12-14):** she is her own character with her own name and voice. rKzenta is the owner and
 founder of the bar; she works there. Every line follows from that: she talks about the owner, the owner's drinks
 (projects) and the owner's bottles (skills), never as the owner.
+
+**Status: done (2026-12-14).** Her name is **Vesper** (evening, the night shift; also a classic martini), in
+`profile.ts` as `bartender` next to the owner's `profile`. Settled: the GitHub avatar keeps showing her (the bar's
+face); the page title stays "rKzenta · neon bar" and the descriptions say the bar is rKzenta's and Vesper pours; the
+owner stays off-screen, only spoken about (her lines, the business card, the street title).
+
+What changed: the speaker plate says Vesper with the aside `// rKzenta's bar`; a first visit's greeting says whose
+bar it is; "Who are you?" is about her, the new root reply "Who owns this place?" (`owner` node) is the about path
+(name, role, since, then the menu, the shelves, the card, GitHub); "How do I reach the owner?" points to the boss's
+cards. Projects are "the boss's recipes", skills "something the boss works with", the label notes and her skill lines
+say "the owner"; `orderLines` and NeoDock's pitch and stories tell them as the owner's work. Around the page: the card
+reads "rKzenta · owner", the street title adds "owner of the bar", the alt texts and the blackout and shot game lines
+name Vesper, and the skills and menu panels say "the owner's".
 
 ## Stages
 - **09b-1 Her name.** Start the session by proposing 5-6 names that fit a small neon bar in a rainy night city,
@@ -54,14 +67,14 @@ founder of the bar; she works there. Every line follows from that: she talks abo
   stays off-screen.
 
 ## Checklist
-- [ ] Name options proposed, the user's pick recorded here and in `profile.ts`
-- [ ] Speaker plate and `aside`
-- [ ] Greetings, "Who are you?", "Who owns this place?"
-- [ ] Projects, skills, contacts branches, `REMARK`, `ARCADE`, `tool:` lines
-- [ ] `stories.ts`, `projects.ts` pitches and stories
-- [ ] Business card, street title block, alt texts, panels
-- [ ] Open questions settled
-- [ ] `npm run build`, a check in the browser, `CLAUDE.md` updated
+- [x] Name options proposed, the user's pick recorded here and in `profile.ts`
+- [x] Speaker plate and `aside`
+- [x] Greetings, "Who are you?", "Who owns this place?"
+- [x] Projects, skills, contacts branches, `REMARK`, `ARCADE`, `tool:` lines
+- [x] `stories.ts`, `projects.ts` pitches and stories
+- [x] Business card, street title block, alt texts, panels
+- [x] Open questions settled
+- [x] `npm run build`, a check in the browser, `CLAUDE.md` updated
 
 **Done when:** no line on the page says "I" as rKzenta; she has a name and a voice of her own and the owner is
 always spoken about; every reply still reaches projects, skills, about (now "Who owns this place?") and contacts

@@ -28,16 +28,17 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 07 | [07-object-states.md](07-object-states.md) | #9 on/off variants | 02 | done |
 | 08 | [08-tipsy-v2.md](08-tipsy-v2.md) | #7 drunkenness and street | 05 | done |
 | 09 | [09-side-rooms-camera.md](09-side-rooms-camera.md) | #11 camera turn, #10 left room (arcade) | 02, 07 | done |
-| 09b | [09b-bartender-character.md](09b-bartender-character.md) | the bartender as her own character, rKzenta as the owner | 09 | todo |
-| 09c | [09c-back-room.md](09c-back-room.md) | #10 right room (rest of the bar) | 09b | todo |
-| 10 | [10-crowd-ambience.md](10-crowd-ambience.md) | #10 NPCs, crowd sound | 09c | todo |
+| 09b | [09b-bartender-character.md](09b-bartender-character.md) | the bartender as her own character, rKzenta as the owner | 09 | done |
+| 10 | [10-crowd-ambience.md](10-crowd-ambience.md) | #10 NPCs, crowd sound (bar and arcade; the right room's crowd with 09c) | 09b | todo |
 | 11 | [11-ux-readability.md](11-ux-readability.md) | #13 (principles apply from phase 03 on; final pass here), name plates, bottle and cocktail redesign | all | todo |
 | 12 | [12-weather-snow.md](12-weather-snow.md) | #12 snow (low priority) | — | todo |
 | 13 | [13-counter-art.md](13-counter-art.md) | rendered counter close-ups (glasses, shakers, menu, her over the counter) | 11 (glasses match) | todo |
 | 14 | [14-last-call-v2.md](14-last-call-v2.md) | the shot game on the counter view | 13 | todo |
 | 15 | [15-drinking-v3.md](15-drinking-v3.md) | consequences of drinking: morning, warnings, outside, mini-games (discuss first) | 08 (idea 4 after 14) | todo |
+| 09c | [09c-back-room.md](09c-back-room.md) | #10 right room (rest of the bar) | 09b | deferred |
 
-Phases 06 and 07 can run in parallel with 04/05 (different files). Phase 15 starts with a discussion that compares
+Phases 06 and 07 can run in parallel with 04/05 (different files). Phase 09c (the right room) is deferred to the end
+(user decision, 2026-12-14): a whole new room costs more image API calls than the budget allows for now. Phase 15 starts with a discussion that compares
 variants for each idea before anything is built.
 
 ## How to start a session

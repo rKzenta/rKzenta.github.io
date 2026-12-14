@@ -5,6 +5,10 @@ Part of the roadmap, see [README](README.md) for the decisions and the phase ord
 [phase 09b](09b-bartender-character.md): the bar belongs to rKzenta and its staff are characters of their own, so the
 second bartender gets a name and voice in the same way, and the notice board speaks about the owner, not in the owner's voice.
 
+**Deferred (user decision, 2026-12-14):** moved to the end of the roadmap, after phase 15: the API budget does not
+cover another full room for now. Phase 10 no longer waits for it; the right room's crowd and its louder murmur come
+with this phase.
+
 **Right room (rest of the bar):** a second bartender (a non-alcoholic bar: water/coffee = sobering), tables with faceless NPC silhouettes (phase 10), interactive ideas: a **notice board** (contacts, CV, "now open to..." — the employer path), a phone booth (call → mailto/Telegram), a dartboard minigame, overheard chatter when you click a table (clearly fictional dev banter, never fake testimonials).
 
 **Art:** an empty plate (1 precision call) + props via sprite sheets, the same pipeline as the arcade
