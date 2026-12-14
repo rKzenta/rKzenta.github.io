@@ -59,11 +59,12 @@ const FREE_X = Math.round((barBack.bartender.x / 100) * G.w) + 12;
 
 /**
  * Where on the counter a thing `w` wall px wide can stand clear of the dialog box: its left edge in wall px, just right
- * of the box, or null when the box leaves no room before the card holder (phones, narrow windows); then it stands on
- * the box instead. Measured from the wall (`data-bar-wall`) and the box (`data-bar-dialog`'s HUD frame) on resize.
+ * of the box, or null when the box leaves no room before the card holder, or that spot is off the screen (phones, where
+ * the wall runs past it, narrow windows); then it stands on the box instead. Measured from the wall (`data-bar-wall`)
+ * and the box (`data-bar-dialog`'s HUD frame) on resize and after the camera moves (a phone view, a room).
  */
 function useCounterSpot(w: number): number | null {
-  const { talk } = useHub();
+  const { talk, view, room } = useHub();
   const [x, setX] = useState<number | null>(null);
   useEffect(() => {
     let wall: HTMLElement | null = null;
@@ -75,7 +76,9 @@ function useCounterSpot(w: number): number | null {
       const b = box.getBoundingClientRect();
       if (!r.width || !b.width) return;
       const left = Math.ceil(((b.right - r.left) / r.width) * G.w) + GAP;
-      setX(left + w <= C.xMax ? left : null);
+      // the thing's right edge on the screen: it must be in view, or it goes on the box
+      const right = r.left + ((left + w) / G.w) * r.width;
+      setX(left + w <= C.xMax && right <= innerWidth - 8 ? left : null);
     };
     const ro = new ResizeObserver(measure);
     // the dialog box may mount after the scene: look again until both are there
@@ -89,12 +92,15 @@ function useCounterSpot(w: number): number | null {
     };
     find();
     window.addEventListener("resize", measure);
+    // the camera slides (a transform, which the observer doesn't see): measure again once it has settled
+    const settle = window.setTimeout(measure, 700);
     return () => {
       clearTimeout(retry);
+      clearTimeout(settle);
       ro.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [w]);
+  }, [w, view, room]);
   // the box lowered to its top edge or closed covers no counter: things stand in front of her
   return talk === "open" ? x : FREE_X;
 }
