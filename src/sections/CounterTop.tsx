@@ -54,6 +54,8 @@ export function useSetDown(value: string | null) {
 
 /** Wall px between the dialog box and what stands right of it. */
 const GAP = 3;
+/** With the dialog box lowered or closed: the counter right in front of her, a little to her left hand (wall px). */
+const FREE_X = Math.round((barBack.bartender.x / 100) * G.w) + 12;
 
 /**
  * Where on the counter a thing `w` wall px wide can stand clear of the dialog box: its left edge in wall px, just right
@@ -61,6 +63,7 @@ const GAP = 3;
  * the box instead. Measured from the wall (`data-bar-wall`) and the box (`data-bar-dialog`'s HUD frame) on resize.
  */
 function useCounterSpot(w: number): number | null {
+  const { talk } = useHub();
   const [x, setX] = useState<number | null>(null);
   useEffect(() => {
     let wall: HTMLElement | null = null;
@@ -92,14 +95,16 @@ function useCounterSpot(w: number): number | null {
       window.removeEventListener("resize", measure);
     };
   }, [w]);
-  return x;
+  // the box lowered to its top edge or closed covers no counter: things stand in front of her
+  return talk === "open" ? x : FREE_X;
 }
 
 /**
  * What she set down on the counter right of the dialog box (`barBack.counter`): the served glass once she stops
  * holding it out (it drains as you drink, dithers off when she takes it away or it goes back), or the skill bottle she
  * took down. One wall pixel per sprite pixel, standing on the lacquer; a click brings back her lines about it. Where
- * the box leaves no room on the counter (phones, narrow windows) they stand on the box's top edge instead (`OnTheBox`).
+ * the box leaves no room on the counter (phones, narrow windows) they stand on the box's top edge instead (`OnTheBox`);
+ * with the box lowered or closed, on the counter in front of her.
  */
 export const CounterTop = memo(function CounterTop({ live }: { live: boolean }) {
   const { served, handing, fill, bottle, say, openLabel } = useHub();
@@ -149,7 +154,7 @@ export const CounterTop = memo(function CounterTop({ live }: { live: boolean }) 
 const ON_THE_BOX = "pointer-events-none absolute right-6 bottom-full -mb-1 flex flex-col items-center sm:right-10";
 
 /**
- * Where the box leaves no room on the counter: the served glass (once she sets it down) or the taken bottle on the
+ * Where the open box leaves no room on the counter: the served glass (once she sets it down) or the taken bottle on the
  * dialog box's top edge with its brass plate. Rendered by `BartenderDialog`.
  */
 export function OnTheBox() {

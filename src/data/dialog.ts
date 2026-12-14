@@ -33,7 +33,10 @@ export type DialogAction =
   | "putBack"
   /** The bottle on the counter: its label card, put it back on the shelf. */
   | "label"
-  | "shelve";
+  | "shelve"
+  /** Turn to the arcade corner; play its working cabinet up close. */
+  | "arcade"
+  | "game";
 
 export type DialogChoice = Choice<DialogAction>;
 export type DialogNode = Node<DialogAction>;
@@ -61,8 +64,6 @@ export function greetingLine({ hour, visits, tipsy }: Greeting): string {
   return "Evening. Rain's not letting up, huh? Grab a stool.";
 }
 
-/** While she makes a project's drink. */
-export const makingNode = (slug: string) => `making:${slug}`;
 /** When the drink is served: her pitch (the first time this session) and a story. */
 export const servedNode = (slug: string) => `served:${slug}`;
 /** "Tell me more": another story about the drink. */
@@ -86,6 +87,27 @@ export const REMARK = {
   abv: "abv",
   /** Back in after a blackout on the street. */
   backIn: "back-in",
+} as const;
+
+/** The arcade corner's things (`Arcade` hotspots), and her line when the camera turns there. */
+export const ARCADE = {
+  corner: "arcade",
+  leak: "arcade:memory-leak",
+  merge: "arcade:merge-conflict",
+  vending: "arcade:vending",
+  soda: "arcade:soda",
+  sofa: "arcade:sofa",
+  rail: "arcade:rail",
+  robot: "arcade:poster-robot",
+  city: "arcade:poster-city",
+  martini: "arcade:poster-martini",
+  night: "arcade:poster-night",
+  music: "arcade:poster-music",
+  figurine: "arcade:figurine",
+  handheld: "arcade:handheld",
+  cocktails: "arcade:cocktails",
+  cartridges: "arcade:cartridges",
+  boxes: "arcade:game-boxes",
 } as const;
 
 /**
@@ -133,6 +155,7 @@ export function bartenderScript({
   const afterDrink: DialogChoice[] = [
     cut ? { label: "Another one", to: "cutoff" } : { label: "Another one", action: "drink", to: "drink" },
     { label: "Last call?", to: "lastcall" },
+    { label: "Got any games?", action: "arcade", to: ARCADE.corner },
     { label: "Something else", to: MORE },
   ];
   const nodes: DialogNode[] = [
@@ -209,6 +232,43 @@ export function bartenderScript({
       lines: ["There you are. You slept it off out on the gallery, in the rain.", "Sit. Water first, then we talk."],
       next: MORE,
     },
+    // the arcade corner, left of the bar
+    {
+      id: ARCADE.corner,
+      lines: ["The corner past the arch. Two cabinets, a sofa, a vending machine. One of the cabinets even works."],
+      choices: [
+        { label: "Play Memory Leak", action: "game", to: MORE },
+        { label: "Something else", to: MORE },
+      ],
+    },
+    {
+      id: ARCADE.leak,
+      lines: ["Memory Leak. It eats a year of commits and never frees a byte. High score's on the wall of shame."],
+      next: MORE,
+    },
+    { id: ARCADE.merge, lines: ["Merge Conflict. Out of order till somebody resolves it. Don't look at me."], next: MORE },
+    {
+      id: ARCADE.vending,
+      lines: ["Soda and cold brew, for the ones pacing themselves. No booze in that one, I checked."],
+      choices: [
+        { label: "Grab a soda", action: "water", to: ARCADE.soda },
+        { label: "Something else", to: MORE },
+      ],
+    },
+    { id: ARCADE.soda, lines: ["Good call. Sugar and fizz, zero proof."], next: MORE },
+    // sitting a minute works like a glass of water (the sofa's hotspot calls `water()` itself)
+    { id: ARCADE.sofa, lines: ["Sit a while. The leather's cold and the room stops spinning. Boots off the cushions."], next: MORE },
+    { id: ARCADE.rail, lines: ["Rest your glass there while you play. Not on the cabinet. Never on the cabinet."], next: MORE },
+    { id: ARCADE.robot, lines: ["Mech poster. A regular brought it; swears the game had the best soundtrack to code to."], next: MORE },
+    { id: ARCADE.city, lines: ["The city from the river. Looks better on paper than out in the rain."], next: MORE },
+    { id: ARCADE.martini, lines: ["Our own poster. I drew the olive."], next: MORE },
+    { id: ARCADE.night, lines: ["Same skyline, later at night. The lights stay on because nobody ships on time."], next: MORE },
+    { id: ARCADE.music, lines: ["Records and notes. The jukebox's fan club."], next: MORE },
+    { id: ARCADE.figurine, lines: ["The little mech guards the shelf. Touch it and it files a bug report."], next: MORE },
+    { id: ARCADE.handheld, lines: ["Still runs on two batteries and spite."], next: MORE },
+    { id: ARCADE.cocktails, lines: ["Somebody left two drinks there and went to fight the high score. Not yours."], next: MORE },
+    { id: ARCADE.cartridges, lines: ["Blow on them first. It never helped, but it's tradition."], next: MORE },
+    { id: ARCADE.boxes, lines: ["Boxes only. The discs walked off years ago."], next: MORE },
     {
       id: "lastcall",
       lines: ["Six shots. One of them is spiked with a segfault. Feeling lucky?"],
@@ -228,8 +288,6 @@ export function bartenderScript({
         { label: "Put it back", action: "putBack", to: MORE },
       ];
       return [
-        // the order plays on while she talks (her pose follows the order); the serve jumps to the next node when it's done
-        { id: makingNode(p.slug), lines: [`One ${p.drink}, coming up.`], next: MORE },
         {
           id: servedNode(p.slug),
           lines: () => [...(firstServe(p.slug) ? (p.pitch ?? [`${p.drink}. ${p.tagline}`]) : [`Your ${p.drink}.`]), drawStory(p.slug)],

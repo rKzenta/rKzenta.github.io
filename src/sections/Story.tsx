@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode, 
 import { useMixer } from "../bar/audio/useMixer";
 import { ditherStyle } from "../bar/DitherDissolve";
 import { GameFrame } from "../bar/GameFrame";
+import { Hotspot } from "../bar/Hotspot";
 import { Glow } from "../bar/Glow";
 import { Jukebox } from "../bar/Jukebox";
 import { NeonSign } from "../bar/NeonSign";
@@ -12,6 +13,7 @@ import { effectOf } from "../bar/effects";
 import { TIER_NAMES, useBac, useTipsy } from "../bar/tipsy";
 import { TipsyGhost, TipsyScene } from "../bar/TipsyScene";
 import { span, useReducedMotion, useScrollProgress } from "../bar/useScrollProgress";
+import { MORE } from "../data/dialog";
 import { profile } from "../data/profile";
 import { POSE_SIZE, poseArt, type PoseName } from "../data/poseArt";
 import { barBack, barWall, street } from "../data/scenes";
@@ -21,6 +23,7 @@ import { BarPanels } from "./BarPanels";
 import { BartenderDialog } from "./BartenderDialog";
 import { CounterTop } from "./CounterTop";
 import { Outside } from "./Outside";
+import { Rooms, useViewport } from "./Rooms";
 
 /*
  * One pinned stage for the opening: the street, then the bar, where the scroll ends. A single scroll timeline drives
@@ -53,27 +56,11 @@ const SH = `calc(${SW} / 3)`;
 const G = street.grid;
 const pctY = (y: number) => (y / G.h) * 100;
 
-// Bar stage: the 3:2 back wall covers the screen.
-const BW = "max(100vw, 150vh)";
-const BH = `calc(${BW} / 1.5)`;
-
 /** Camera offset into the street: from the railing pose to the door pose, each centered, clamped to the stage. */
 function camera(t: number) {
   const from = `(${SW} * ${street.railing.x / 100} - 50vw)`;
   const to = `(${SW} * ${street.door.x / 100} - 50vw)`;
   return `clamp(0px, ${from} + (${to} - ${from}) * ${t.toFixed(4)}, ${SW} - 100vw)`;
-}
-
-/** [100vw, 100vh] in px. */
-function useViewport() {
-  const read = () => [innerWidth, innerHeight];
-  const [v, setV] = useState(read);
-  useEffect(() => {
-    const on = () => setV(read());
-    addEventListener("resize", on);
-    return () => removeEventListener("resize", on);
-  }, []);
-  return v;
 }
 
 function Layer({ src, x, y = "0px", alt = "", children }: { src: string; x: string; y?: string; alt?: string; children?: ReactNode }) {
@@ -181,96 +168,66 @@ const POSE_ALT: Record<PoseName, string> = {
   pour: "The bartender pouring a cocktail",
 };
 
-/** She stands behind the counter in the pose the hub picks; every pose shares one canvas, so her slot never moves. */
-const Bartender = memo(function Bartender() {
-  const pose = poseSprite(useHub().pose);
+/** Her figure behind the counter (percent of the wall), narrower than the sprite's canvas: a click talks to her. */
+const HER = { x: barBack.bartender.x - 9, y: 18, w: 18, h: 58 };
+
+/**
+ * She stands behind the counter in the pose the hub picks; every pose shares one canvas, so her slot never moves. A
+ * hotspot over her figure brings her lines back ("Anything else?"), lighting her up a little while hovered.
+ */
+const Bartender = memo(function Bartender({ live }: { live: boolean }) {
+  const { pose: hubPose, say } = useHub();
+  const pose = poseSprite(hubPose);
   return (
-    <PoseSprite
-      poses={poseArt}
-      pose={pose}
-      size={POSE_SIZE}
-      alt={POSE_ALT[pose]}
-      className="pointer-events-none absolute bottom-[16%] h-[66%] -translate-x-1/2"
-      style={{ left: `${barBack.bartender.x}%` }}
-    />
+    <>
+      <Hotspot rect={HER} label="Talk to her" onClick={() => say(MORE)} live={live} className="peer" />
+      <PoseSprite
+        poses={poseArt}
+        pose={pose}
+        size={POSE_SIZE}
+        alt={POSE_ALT[pose]}
+        className="pointer-events-none absolute bottom-[16%] h-[66%] -translate-x-1/2 transition-[filter] duration-150 peer-hover:brightness-125 peer-focus-visible:brightness-125"
+        style={{ left: `${barBack.bartender.x}%` }}
+      />
+    </>
   );
 });
 
-/** Phone look-around: the part of the wall each view centers (percent of its width): window, her, the display shelf, TV and board. */
-const VIEWS = [12, barBack.bartender.x, barBack.shelves.x, 88];
-
 /**
- * The bar: back wall with the city in its window, TV, bartender, counter, and the clickable things on the wall
- * (`BackBar`). On phones, where only a third of the wall fits, `◂ ▸` and a swipe look around. `live`: the HUD is up
- * and the room can be clicked.
+ * The bar's back wall: the city in its window, TV, bartender, counter, and the clickable things on the wall
+ * (`BackBar`), filling its room's box on the strip (`Rooms`). `live`: the HUD is up and the room can be clicked.
  */
-const BarScene = memo(function BarScene({ live }: { live: boolean }) {
-  const { view, setView } = useHub();
-  const [vw, vh] = useViewport();
-  const narrow = 1.5 * vh > 1.2 * vw;
+const BarWall = memo(function BarWall({ live }: { live: boolean }) {
   const win = barBack.window;
-  // Look-around offset, clamped so the wall always covers the screen.
-  const look = `clamp(calc((100vw - ${BW}) / 2), calc(${BW} * ${(0.5 - VIEWS[view] / 100).toFixed(3)}), calc((${BW} - 100vw) / 2))`;
-  const touch = useRef<number | null>(null);
-  const go = (d: number) => setView(Math.max(0, Math.min(VIEWS.length - 1, view + d)));
   return (
-    <div
-      className="absolute inset-0 overflow-hidden bg-bg [contain:paint]"
-      onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
-      onTouchEnd={(e) => {
-        const x0 = touch.current;
-        touch.current = null;
-        if (x0 === null || !live || !narrow) return;
-        const dx = e.changedTouches[0].clientX - x0;
-        if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
-      }}
-    >
+    <>
+      {/* the city behind the window, under the back wall (its window is transparent) */}
       <div
-        className={`absolute top-1/2 left-1/2 ${live ? "transition-[translate] duration-500 ease-out" : ""}`}
-        data-bar-wall
-        style={{ width: BW, height: BH, transform: "translate(-50%, -50%)", translate: `${look} 0` }}
+        className="absolute overflow-hidden"
+        style={{ left: `${win.left}%`, top: `${win.top}%`, width: `${win.right - win.left}%`, height: `${win.bottom - win.top}%` }}
       >
-        {/* the city behind the window, under the back wall (its window is transparent) */}
-        <div
-          className="absolute overflow-hidden"
-          style={{ left: `${win.left}%`, top: `${win.top}%`, width: `${win.right - win.left}%`, height: `${win.bottom - win.top}%` }}
-        >
-          <img draggable={false} src="/art/street-far.png" alt="" className="pixelated absolute h-full w-auto max-w-none" style={{ left: "-60%" }} />
-          <PixelRain pixel={3} density={3} />
-        </div>
-        <SceneLayer
-          scene={barWall}
-          label="The back wall of a small neon bar: a window with blinds, a jukebox, neon signs, a cabinet of bottles with a lit display shelf of cocktails, a TV and a chalkboard"
-          className="absolute inset-0 h-full w-full"
-        />
-        <WallLights />
-        <TipsyGhost scene={barWall} />
-        {/* dim the room a little more; the lights below are blended on top, so they still read */}
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_55%_40%,transparent_35%,rgba(5,2,12,0.5))]" />
-        <Glow spots={barBack.glows} />
-        <BackBar live={live} />
-        <Bartender />
-        <img draggable={false} src="/art/bar-counter.png" alt="" className="pixelated pointer-events-none absolute bottom-0 left-0 w-full" />
-        <CounterTop live={live} />
-        <CardHolder live={live} />
-        <MenuBooklet live={live} />
-        <div className="scanlines pointer-events-none absolute inset-0" />
+        <img draggable={false} src="/art/street-far.png" alt="" className="pixelated absolute h-full w-auto max-w-none" style={{ left: "-60%" }} />
+        <PixelRain pixel={3} density={3} />
       </div>
-      {narrow && live && (
-        <>
-          {view > 0 && (
-            <button type="button" data-hud onClick={() => go(-1)} aria-label="Look left" className="pixel-bevel absolute top-[58%] left-4 cursor-pointer bg-cell/90 px-2 py-3 font-pixel text-sm text-text hover:text-hot">
-              ◂
-            </button>
-          )}
-          {view < VIEWS.length - 1 && (
-            <button type="button" data-hud onClick={() => go(1)} aria-label="Look right" className="pixel-bevel absolute top-[58%] right-4 cursor-pointer bg-cell/90 px-2 py-3 font-pixel text-sm text-text hover:text-hot">
-              ▸
-            </button>
-          )}
-        </>
-      )}
-    </div>
+      <SceneLayer
+        scene={barWall}
+        label="The back wall of a small neon bar: a window with blinds, a jukebox, neon signs, a cabinet of bottles with a lit display shelf of cocktails, a TV and a chalkboard"
+        className="absolute inset-0 h-full w-full"
+      />
+      <WallLights />
+      <TipsyGhost scene={barWall} />
+      {/* dim the room a little more; the lights below are blended on top, so they still read */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_55%_40%,transparent_35%,rgba(5,2,12,0.5))]" />
+      <Glow spots={barBack.glows} />
+      <BackBar live={live} />
+      <Bartender live={live} />
+      {/* the counter is the nearest thing: it runs a little ahead of the wall in a whip-pan */}
+      <img draggable={false} src="/art/bar-counter.png" alt="" data-whip-lead className="pixelated pointer-events-none absolute bottom-0 left-0 w-full" />
+      <CounterTop live={live} />
+      <CardHolder live={live} />
+      <MenuBooklet live={live} />
+      <div className="scanlines pointer-events-none absolute inset-0" />
+    </>
   );
 });
 
@@ -432,12 +389,12 @@ const panel = <Panel />;
 // the drinks act on the scene, never on the dialog and drawer around it
 const barSceneLive = (
   <TipsyScene>
-    <BarScene live />
+    <Rooms live bar={<BarWall live />} />
   </TipsyScene>
 );
 const barSceneStill = (
   <TipsyScene>
-    <BarScene live={false} />
+    <Rooms live={false} bar={<BarWall live={false} />} />
   </TipsyScene>
 );
 
@@ -445,7 +402,7 @@ function StoryStage() {
   const [ref, p] = useScrollProgress<HTMLElement>();
   const reduced = useReducedMotion();
   const { setMuffle } = useMixer();
-  const { uiHidden, setUiHidden, blinds } = useHub();
+  const { uiHidden, setUiHidden, talk, setTalk, blinds, room, goRoom } = useHub();
   const { out, setOutside } = useTipsy();
   useSnaps(ref, reduced);
 
@@ -462,6 +419,14 @@ function StoryStage() {
     setMuffle(muffle);
   }, [muffle, setMuffle]);
 
+  const hud = reduced ? 1 : span(p, ...T.hudIn);
+  // back out on the street the camera goes back to the bar, which is what dissolves into it next time
+  const wasOut = useRef(onStreet);
+  useEffect(() => {
+    if (!wasOut.current && onStreet && room !== "bar") goRoom("bar");
+    wasOut.current = onStreet;
+  }, [onStreet, room, goRoom]);
+
   if (reduced) {
     // No timeline: the street, then the bar with its HUD.
     return (
@@ -472,13 +437,20 @@ function StoryStage() {
           </TipsyScene>
         </div>
         <div id="inside" className="relative h-screen">
-          <GameFrame scene={barSceneLive} dialog={dialog} panel={panel} hidden={uiHidden} onHidden={setUiHidden} />
+          <GameFrame
+            scene={barSceneLive}
+            dialog={dialog}
+            panel={panel}
+            hidden={uiHidden}
+            onHidden={setUiHidden}
+            dialogMode={talk}
+            onDialogMode={setTalk}
+          />
         </div>
       </section>
     );
   }
 
-  const hud = span(p, ...T.hudIn);
   const streetOn = p < T.dissolve[1];
   const barOn = p > T.dissolve[0] - 0.04;
   return (
@@ -494,6 +466,8 @@ function StoryStage() {
             hud={hud}
             hidden={uiHidden}
             onHidden={setUiHidden}
+            dialogMode={talk}
+            onDialogMode={setTalk}
           />
         )}
         {streetOn && (

@@ -4,10 +4,11 @@ import { effectOf } from "../bar/effects";
 import { CUTOFF_TIER, useTipsy } from "../bar/tipsy";
 import { useReducedMotion } from "../bar/useScrollProgress";
 import type { DialogState, VnDialogHandle } from "../bar/VnDialog";
-import { makingNode, REMARK, servedNode, skillNode } from "../data/dialog";
+import { REMARK, servedNode, skillNode } from "../data/dialog";
 import { countOrder } from "../data/popularity";
 import { poseArt, type PoseName } from "../data/poseArt";
 import { projects } from "../data/projects";
+import { HOME_VIEW, type RoomId } from "../data/rooms";
 import { projectDose } from "../data/skills";
 
 /*
@@ -22,9 +23,9 @@ const NEXT_BLINDS: Record<BlindsState, BlindsState> = { half: "down", down: "up"
 
 /**
  * The in-bar panels (modals over the scene): the menu booklet on the counter (every project), the chalkboard (house
- * signatures, most ordered), the skills, the business card, the shot game.
+ * signatures, most ordered), the skills, the business card, the shot game, an arcade cabinet up close (`game`).
  */
-export type PanelKind = "projects" | "board" | "skills" | "contacts" | "lastcall";
+export type PanelKind = "projects" | "board" | "skills" | "contacts" | "lastcall" | "arcade";
 
 /**
  * An order in the making, step by step: she reaches for the ingredient bottles (they light up), shakes, pours; then the
@@ -77,10 +78,19 @@ function useSettledPose(target: BartenderPose, urgent: boolean): BartenderPose {
   return shown;
 }
 
+/**
+ * The dialog box: up (`open`), lowered to its top edge with the speaker plate (`low`), or closed (`closed`: her next
+ * lines come only when something in the scene, or she, is clicked).
+ */
+export type TalkMode = "open" | "low" | "closed";
+
 export type Hub = {
   /** The dialog and the drawer are put away so the scene can be looked at. */
   uiHidden: boolean;
   setUiHidden(hidden: boolean): void;
+  /** The dialog box's mode; `say` and a blackout put it back up. */
+  talk: TalkMode;
+  setTalk(mode: TalkMode): void;
   /** The project glass she served, and how full it still is. */
   served: string | null;
   fill: number;
@@ -103,7 +113,7 @@ export type Hub = {
   /** Next blinds state: half → down → up → half. */
   toggleBlinds(): void;
   radio(): void;
-  /** Make her say a node of the script; brings the UI back. */
+  /** Make her say a node of the script; brings the UI and the dialog box back. */
   say(id: string): void;
   dialog: RefObject<VnDialogHandle | null>;
   /** The open panel, if any; `card` is the drink the menu booklet is open on (null: its contents). */
@@ -129,9 +139,16 @@ export type Hub = {
   pose: BartenderPose;
   /** Fed by the dialog (`VnDialog` `onState`). */
   setDialogState(state: DialogState): void;
-  /** Phones see a third of the wall: which part (0 window, 1 her, 2 display shelf, 3 TV and board). */
+  /** Phones see a third of a wall: which part of the current room (`ROOM_VIEWS`; the bar's 1 is her). */
   view: number;
   setView(view: number): void;
+  /** The room the camera faces (`Rooms`): the bar, or the arcade corner on its left. */
+  room: RoomId;
+  /** Turns the camera to a room, on phones to one of its views (default: the bar's view of her, a room's first). */
+  goRoom(room: RoomId, view?: number): void;
+  /** The arcade game open up close (panel `arcade`). */
+  game: string | null;
+  openGame(id: string): void;
 };
 
 const HubContext = createContext<Hub | null>(null);
@@ -151,10 +168,15 @@ export function BarHub({ children }: { children: ReactNode }) {
   const { drink, tier, out } = useTipsy();
   const dialog = useRef<VnDialogHandle>(null);
   const [uiHidden, setUiHidden] = useState(false);
+  const [talkMode, setTalk] = useState<TalkMode>("open");
   const [served, setServed] = useState<string | null>(null);
   const [fill, setFill] = useState(1);
   const [blinds, setBlinds] = useState(loadBlinds);
-  const [view, setView] = useState(1);
+  const [view, setView] = useState(HOME_VIEW);
+  const [room, setRoom] = useState<RoomId>("bar");
+  const [game, setGame] = useState<string | null>(null);
+  const roomRef = useRef(room);
+  roomRef.current = room;
   const [panel, setPanel] = useState<PanelKind | null>(null);
   const [card, setCard] = useState<string | null>(null);
   const [bottle, setBottle] = useState<string | null>(null);
@@ -183,6 +205,7 @@ export function BarHub({ children }: { children: ReactNode }) {
 
   const say = useCallback((id: string) => {
     setUiHidden(false);
+    setTalk("open");
     dialog.current?.go(id);
   }, []);
 
@@ -200,8 +223,15 @@ export function BarHub({ children }: { children: ReactNode }) {
     [clink, say],
   );
 
+  const goRoom = useCallback((to: RoomId, v?: number) => {
+    setRoom(to);
+    setView(v ?? (to === "bar" ? HOME_VIEW : 0));
+  }, []);
+
   const order = useCallback(
     (slug: string) => {
+      // she makes it behind the bar: the camera turns back to her
+      if (roomRef.current !== "bar") goRoom("bar");
       stopAll();
       setServed(null);
       setBottle(null);
@@ -210,7 +240,9 @@ export function BarHub({ children }: { children: ReactNode }) {
       setPanel(null);
       if (reduced) return serve(slug);
       setMaking({ slug, step: "reach" });
-      say(makingNode(slug));
+      // no line while she works (it would be cut off by the serve): the box goes down to its plate, and the serve's
+      // lines bring it back up
+      setTalk((t) => (t === "open" ? "low" : t));
       const at = (ms: number, f: () => void) => steps.current.push(window.setTimeout(f, ms));
       const { reach, shake, pour } = ORDER_MS;
       at(reach, () => {
@@ -223,7 +255,7 @@ export function BarHub({ children }: { children: ReactNode }) {
         serve(slug);
       });
     },
-    [stopAll, reduced, serve, say, rattle],
+    [stopAll, reduced, serve, say, rattle, goRoom],
   );
 
   // The glass leaves the dialog box (it dithers out there) and the shelf slot fills up again. Also cancels an order.
@@ -287,6 +319,12 @@ export function BarHub({ children }: { children: ReactNode }) {
     setCard(null);
     setPanel(kind);
   }, []);
+  const openGame = useCallback((id: string) => {
+    setLabel(null);
+    setCard(null);
+    setGame(id);
+    setPanel("arcade");
+  }, []);
   const openCard = useCallback((slug: string) => {
     setLabel(null);
     setPanel("projects");
@@ -298,6 +336,7 @@ export function BarHub({ children }: { children: ReactNode }) {
   const closePanel = useCallback(() => {
     setLabel(null);
     setCard(null);
+    setGame(null);
     setPanel(null);
   }, []);
 
@@ -310,8 +349,13 @@ export function BarHub({ children }: { children: ReactNode }) {
     setBottle(null);
     setLabel(null);
     setCard(null);
+    setGame(null);
     setPanel(null);
     setUiHidden(false);
+    setTalk("open");
+    // you come back in at the bar
+    setRoom("bar");
+    setView(HOME_VIEW);
   }, [out, stopAll]);
 
   // The serve pose lasts while she talks about the served drink: it ends once the dialog has been there and left.
@@ -329,7 +373,7 @@ export function BarHub({ children }: { children: ReactNode }) {
     const t = window.setTimeout(() => setChatting(false), CHAT_MS);
     return () => clearTimeout(t);
   }, [talk]);
-  const talking = chatting && !uiHidden && !panel;
+  const talking = chatting && !uiHidden && talkMode === "open" && !panel;
   const resting = !making && !handing && !talking;
   // Left alone, she wipes a glass and now and then pours one for someone down the bar.
   useEffect(() => {
@@ -360,13 +404,14 @@ export function BarHub({ children }: { children: ReactNode }) {
   const pose = useSettledPose(target, !!making || handing);
   const value = useMemo<Hub>(
     () => ({
-      uiHidden, setUiHidden, served, fill, handing, order, making, putBack, sip, bottle, takeBottle, shelveBottle, blinds,
+      uiHidden, setUiHidden, talk: talkMode, setTalk, served, fill, handing, order, making, putBack, sip, bottle, takeBottle, shelveBottle, blinds,
       toggleBlinds, radio, say, dialog, panel, card, openPanel, openCard, turnTo, closePanel, label, openLabel, closeLabel,
-      view, setView, pose, setDialogState,
+      view, setView, pose, setDialogState, room, goRoom, game, openGame,
     }),
     [
-      uiHidden, served, fill, handing, order, making, putBack, sip, bottle, takeBottle, shelveBottle, blinds, toggleBlinds, radio,
-      say, panel, card, openPanel, openCard, turnTo, closePanel, label, openLabel, closeLabel, view, pose,
+      uiHidden, talkMode, served, fill, handing, order, making, putBack, sip, bottle, takeBottle, shelveBottle, blinds, toggleBlinds, radio,
+      say, panel, card, openPanel, openCard, turnTo, closePanel, label, openLabel, closeLabel, view, pose, room, goRoom, game,
+      openGame,
     ],
   );
   return <HubContext.Provider value={value}>{children}</HubContext.Provider>;

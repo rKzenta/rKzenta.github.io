@@ -31,7 +31,7 @@ function visitsBefore(): number {
  * makes her speak through the hub (`say`); what she serves stands on the counter (`CounterTop`), on phones on the
  * box's top edge (`OnTheBox`).
  */
-export function BartenderDialog({ active, className }: { active?: boolean; className?: string }) {
+export function BartenderDialog({ active = true, className }: { active?: boolean; className?: string }) {
   const { on, toggle } = useMixer();
   const { tier, drink, water } = useTipsy();
   const hub = useHub();
@@ -90,6 +90,12 @@ export function BartenderDialog({ active, className }: { active?: boolean; class
         case "shelve":
           hub.shelveBottle();
           break;
+        case "arcade":
+          hub.goRoom("arcade");
+          break;
+        case "game":
+          hub.openGame("memory-leak");
+          break;
       }
     },
     [on, toggle, drink, water, glass, hub],
@@ -106,7 +112,7 @@ export function BartenderDialog({ active, className }: { active?: boolean; class
       start={START}
       onAction={onAction}
       onState={hub.setDialogState}
-      active={active}
+      active={active && hub.talk === "open"}
       className={className}
     />
     </div>

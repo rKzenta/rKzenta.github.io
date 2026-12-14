@@ -1,5 +1,6 @@
 import type { GlowSpot } from "../bar/Glow";
 import type { SceneLayers, SceneProp } from "../bar/SceneLayer";
+import { ARCADE_ATLAS, ARCADE_PLATE, ARCADE_PROPS } from "./arcadeLayers";
 import { BAR_ATLAS, BAR_PLATE, BAR_PROPS } from "./barLayers";
 
 /*
@@ -157,3 +158,75 @@ export const barBack = {
   /** The light the window throws into the room; dims when the blinds are down. */
   windowGlow: { x: 10.4, y: 36.5, w: 22, h: 46, color: "#22d3ee", mode: "steady", strength: 0.12 } satisfies GlowSpot,
 };
+
+/** A prop's box in percent of its scene, for `Hotspot`s and overlays. */
+function sceneRect(scene: SceneLayers, id: string) {
+  const p = scene.props.find((q) => q.id === id);
+  if (!p) throw new Error(`no prop "${id}"`);
+  const G = scene.grid;
+  return { x: (p.x / G.w) * 100, y: (p.y / G.h) * 100, w: (p.w / G.w) * 100, h: (p.h / G.h) * 100 };
+}
+
+/** Wall pixels to percent of a 512x341 wall. */
+const pt = (x: number, y: number) => [(x / BAR_GRID.w) * 100, (y / BAR_GRID.h) * 100] as const;
+
+/**
+ * The arcade corner left of the bar (512x341, the bar wall's grid, `arcadeLayers.ts`): a recess over a chesterfield,
+ * two cabinets and a vending machine, a TV high in the corner, a drink rail by the archway back to the bar (its right
+ * edge meets the bar wall's left edge). The cabinet and TV screens are black in the art; code draws on them.
+ */
+export const arcadeWall: SceneLayers = { grid: BAR_GRID, plate: ARCADE_PLATE, atlas: ARCADE_ATLAS, props: ARCADE_PROPS };
+
+/** A prop of the arcade in percent of its wall. */
+export const arcadeRect = (id: string) => sceneRect(arcadeWall, id);
+/** A prop of the arcade in wall pixels. */
+export function arcadeBox(id: string) {
+  const p = ARCADE_PROPS.find((q) => q.id === id);
+  if (!p) throw new Error(`no prop "${id}"`);
+  return { x: p.x, y: p.y, w: p.w, h: p.h };
+}
+
+export const arcadeBack = {
+  /**
+   * The cabinets' screens: the glass's corners clockwise from top-left, in wall pixels (`AttractScreen` fills the black
+   * glass inside them): slanted parallelograms under the bezel line, the top shifted right.
+   */
+  screens: {
+    "cabinet-teal": [[273, 140], [298, 140], [290, 174], [267, 174]],
+    "cabinet-amber": [[315, 141], [343, 142], [336, 175], [310, 175]],
+  } as Record<string, readonly [readonly [number, number], readonly [number, number], readonly [number, number], readonly [number, number]]>,
+  /** The cabinets' lit marquees (wall px), where their hover light warms up. */
+  marquees: {
+    "cabinet-teal": { x: 268, y: 116, w: 31, h: 14 },
+    "cabinet-amber": { x: 305, y: 114, w: 37, h: 18 },
+  } as Record<string, { x: number; y: number; w: number; h: number }>,
+  /** The TV high in the corner, hanging at an angle. */
+  tv: [pt(258, 37), pt(309, 29), pt(313, 66), pt(263, 75)] as const,
+  /** The archway post at the right edge, the way back into the bar. */
+  arch: { x: 95.5, y: 0, w: 4.5, h: 100 },
+  glows: [
+    // the cabinets' marquees, the vending machine's front, the recess strip
+    { x: 54.3, y: 36.4, w: 8, h: 7, color: "#5eead4", mode: "pulse", strength: 0.35 },
+    { x: 62.3, y: 36.4, w: 9, h: 7, color: "#fbbf24", mode: "pulse", delay: 1.3, strength: 0.35 },
+    { x: 75.5, y: 49, w: 10, h: 26, color: "#ff5fb8", mode: "flicker", delay: 0.6, strength: 0.25 },
+    { x: 22, y: 44, w: 42, h: 12, color: "#fb923c", mode: "steady", strength: 0.18 },
+  ] satisfies GlowSpot[],
+} as const;
+
+/** A box in pixels of a 256x384 image, in percent of it. */
+const cab = (x: number, y: number, w: number, h: number) => ({ x: (x / 256) * 100, y: (y / 384) * 100, w: (w / 256) * 100, h: (h / 384) * 100 });
+
+/**
+ * The Memory Leak cabinet up close (`public/art/arcade-cabinet.png`, 256x384, the `arcade` panel): its screen is a
+ * transparent hole where the game's CRT goes, its marquee is blank for the game's name in neon.
+ */
+export const arcadeCabinet = {
+  src: "/art/arcade-cabinet.png",
+  w: 256,
+  h: 384,
+  /** The rows the close-up shows: from the marquee's top to just under the joystick and buttons (a big screen). */
+  top: 8,
+  bottom: 222,
+  screen: cab(74, 73, 108, 91),
+  marquee: cab(60, 13, 137, 32),
+} as const;
