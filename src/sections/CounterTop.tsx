@@ -1,6 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { BottleArt, bottleSize } from "./SpriteArt";
-import { SPRITE_H, SPRITE_W } from "../bar/Cocktail";
 import { ditherStyle } from "../bar/DitherDissolve";
 import { Hotspot } from "../bar/Hotspot";
 import { useReducedMotion } from "../bar/useScrollProgress";
@@ -8,7 +7,8 @@ import { skillNode } from "../data/dialog";
 import { projects } from "../data/projects";
 import { barBack } from "../data/scenes";
 import { skillById } from "../data/skills";
-import { footPad, GlassArt } from "./BackBar";
+import { GlassArt } from "./BackBar";
+import { GLASS_H, GLASS_W } from "./GlassSprite";
 import { useHub } from "./BarHub";
 import { NamePlate } from "../bar/NamePlate";
 
@@ -57,6 +57,9 @@ const GAP = 3;
 /** With the dialog box lowered or closed: the counter right in front of her, a little to her left hand (wall px). */
 const FREE_X = Math.round((barBack.bartender.x / 100) * G.w) + 12;
 
+/** Room for the glass itself (its box, `GLASS_W`, is wider and empty at the sides) and how far the box starts left of it. */
+const GLASS_SPOT = 20;
+const GLASS_PAD = (GLASS_W - GLASS_SPOT) / 2;
 /** Room for the widest bottle sprite on the counter, in wall pixels. */
 const BOTTLE_SPOT = 24;
 
@@ -117,7 +120,7 @@ function useCounterSpot(w: number): number | null {
  */
 export const CounterTop = memo(function CounterTop({ live }: { live: boolean }) {
   const { served, handing, fill, bottle, say, openLabel } = useHub();
-  const glassX = useCounterSpot(SPRITE_W);
+  const glassX = useCounterSpot(GLASS_SPOT);
   const bottleX = useCounterSpot(BOTTLE_SPOT);
   const [glassSlug, gp] = useSetDown(served && !handing ? served : null);
   const [bottleId, bp] = useSetDown(bottle);
@@ -129,7 +132,7 @@ export const CounterTop = memo(function CounterTop({ live }: { live: boolean }) 
     <>
       {glass && glassX !== null && (
         <Hotspot
-          rect={pct(glassX, C.y - SPRITE_H + ("art" in glass.cocktail ? 0 : footPad(glass.cocktail)), SPRITE_W, SPRITE_H)}
+          rect={pct(glassX - GLASS_PAD, C.y - GLASS_H, GLASS_W, GLASS_H)}
           label={`Your ${glass.drink}`}
           tag={<NamePlate name={glass.name} />}
           onClick={() => say("served")}
@@ -168,7 +171,7 @@ const ON_THE_BOX = "pointer-events-none absolute right-6 bottom-full -mb-1 flex 
  */
 export function OnTheBox() {
   const { served, handing, fill, bottle } = useHub();
-  const glassX = useCounterSpot(SPRITE_W);
+  const glassX = useCounterSpot(GLASS_SPOT);
   const bottleX = useCounterSpot(BOTTLE_SPOT);
   const [glassSlug, gp] = useSetDown(served && !handing ? served : null);
   const [bottleId, bp] = useSetDown(bottle);
@@ -180,7 +183,7 @@ export function OnTheBox() {
     <>
       {glass && glassX === null && (
         <div className={`${ON_THE_BOX} w-max`} style={ditherStyle(gp, 4)} aria-hidden>
-          <div className="aspect-[20/24] w-20 drop-shadow-[0_0_10px_rgba(255,95,184,0.45)]">
+          <div className="aspect-[28/36] w-24 drop-shadow-[0_0_10px_rgba(255,95,184,0.45)]">
             <GlassArt project={glass} fill={served ? fill : last.current} />
           </div>
           <div className="-mt-0.5 mb-1">

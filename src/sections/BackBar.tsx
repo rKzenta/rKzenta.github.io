@@ -18,6 +18,7 @@ import { barBack, barWall, propRect, propShown } from "../data/scenes";
 import { useHub, type BlindsState } from "./BarHub";
 import { NamePlate } from "../bar/NamePlate";
 import { ArtImg, BottleArt, bottleSize } from "./SpriteArt";
+import { Drink, GLASS_H, GLASS_W } from "./GlassSprite";
 import { SHOWPIECES_ART, TOOLS_ART } from "../data/spriteArt";
 
 /*
@@ -62,10 +63,9 @@ function useTween(target: number, ms: number) {
   return v;
 }
 
-/** Empty sprite rows under a glass's foot, so it can be set down onto a plank instead of floating above it. */
+/** Empty sprite rows under a spare glass's foot, so it can be set down onto a plank instead of floating above it. */
 const pads = new WeakMap<CocktailSpec, number>();
-export function footPad(spec: CocktailSpec | null): number {
-  if (!spec) return 0;
+function footPad(spec: CocktailSpec): number {
   let n = pads.get(spec);
   if (n === undefined) {
     const rows = cocktailGrid(spec);
@@ -102,8 +102,8 @@ const SLOTS: Slot[] = (() => {
 
 const slotCenter = (i: number) => D.x0 + ((i + 0.5) * (D.x1 - D.x0)) / D.slots;
 
-/** A glass in slot `i`, set down on the plank by its foot. */
-function slotRect(i: number, spec: CocktailSpec | null) {
+/** A spare glass in slot `i`, set down on the plank by its foot. */
+function slotRect(i: number, spec: CocktailSpec) {
   const w = (SPRITE_W / G.w) * 100;
   const h = (SPRITE_H / G.h) * 100;
   const pad = (footPad(spec) / G.h) * 100;
@@ -140,7 +140,7 @@ export function GlassArt({ project, fill = 1 }: { project: Project; fill?: numbe
   return "art" in project.cocktail ? (
     <img src={project.cocktail.art} alt="" className="pixelated block h-full w-full" draggable={false} />
   ) : (
-    <Cocktail spec={project.cocktail} level={fill} glow={false} style={{ width: "100%", height: "100%", display: "block" }} />
+    <Drink spec={project.cocktail} level={fill} />
   );
 }
 
@@ -150,7 +150,7 @@ function ProjectGlass({ project, i, live }: { project: Project; i: number; live:
   const busy = served === project.slug || making?.slug === project.slug;
   return (
     <Hotspot
-      rect={slotRect(i, "art" in project.cocktail ? null : project.cocktail)}
+      rect={showRect(i, GLASS_W, GLASS_H)}
       label={`${project.name}: ${project.drink}. Order it.`}
       tag={<NamePlate name={project.name} />}
       onClick={() => order(project.slug)}
