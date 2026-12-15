@@ -89,7 +89,6 @@ export const REMARK = {
   board: "board",
   booklet: "booklet",
   cards: "cards",
-  abv: "abv",
   /** Back in after a blackout on the street. */
   backIn: "back-in",
 } as const;
@@ -356,18 +355,6 @@ export function bartenderScript({
       ],
     },
     ...barTools.map((t) => ({ id: toolNode(t.id), lines: [t.line], next: MORE })),
-    {
-      id: REMARK.abv,
-      lines: [
-        "The proof's on every label. The stronger the bottle, the more fundamental the skill.",
-        "Beer's a library the boss picked up for one job. Cask strength is what everything else stands on.",
-        "Me, I'd skip the beer.",
-      ],
-      choices: [
-        { label: "Show me the shelves", action: "skills", to: MORE },
-        { label: "Got it", to: MORE },
-      ],
-    },
     {
       id: "served",
       lines: ["It's yours as long as you like."],

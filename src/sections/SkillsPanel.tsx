@@ -4,7 +4,6 @@ import { NeonSign } from "../bar/NeonSign";
 import { barTools, shelves, STRENGTHS, TOOL_NAMES } from "../data/skills";
 import { BarToolArt } from "./BackBar";
 import { useHub } from "./BarHub";
-import { NamePlate } from "../bar/NamePlate";
 
 const SHELF_NAMES = ["top shelf: the hard stuff", "bottom shelf: frameworks, tech and libraries"];
 
@@ -21,7 +20,6 @@ export function SkillsPanel() {
       </h2>
 
       <div className="mt-6 flex flex-col items-center gap-2">
-        <NamePlate name="the stronger, the more fundamental" />
         <ol className="flex flex-wrap justify-center gap-x-4 gap-y-1 font-mono text-xs text-dim">
           {STRENGTHS.map((s) => (
             <li key={s.abv}>

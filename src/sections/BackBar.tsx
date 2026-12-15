@@ -23,7 +23,7 @@ import { SHOWPIECES_ART, TOOLS_ART } from "../data/spriteArt";
 /*
  * The interactive parts of the bar's back wall, drawn at the wall's own pixel size inside its box (so they zoom with
  * it): the signature decanters and project glasses on the lit display shelf, the skill bottles on the cabinet shelves
- * with their strength legend, the window blinds, the chalkboard, the jukebox radio, the bar tools, and (over the
+ * the window blinds, the chalkboard, the jukebox radio, the bar tools, and (over the
  * counter) the menu booklet and the cards. Clicking a decanter or a glass orders the drink (`BarHub.order`).
  */
 
@@ -285,44 +285,7 @@ function SkillBottle({ skill, rect, live }: { skill: Skill; rect: ReturnType<typ
   );
 }
 
-/** The strength legend: a small brass plate on the cabinet's left drawer. */
-const LEGEND = { w: 26, h: 5 };
-function drawLegend(ctx: CanvasRenderingContext2D) {
-  const { w, h } = LEGEND;
-  ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = "#1a0e08";
-  ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = "#e0b25a";
-  ctx.fillRect(1, 1, w - 2, h - 2);
-  ctx.fillStyle = "#ffe7a3";
-  ctx.fillRect(1, 1, w - 2, 1);
-  // engraving: a row of bottles growing stronger, left to right
-  ctx.fillStyle = "#6b4a1c";
-  for (let i = 0; i < 6; i++) ctx.fillRect(3 + i * 4, 3 - Math.min(1, i >> 1), 2, 1 + Math.min(1, i >> 1));
-}
-
-function StrengthLegend({ live }: { live: boolean }) {
-  const { say } = useHub();
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const ctx = ref.current?.getContext("2d");
-    if (ctx) drawLegend(ctx);
-  }, []);
-  return (
-    <Hotspot
-      rect={pct(C.legend.x, C.legend.y, LEGEND.w, LEGEND.h)}
-      label="Brass plate: the stronger, the more fundamental"
-      tag={<NamePlate name="the stronger, the more fundamental" />}
-      tagAt="bottom"
-      onClick={() => say(REMARK.abv)}
-      live={live}
-    >
-      <canvas ref={ref} width={LEGEND.w} height={LEGEND.h} className="pixelated pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
-    </Hotspot>
-  );
-}
-
-/** The skill bottles on both cabinet shelves, and the legend under them. */
+/** The skill bottles on both cabinet shelves. */
 const SkillShelves = memo(function SkillShelves({ live }: { live: boolean }) {
   return (
     <>
@@ -330,7 +293,6 @@ const SkillShelves = memo(function SkillShelves({ live }: { live: boolean }) {
         const rects = shelfRects(row, shelf);
         return row.map((skill, i) => <SkillBottle key={skill.id} skill={skill} rect={rects[i]} live={live} />);
       })}
-      <StrengthLegend live={live} />
     </>
   );
 });

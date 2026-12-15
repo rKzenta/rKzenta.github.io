@@ -122,10 +122,9 @@ export const barBack = {
   display: { x0: 48.5, x1: 79.5, top: 30.5, y: 44.2, slots: 5 },
   /**
    * The cabinet's two bottle shelves (wall pixels): the inner span between the side posts and the top of each plank,
-   * top shelf first. The skill bottles stand on them; `legend` is the top-left of the strength plate on the left drawer
-   * of the cabinet's base.
+   * top shelf first. The skill bottles stand on them.
    */
-  cabinet: { x0: 250, x1: 404, planks: [95, 217] as const, legend: { x: 267, y: 229 } },
+  cabinet: { x0: 250, x1: 404, planks: [95, 217] as const },
   /** Where she stands (center, percent): on the plain wall left of the cabinet, so the display shelf stays in view. */
   bartender: { x: 34.5 },
   /** Middle of the display shelf, the third phone view. */
