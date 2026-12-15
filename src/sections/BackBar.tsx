@@ -14,6 +14,7 @@ import { REMARK, toolNode } from "../data/dialog";
 import { signatures, topOrdered } from "../data/popularity";
 import { barTools, cocktailAbv, shelves, TOOL_NAMES, type BarToolKind, type Skill } from "../data/skills";
 import { projects, type Project } from "../data/projects";
+import { counterArt } from "../data/counterArt";
 import { barBack, barWall, propRect, propShown } from "../data/scenes";
 import { useHub, type BlindsState } from "./BarHub";
 import { NamePlate } from "../bar/NamePlate";
@@ -530,37 +531,9 @@ function Chalkboard() {
 /** A small thing on the counter rises a wall pixel under the pointer (its box is 9-11 px tall). */
 const LIFT = "transition-[translate] duration-150 group-hover:-translate-y-[10%] group-focus-visible:-translate-y-[10%]";
 
-/** The card holder's look in its 16x11 wall pixels: a few cards (a pink stripe, lines of print) in a brass stand. */
-function drawCardHolder(ctx: CanvasRenderingContext2D) {
-  const px = (color: string, x: number, y: number, w = 1, h = 1) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, w, h);
-  };
-  ctx.clearRect(0, 0, 16, 11);
-  // the cards behind, then the front one
-  px("#1a0e1e", 3, 0, 11, 7);
-  px("#b9a6c8", 4, 1, 9, 5);
-  px("#1a0e1e", 2, 1, 12, 7);
-  px("#f3e9f7", 3, 2, 10, 5);
-  px("#ff5fb8", 3, 2, 1, 5);
-  px("#9d4edd", 5, 3, 5, 1);
-  px("#c9b3d6", 5, 5, 6, 1);
-  // the brass stand and its shadow on the counter
-  px("#1a0e08", 1, 7, 14, 4);
-  px("#ffe7a3", 2, 7, 12, 1);
-  px("#e0b25a", 2, 8, 12, 1);
-  px("#a8732c", 2, 9, 12, 1);
-  px("rgba(5,2,12,0.6)", 0, 10, 16, 1);
-}
-
 /** Business cards on the counter: a click takes one (the contacts card). Drawn over the counter, so it is its own part. */
 export const CardHolder = memo(function CardHolder({ live }: { live: boolean }) {
   const { openPanel, say } = useHub();
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const ctx = ref.current?.getContext("2d");
-    if (ctx) drawCardHolder(ctx);
-  }, []);
   return (
     <Hotspot
       rect={barBack.cardHolder}
@@ -572,43 +545,14 @@ export const CardHolder = memo(function CardHolder({ live }: { live: boolean }) 
       }}
       live={live}
     >
-      <canvas ref={ref} width={16} height={11} className={`pixelated pointer-events-none absolute inset-0 h-full w-full ${LIFT}`} aria-hidden />
+      <ArtImg art={counterArt.barCardHolder} className={`pointer-events-none absolute inset-0 ${LIFT}`} />
     </Hotspot>
   );
 });
 
-/** The closed menu booklet lying on the counter (24x9 wall px): a plum cover with gold corners and "MENU" in pink, the
- * page edges in front, its shadow on the lacquer. */
-const BOOKLET = { w: 24, h: 9 };
-function drawBooklet(ctx: CanvasRenderingContext2D) {
-  const { w } = BOOKLET;
-  const px = (color: string, x: number, y: number, ww = 1, hh = 1) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, ww, hh);
-  };
-  ctx.clearRect(0, 0, w, BOOKLET.h);
-  px("#140a1e", 0, 0, w, 7);
-  px("#3e1f52", 1, 1, w - 2, 5);
-  px("#5a2e74", 1, 1, w - 2, 1);
-  for (const [x, y] of [[1, 1], [w - 2, 1], [1, 5], [w - 2, 5]]) px("#e0b25a", x, y);
-  drawSmall(ctx, "MENU", Math.round((w - smallWidth("MENU")) / 2), 1, "#ff7ac8");
-  // the page edges, and a ribbon hanging out
-  px("#140a1e", 0, 7, w, 1);
-  px("#e8dcc8", 1, 7, w - 2, 1);
-  for (let x = 2; x < w - 2; x += 3) px("#b9a6c8", x, 7);
-  px("#ff5fb8", w - 6, 7, 1, 2);
-  px("rgba(5,2,12,0.6)", 0, 8, w - 6, 1);
-  px("rgba(5,2,12,0.6)", w - 5, 8, 5, 1);
-}
-
 /** The menu booklet on the counter: opens the menu (every drink). Drawn over the counter, like the card holder. */
 export const MenuBooklet = memo(function MenuBooklet({ live }: { live: boolean }) {
   const { openPanel, say } = useHub();
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const ctx = ref.current?.getContext("2d");
-    if (ctx) drawBooklet(ctx);
-  }, []);
   return (
     <Hotspot
       rect={barBack.booklet}
@@ -620,7 +564,7 @@ export const MenuBooklet = memo(function MenuBooklet({ live }: { live: boolean }
       }}
       live={live}
     >
-      <canvas ref={ref} width={BOOKLET.w} height={BOOKLET.h} className={`pixelated pointer-events-none absolute inset-0 h-full w-full ${LIFT}`} aria-hidden />
+      <ArtImg art={counterArt.barBooklet} className={`pointer-events-none absolute inset-0 ${LIFT}`} />
     </Hotspot>
   );
 });

@@ -1,19 +1,21 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { BottleArt } from "./SpriteArt";
-import { Cocktail } from "../bar/Cocktail";
 import { ditherStyle } from "../bar/DitherDissolve";
+import { useReducedMotion } from "../bar/useScrollProgress";
 import { NeonSign } from "../bar/NeonSign";
-import { seeded } from "../bar/random";
 import { localOrders, SORT_MODES, sortProjects, statsOf, type SortMode } from "../data/popularity";
 import { projects, type Project } from "../data/projects";
 import { cocktailAbv, skillById, strength } from "../data/skills";
+import { counterArt } from "../data/counterArt";
 import { useHub } from "./BarHub";
+import { CounterScene } from "./CounterScene";
 import { ProjectArt } from "./ProjectArt";
 import { useReveal } from "./useReveal";
+import { ARRIVE_MS } from "./BarModal";
 
 /*
- * The menu booklet, opened: the camera tilts down onto the counter top (lacquered plum wood, coasters, a glass), the
- * booklet open in the middle. Wide screens see a spread, the contents on the left and a drink on the right; phones
+ * The menu booklet, opened: the camera tilts down from her onto the counter (`CounterScene`), the booklet open on it
+ * under her gloves. Wide screens see a spread, the contents on the left and a drink on the right; phones
  * one page at a time, the contents first. ◂ ▸, a swipe or ←/→ turn the pages; Order has her make the drink.
  * The page open is `BarHub.card` (null: the contents), so `#drink/<slug>` links land on it.
  */
@@ -30,68 +32,62 @@ function useWide() {
   return wide;
 }
 
-/** The counter top seen from above, in low-res pixels: plank rows of plum lacquer, seams, neon streaks, two coasters. */
-function drawCounter(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  const rng = seeded(11);
-  for (let y = 0; y < h; y++) {
-    const plank = Math.floor(y / 14);
-    const seam = y % 14 === 0;
-    for (let x = 0; x < w; x++) {
-      const grain = rng.next();
-      ctx.fillStyle = seam ? "#12051a" : plank % 2 ? (grain < 0.08 ? "#3a1640" : "#2c1034") : grain < 0.08 ? "#40184a" : "#33133b";
-      ctx.fillRect(x, y, 1, 1);
-    }
-  }
-  // the neon over the bar, reflected in the lacquer: two long diagonal streaks
-  for (const [x0, color, alpha] of [[w * 0.18, "255,95,184", 0.22], [w * 0.62, "192,132,252", 0.14]] as const) {
-    for (let y = 0; y < h; y++) {
-      const x = Math.round(x0 + y * 0.6);
-      ctx.fillStyle = `rgba(${color},${alpha})`;
-      ctx.fillRect(x, y, 3, 1);
-      ctx.fillStyle = `rgba(${color},${alpha / 2})`;
-      ctx.fillRect(x + 3, y, 2, 1);
-    }
-  }
-  // coasters: a cork disc with a pink ring
-  const coaster = (cx: number, cy: number, r: number) => {
-    for (let y = -r; y <= r; y++)
-      for (let x = -r; x <= r; x++) {
-        const d = Math.hypot(x, y);
-        if (d > r + 0.3) continue;
-        ctx.fillStyle = d > r - 0.9 ? "#12051a" : d > r - 2 ? "#ff5fb8" : (x + y) % 3 ? "#7a4a3a" : "#8a5a44";
-        ctx.fillRect(cx + x, cy + y, 1, 1);
-      }
-  };
-  coaster(Math.round(w * 0.1), Math.round(h * 0.78), 9);
-  coaster(Math.round(w * 0.9), Math.round(h * 0.2), 8);
-}
+/** The page art's corner, in art px, and how many CSS px each art px gets. */
+const CORNER = 36;
+const ART_PX = 2;
 
-function Counter() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const [W, H] = [240, 140];
+/**
+ * The page art (`counterArt.pages`) redrawn at the page's size: the gold corners as they are, the edges and the paper
+ * repeated between them, all on whole art pixels. (`border-image` drew seams where its slices meet.)
+ */
+function usePageArt(src: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [art, setArt] = useState<CSSProperties>({});
   useEffect(() => {
-    const ctx = ref.current?.getContext("2d");
-    if (ctx) drawCounter(ctx, W, H);
-  }, [W, H]);
-  return (
-    <div className="pointer-events-none absolute inset-0" aria-hidden>
-      <canvas ref={ref} width={W} height={H} className="pixelated absolute inset-0 h-full w-full object-cover" />
-      {/* a glass standing on the lower coaster, a little out of the way */}
-      <div className="absolute bottom-[14%] left-[10%] hidden -translate-x-1/2 lg:block">
-        <Cocktail spec={{ glass: "rocks", liquid: ["#fb923c", "#c2410c"], garnish: "orange" }} px={5} />
-      </div>
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,transparent_40%,rgba(5,2,12,0.7))]" />
-    </div>
-  );
+    const el = ref.current;
+    if (!el) return;
+    const im = new Image();
+    im.src = src;
+    let live = true;
+    const draw = () => {
+      const w = Math.ceil(el.offsetWidth / ART_PX);
+      const h = Math.ceil(el.offsetHeight / ART_PX);
+      if (!live || !im.naturalWidth || w < 2 * CORNER || h < 2 * CORNER) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d")!;
+      // the three spans of an axis: [from in the art, its length there, from on the page, its length there]
+      const spans = (from: number, to: number) => [
+        [0, CORNER, 0, CORNER],
+        [CORNER, from - 2 * CORNER, CORNER, to - 2 * CORNER],
+        [from - CORNER, CORNER, to - CORNER, CORNER],
+      ];
+      for (const [sx, sw, dx, dw] of spans(im.naturalWidth, w))
+        for (const [sy, sh, dy, dh] of spans(im.naturalHeight, h))
+          for (let y = 0; y < dh; y += sh)
+            for (let x = 0; x < dw; x += sw) {
+              const cw = Math.min(sw, dw - x);
+              const ch = Math.min(sh, dh - y);
+              ctx.drawImage(im, sx, sy, cw, ch, dx + x, dy + y, cw, ch);
+            }
+      setArt({ background: `url(${canvas.toDataURL()}) 0 0 / ${w * ART_PX}px ${h * ART_PX}px no-repeat` });
+    };
+    const ro = new ResizeObserver(draw);
+    im.decode().then(() => live && ro.observe(el), () => {});
+    return () => {
+      live = false;
+      ro.disconnect();
+    };
+  }, [src]);
+  return [ref, art] as const;
 }
 
-/** A page of the booklet: dark paper with gold corners. */
-function Page({ children, className = "" }: { children: ReactNode; className?: string }) {
+/** A page of the open booklet: its leather, stitches and gold corners drawn to fit. */
+function Page({ children, side, className = "" }: { children: ReactNode; side: "left" | "right"; className?: string }) {
+  const [ref, art] = usePageArt(counterArt.pages[side]);
   return (
-    <div className={`relative bg-[#1b0f24] px-5 pt-6 pb-5 shadow-[inset_0_0_0_2px_#2c1a40,inset_0_0_0_4px_#120818] sm:px-7 ${className}`}>
-      {["top-2 left-2", "top-2 right-2", "bottom-2 left-2", "bottom-2 right-2"].map((pos) => (
-        <span key={pos} className={`absolute ${pos} size-1.5 bg-[#e0b25a] shadow-[1px_1px_0_#6b4a1c]`} aria-hidden />
-      ))}
+    <div ref={ref} className={`pixelated relative px-9 pt-9 pb-9 sm:px-10 ${className}`} style={art}>
       {children}
     </div>
   );
@@ -107,7 +103,7 @@ function Contents({ order, mode, setMode, at, onPick }: {
   const sorting = projects.length >= 2;
   let group = "";
   return (
-    <Page className="h-full">
+    <Page side="left" className="h-full">
       <h2 id="menu-title" className="flex flex-col items-center gap-2">
         <NeonSign text="MENU" px={4} />
         <span className="sr-only">Menu: every project, as a drink</span>
@@ -176,7 +172,7 @@ function DrinkPage({ p, flip }: { p: Project; flip: number }) {
     stats?.downloads ? `${stats.downloads} download${stats.downloads === 1 ? "" : "s"}` : "",
   ].filter(Boolean);
   return (
-    <Page className="h-full">
+    <Page side="right" className="h-full">
       <article style={ditherStyle(flip, 3)} aria-labelledby={`drink-${p.slug}`}>
         <div className="flex items-end gap-4">
           <div className="shrink-0 rounded bg-[radial-gradient(circle_at_50%_60%,#2a1238,transparent_70%)] px-1">
@@ -243,25 +239,28 @@ function DrinkPage({ p, flip }: { p: Project; flip: number }) {
           </p>
         )}
 
-        <div className="mt-5 flex flex-wrap items-center gap-2">
+        {/* order across the page, the links in one even row under it */}
+        <div className="mt-5 grid gap-2">
           <button
             type="button"
             onClick={() => order(p.slug)}
-            className="pixel-bevel cursor-pointer bg-pink px-5 py-2.5 font-pixel text-sm text-bg hover:bg-hot"
+            className="pixel-bevel cursor-pointer bg-pink px-5 py-3 font-pixel text-sm text-bg hover:bg-hot"
           >
             ▸ order
           </button>
-          <a href={p.url ?? p.repo} target="_blank" rel="noopener noreferrer" className="rounded border border-pink px-3 py-2 font-pixel text-xs text-pink hover:bg-pink/10">
-            project page
-          </a>
-          <a href={p.repo} target="_blank" rel="noopener noreferrer" className="rounded border border-lilac px-3 py-2 font-pixel text-xs text-lilac-2 hover:bg-lilac/10">
-            github
-          </a>
-          {p.releases && (
-            <a href={`${p.repo}/releases/latest`} target="_blank" rel="noopener noreferrer" className="rounded border border-edge-2 px-3 py-2 font-pixel text-xs text-dim hover:text-text">
-              latest release
+          <div className="grid auto-cols-fr grid-flow-col gap-2 text-center font-pixel text-xs">
+            <a href={p.url ?? p.repo} target="_blank" rel="noopener noreferrer" className="grid place-items-center rounded border border-pink px-2 py-2 text-pink hover:bg-pink/10">
+              project page
             </a>
-          )}
+            <a href={p.repo} target="_blank" rel="noopener noreferrer" className="grid place-items-center rounded border border-lilac px-2 py-2 text-lilac-2 hover:bg-lilac/10">
+              github
+            </a>
+            {p.releases && (
+              <a href={`${p.repo}/releases/latest`} target="_blank" rel="noopener noreferrer" className="grid place-items-center rounded border border-edge-2 px-2 py-2 text-dim hover:text-text">
+                download
+              </a>
+            )}
+          </div>
         </div>
       </article>
     </Page>
@@ -273,7 +272,15 @@ export function CounterMenu() {
   const wide = useWide();
   const [mode, setMode] = useState<SortMode>("popular");
   const order = sortProjects(mode);
-  const enter = useReveal(0, 420);
+  // the booklet comes up as the camera goes down, once the view has dissolved in
+  const reduced = useReducedMotion();
+  const [opened, setOpened] = useState(reduced);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setOpened(true), reduced ? 0 : ARRIVE_MS);
+    return () => clearTimeout(timer);
+  }, [reduced]);
+  const reveal = useReveal(opened, 240);
+  const enter = opened ? reveal : 0;
 
   // Desktop: the right page always shows a drink (the first one until one is picked). Phone: the contents, then drinks.
   const shown = card ? projects.find((p) => p.slug === card) : wide ? order[0] : undefined;
@@ -295,11 +302,11 @@ export function CounterMenu() {
 
   return (
     <div className="absolute inset-0 overflow-hidden" onKeyDown={onKeyDown}>
-      <Counter />
+      <CounterScene view="counter" />
       <div
-        className="absolute inset-0 overflow-y-auto px-3 pt-16 pb-6 sm:px-6"
+        className="absolute inset-0 overflow-y-auto px-3 pt-16 pb-6 [scrollbar-width:none] sm:px-6 md:pt-[max(4rem,15vh)]"
         // the camera tilting down: the booklet comes up from below the screen's edge
-        style={{ ...ditherStyle(enter, 4), translate: `0 ${(1 - enter) * 10}%` }}
+        style={{ ...ditherStyle(Math.max(enter, 1 / 16), 4), opacity: enter > 0 ? 1 : 0, translate: `0 ${(1 - enter) * 10}%` }}
         onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
         onTouchEnd={(e) => {
           const x0 = touch.current;
@@ -310,7 +317,7 @@ export function CounterMenu() {
         }}
       >
         <div className="mx-auto max-w-5xl">
-          <div className="grid shadow-[0_18px_40px_rgba(0,0,0,0.6),0_0_0_3px_#140a1e] md:grid-cols-2">
+          <div className="grid drop-shadow-[0_18px_30px_rgba(0,0,0,0.6)] md:grid-cols-2">
             {(wide || !shown) && (
               <Contents
                 order={order}
@@ -321,7 +328,7 @@ export function CounterMenu() {
               />
             )}
             {shown && (
-              <div className="relative md:before:absolute md:before:inset-y-0 md:before:left-0 md:before:w-[3px] md:before:bg-[#0a0510]">
+              <div className="relative">
                 <DrinkPage p={shown} flip={flip} />
               </div>
             )}

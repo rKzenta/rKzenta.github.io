@@ -1,3 +1,4 @@
+import { counterArt } from "./counterArt";
 import type { GlowSpot } from "../bar/Glow";
 import type { SceneLayers, SceneProp } from "../bar/SceneLayer";
 import { ARCADE_ATLAS, ARCADE_PLATE, ARCADE_PROPS } from "./arcadeLayers";
@@ -85,6 +86,14 @@ function wallGlows(spots: PropGlow[]): GlowSpot[] {
   });
 }
 
+/** A thing standing on the counter, its foot centred at (cx, foot) in wall px, as a box in percent. */
+const standing = (cx: number, foot: number, art: { w: number; h: number }) => ({
+  x: ((cx - art.w / 2) / BAR_GRID.w) * 100,
+  y: ((foot - art.h) / BAR_GRID.h) * 100,
+  w: (art.w / BAR_GRID.w) * 100,
+  h: (art.h / BAR_GRID.h) * 100,
+});
+
 /**
  * The bar's back wall (512x341), the point-and-click hub. Its window is transparent; the display shelf, the blind
  * slats and the chalkboard word are drawn in code. Rects are {x, y, w, h} from the top-left, in percent.
@@ -130,10 +139,10 @@ export const barBack = {
   /** Middle of the display shelf, the third phone view. */
   shelves: { x: 64, y: 37.5 },
   /**
-   * The business-card holder (code-drawn, 16x11 wall px) standing on the counter top (`bar-counter.png`, its top edge
+   * The business-card holder (`counterArt.barCardHolder`) standing on the counter top (`bar-counter.png`, its top edge
    * at wall y 261) left of the two bottles on the right, where the dialog box doesn't cover it on desktop.
    */
-  cardHolder: { x: (420 / BAR_GRID.w) * 100, y: (257 / BAR_GRID.h) * 100, w: (16 / BAR_GRID.w) * 100, h: (11 / BAR_GRID.h) * 100 },
+  cardHolder: standing(429, 271, counterArt.barCardHolder),
   /**
    * The bar mat with the bar tools (code-drawn, wall pixels), on the back counter in front of the cabinet's drawers
    * (its top at wall y 238), clear of her and above the dialog box; 2 px of headroom for the shaker when it shakes.
@@ -148,7 +157,7 @@ export const barBack = {
    * live, `CounterTop`), no further right than `xMax` (the card holder starts at 420); the foot y on the lacquer.
    */
   counter: { xMax: 416, y: 268 },
-  booklet: { x: (107 / BAR_GRID.w) * 100, y: (263 / BAR_GRID.h) * 100, w: (24 / BAR_GRID.w) * 100, h: (9 / BAR_GRID.h) * 100 },
+  booklet: standing(105, 271, counterArt.barBooklet),
   /** Lights over the art: the ceiling, pendant and display ones belong to the plate, the rest to their prop. */
   glows: wallGlows([
     { x: 24.7, y: 23, w: 12, h: 16, color: "#ff5fb8", mode: "pulse" },

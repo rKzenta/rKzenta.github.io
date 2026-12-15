@@ -22,11 +22,25 @@ export function TipsyScene({ children, className = "" }: { children: ReactNode; 
   );
 }
 
-const composites = new WeakMap<SceneLayers, Promise<HTMLCanvasElement>>();
-function composite(scene: SceneLayers) {
+/** A scene that is one picture, at its own pixel size. */
+export type ScenePicture = { src: string; grid: { w: number; h: number } };
+
+async function drawn({ src, grid }: ScenePicture) {
+  const im = new Image();
+  im.src = src;
+  await im.decode();
+  const c = document.createElement("canvas");
+  c.width = grid.w;
+  c.height = grid.h;
+  c.getContext("2d")?.drawImage(im, 0, 0);
+  return c;
+}
+
+const composites = new WeakMap<SceneLayers | ScenePicture, Promise<HTMLCanvasElement>>();
+function composite(scene: SceneLayers | ScenePicture) {
   let c = composites.get(scene);
   if (!c) {
-    c = composeLayers(scene);
+    c = "src" in scene ? drawn(scene) : composeLayers(scene);
     composites.set(scene, c);
   }
   return c;
@@ -50,11 +64,11 @@ function tinted(base: HTMLCanvasElement, into: HTMLCanvasElement, color: string 
 }
 
 /**
- * Seeing double, over a layered scene (put it right over its `SceneLayer`, in the same box): from tipsy on, a red and
+ * Seeing double, over a layered scene or a picture (put it right over its `SceneLayer` or image, in the same box): from tipsy on, a red and
  * a cyan copy a scene pixel to each side (chromatic aberration); from drunk on, a whole copy drifting slowly beside it.
  * Static canvases moved by CSS; nothing under reduced motion or in sober mode.
  */
-export const TipsyGhost = memo(function TipsyGhost({ scene }: { scene: SceneLayers }) {
+export const TipsyGhost = memo(function TipsyGhost({ scene }: { scene: SceneLayers | ScenePicture }) {
   const { tier, sober } = useTipsy();
   const reduced = useReducedMotion();
   const level = sober || reduced ? 0 : tier;

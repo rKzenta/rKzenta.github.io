@@ -90,7 +90,7 @@ export function BarPanels() {
 
   return (
     <>
-      <BarModal open={panel === "projects"} onClose={closePanel} labelledBy="menu-title" full>
+      <BarModal open={panel === "projects"} onClose={closePanel} labelledBy="menu-title" full arrive>
         <CounterMenu />
       </BarModal>
       <BarModal open={panel === "board"} onClose={closePanel} labelledBy="board-title" full>
@@ -99,7 +99,7 @@ export function BarPanels() {
       <BarModal open={panel === "skills"} onClose={closePanel} labelledBy="skills-title" className="w-[min(94vw,860px)]">
         <SkillsPanel />
       </BarModal>
-      <BarModal open={panel === "contacts"} onClose={closePanel} labelledBy="contacts-title" className="w-[min(92vw,460px)]">
+      <BarModal open={panel === "contacts"} onClose={closePanel} labelledBy="contacts-title" full arrive>
         <ContactsPanel />
       </BarModal>
       <BarModal open={panel === "lastcall"} onClose={closePanel} labelledBy="last-title" className="w-[min(94vw,640px)]">

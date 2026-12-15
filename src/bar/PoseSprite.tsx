@@ -174,7 +174,7 @@ export function PoseSprite({
 }
 
 /** True for a moment every few seconds (a blink), now and then twice; never in a hidden tab. */
-function useBlink(enabled: boolean): boolean {
+export function useBlink(enabled: boolean): boolean {
   const [closed, setClosed] = useState(false);
   useEffect(() => {
     if (!enabled) return setClosed(false);

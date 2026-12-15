@@ -1,12 +1,18 @@
+import { counterArt } from "../data/counterArt";
 import { contacts, profile } from "../data/profile";
+import { CounterScene } from "./CounterScene";
 
-/** The owner's business card from the holder on the counter: who owns the bar and where to reach them, as plain text and real links. */
+/** The owner's business card, taken from the holder on the counter and held over it: who owns the bar and where to reach them, as plain text and real links. */
 export function ContactsPanel() {
   return (
-    <div className="px-5 pt-8 pb-8 sm:px-8">
-      {/* the card itself: off-white stock with a pink edge, the way a bar hands them out */}
-      <div className="pixel-bevel relative mx-auto max-w-sm bg-[#f3e9f7] px-5 py-6 text-[#1c1028] shadow-[0_0_24px_rgba(255,95,184,0.35)]">
-        <span className="absolute inset-y-0 left-0 w-1.5 bg-pink" aria-hidden />
+    <div className="absolute inset-0 overflow-hidden">
+      <CounterScene />
+      <div className="absolute inset-0 flex flex-col justify-end overflow-y-auto px-5 pt-16 pb-[6vh] sm:px-8">
+      {/* the card itself: `counterArt.card`, stretched whole: a nine-slice drew seams across it */}
+      <div
+        className="pixelated relative mx-auto w-full max-w-sm px-10 py-9 text-[#1c1028] drop-shadow-[0_0_24px_rgba(255,95,184,0.35)]"
+        style={{ background: `url(${counterArt.card}) center / 100% 100% no-repeat` }}
+      >
         <p className="font-pixel text-xs text-[#9d4edd]">{profile.handle} · owner</p>
         <h2 id="contacts-title" className="selectable mt-1 font-pixel text-xl leading-tight">
           {profile.name}
@@ -23,7 +29,8 @@ export function ContactsPanel() {
           ))}
         </ul>
       </div>
-      <p className="mt-5 text-center font-mono text-xs text-dim">take one. the bar is open every night.</p>
+      <p className="mt-4 text-center font-mono text-xs text-text/80">take one. the bar is open every night.</p>
+      </div>
     </div>
   );
 }
