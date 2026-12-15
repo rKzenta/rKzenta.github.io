@@ -129,7 +129,7 @@ const Regulars = memo(function Regulars({ live }: { live: boolean }) {
 
 /** The arcade wall's content, filling its positioned parent (the room's box). `live`: the room can be clicked. */
 export const ArcadeWall = memo(function ArcadeWall({ live }: { live: boolean }) {
-  const { say, openGame, goRoom } = useHub();
+  const { say, goRoom } = useHub();
   const { water } = useTipsy();
   const tv = useRef<TvHandle>(null);
   const screens = arcadeBack.screens;
@@ -182,10 +182,7 @@ export const ArcadeWall = memo(function ArcadeWall({ live }: { live: boolean }) 
         rect={arcadeRect("cabinet-teal")}
         label="play Memory Leak"
         live={live}
-        onClick={() => {
-          say(ARCADE.leak);
-          openGame("memory-leak");
-        }}
+        onClick={() => say(ARCADE.leak)}
       >
         <Marquee box={arcadeBack.marquees["cabinet-teal"]} frame={arcadeBox("cabinet-teal")} color="rgb(94 234 212 / 0.7)" />
         <AttractScreen scene={arcadeWall} quad={screens["cabinet-teal"]} frame={arcadeBox("cabinet-teal")} game="memory-leak" className={SCREEN} />

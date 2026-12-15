@@ -263,14 +263,21 @@ export function bartenderScript({
       id: ARCADE.corner,
       lines: ["The corner past the arch. Two cabinets, a sofa, a vending machine. One of the cabinets even works."],
       choices: [
-        { label: "Play Memory Leak", action: "game", to: MORE },
+        { label: "Play Memory Leak", to: ARCADE.leak },
         { label: "Something else", to: MORE },
       ],
     },
     {
       id: ARCADE.leak,
-      lines: ["Memory Leak. It eats a year of commits and never frees a byte. High score's on the wall of shame."],
-      next: MORE,
+      // the cabinet only gets her talking: the game starts from the reply
+      lines: [
+        "Memory Leak. It eats a year of commits and never frees a byte. High score's on the wall of shame.",
+        "Steer it round the graph. The walls and your own tail are a segfault.",
+      ],
+      choices: [
+        { label: "Play", action: "game", to: MORE },
+        { label: "Not now", to: MORE },
+      ],
     },
     { id: ARCADE.merge, lines: ["Merge Conflict. Out of order till somebody resolves it. Don't look at me."], next: MORE },
     {
