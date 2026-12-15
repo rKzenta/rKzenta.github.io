@@ -80,8 +80,11 @@ def blink(img, entry):
     pose's pixel grid exactly. Only what changed inside the eye boxes is taken from the closed-eyes version (aligned to
     the open sprite by the ring around the eyes, mapped to its palette), so hair strands around them stay put.
     """
-    closed = sprite({**entry, "src": entry["blink"]})
-    eyes = entry["eyes"]
+    return eyes_patch(img, sprite({**entry, "src": entry["blink"]}), entry["eyes"])
+
+
+def eyes_patch(img, closed, eyes):
+    """`blink` on any pair of pictures on one grid (the counter view's scene too)."""
     x0, y0 = min(e[0] for e in eyes), min(e[1] for e in eyes)
     x1, y1 = max(e[0] + e[2] for e in eyes), max(e[1] + e[3] for e in eyes)
     a, b = np.asarray(img).astype(int), np.asarray(closed).astype(int)

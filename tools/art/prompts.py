@@ -820,7 +820,7 @@ ARCADE_JUNO_TURN = (
 
 # Phase 11a, round 2 (user, 2026-12-14): the skill bottles, the bar tools and the display shelf's showpiece cocktails
 # as generated sprite sheets in the style of the counter bottles (`sheets/counter-bottles-ref.png`, cut from
-# `out/scene-bar-comp.png`: dark tinted glass with a neon rim, a dark label with one simple glowing neon icon). The
+# `out/scene-bar2-violet.png`: dark tinted glass with a neon rim, a dark label with one simple glowing neon icon). The
 # room itself is the second reference. sprites.py cuts them and snaps them to the wall's grid.
 BAR_SHEET_STYLE = (
     "A sprite sheet in exactly the same pixel-art style, palette and pixel size as the bottles in the first input image "
@@ -880,6 +880,98 @@ BAR_SHEET_FINAL = (
     " Redraw the third input image (a draft) as the final version: keep exactly the same objects, order, layout and "
     "scale, sharpen them into small crisp pixels with fine detail (glints on the glass, the label edges, the neon icons "
     "clean and bold); the background stays one flat solid pure green #00FF00; no letters."
+)
+
+# Phase 13: the counter seen from the guest's stool, shared by the close-up panels, and the things that stand on it.
+COUNTER = (
+    "Highly detailed pixel art in exactly the same style, palette and lighting as the input image (a small dark neon "
+    "bar): late-80s PC-98 adventure games and modern cyberpunk pixel art, small crisp pixels, hard pixel edges, no blur, "
+    "no anti-aliasing, ordered dithering. A NEW camera, not the straight-on view of the input image: the first-person "
+    "view of a guest at the bar counter from a HIGH viewpoint, the camera well above the counter and tilted down by "
+    "about 30 degrees, a wide landscape composition with clear perspective. The lower 60 percent of the image is the top "
+    "of the counter seen from above: deep plum lacquered wood, planks and edges converging toward a vanishing point, pink "
+    "and violet neon reflections, a brass trim along the far edge; it is completely EMPTY. Beyond the far edge we look "
+    "DOWN into the bartender's side: the dark floor where the bartender stands, a rubber mat, and only the lower part of "
+    "the back bar of the input image (its wooden cabinet doors and drawers, the bottom row of bottles, a warm amber strip "
+    "light). No high wall, no window, no TV, no lamps: they are above the frame. The middle, where a bartender stands "
+    "behind the counter, is calm and uncluttered. Muted and moody, shadows deep violet. No people, no characters, no "
+    "hands, no animals, no readable letters or words anywhere."
+)
+COUNTER_SHEET = BAR_SHEET_STYLE + (
+    "Things standing on a bar counter, all at one common scale, all seen from the same slightly-above front angle, in "
+    "four rows with wide gaps of green between them. Row 1: six small shot glasses full of liquor, each a different "
+    "color: hot pink, violet, cyan, amber, green, pale rose. Row 2: six of the same shot glasses, completely empty. "
+    "Row 3: a full rocks glass with an amber drink and an ice cube; the same rocks glass empty; a full coupe glass with "
+    "a pink drink; the same coupe empty. Row 4: a round cork coaster "
+    "with a pink ring; a small brass card holder with a few blank cream cards standing in it; a closed menu booklet with "
+    "a plum leather cover and gold corners, lying flat, no writing; an OPEN menu booklet lying flat, two completely "
+    "blank dark plum pages with gold corners and a stitched spine, large."
+)
+COUNTER_HER = (
+    "Edit the first image (a pixel-art view over a bar counter): draw the bartender from the second image standing "
+    "behind the counter, in the middle. " + SAME +
+    "She stands on the floor behind the counter, relaxed, her gloved hands resting on the far edge of the counter, "
+    "seen from the same high viewpoint as the image (we look slightly down at her), looking up at the viewer with a calm "
+    "small half-smile. The counter hides her below the hips; her head is near the top of the image, fully inside it, and "
+    "she takes about a quarter of the image's width. She is lit by the bar: warm "
+    "amber from behind, violet shadows, a magenta rim light, a soft shadow and reflection of her arms on the lacquer. "
+    "Keep everything else of the first image exactly as it is: the same framing, the same counter, the same bar, the "
+    "same pixel size. The counter stays empty apart from her arms. No text."
+)
+COUNTER_FINAL = (
+    " The first image is the chosen draft: keep its composition, camera, perspective and layout exactly, and sharpen it "
+    "into small crisp pixels with fine detail."
+)
+COUNTER_SHEET_FINAL = (
+    " Redraw the third input image (a draft) as the final version: keep exactly the same objects, rows, order and "
+    "scale, sharpen them into small crisp pixels with fine detail; the background stays one flat solid pure green "
+    "#00FF00; no letters."
+)
+# The project glasses (user, 2026-12-15): one empty glass per type, seen like the shelf's show cocktails; the same sheet
+# filled with one flat liquid gives each glass its liquid mask, and code pours the project's own colors into it.
+GLASSES_SHEET = BAR_SHEET_STYLE + (
+    "Cocktail glassware and garnishes for a lit display shelf, all at one common scale, seen straight on from very "
+    "slightly above like the glasses of the reference image, detailed like a cocktail poster in pixel art: clear glass "
+    "with bright glints and a dark clean outline. Three rows with wide gaps of green. Row 1, all completely EMPTY and "
+    "dry, no ice, no garnish: (1) a martini glass with a long stem; (2) a coupe; (3) a short cut-crystal rocks glass; "
+    "(4) a tall highball glass; (5) a champagne flute. Row 2, also completely EMPTY: (6) a small shot glass; (7) a "
+    "glass mug with a handle; (8) a carved ceramic tiki mug; (9) a brandy snifter. Row 3, small garnishes on their own: "
+    "a dark cherry on a pick, a lime wheel, an orange slice, a curl of orange peel, a sprig of mint, a green olive on a "
+    "pick, a purple drinking straw, a pink paper cocktail umbrella, one ice cube."
+)
+GLASSES_SHEET_FINAL = (
+    " Redraw the second input image (a draft) as the final version: keep exactly the same objects, rows, order and "
+    "scale, sharpen them into small crisp pixels with fine detail; the background stays one flat solid pure green "
+    "#00FF00; no letters."
+)
+GLASSES_FILL = (
+    "Edit the input image: pour liquid into every one of the nine glasses of the first two rows, filled to a little "
+    "below the rim. The liquid is the same bright magenta-pink in every glass, with soft pixel shading (lighter at the "
+    "left, darker at the bottom) and a clear surface line. No ice, no garnish, no bubbles. Change NOTHING else: every "
+    "glass, its outline, its position, size and glints, the garnishes of the third row and the pure green background "
+    "stay exactly as they are, pixel for pixel."
+)
+# The two flat pieces the panels lay their text on (user, 2026-12-15): the open booklet of the counter sheet and one of
+# its business cards, seen exactly from above, so HTML pages sit on them squarely.
+FLAT_STYLE = (
+    "Highly detailed pixel art in exactly the same style, palette and pixel size as the input image, crisp small pixels, "
+    "hard edges, no blur, no anti-aliasing. ONE object only, seen EXACTLY from straight above with no perspective at all: "
+    "a perfect upright rectangle, every side parallel to the image's edges, centered, on one flat solid pure green "
+    "#00FF00 background with a wide green margin. No letters, no words, no drawings in the blank areas. The object: "
+)
+FLAT_MENU = FLAT_STYLE + (
+    "the OPEN menu booklet of the input image: two completely blank pages of very dark plum paper (almost black, calm and "
+    "even, so light text reads on it) inside a plum leather cover with a stitched border and small gold corner pieces, a "
+    "stitched spine down the exact middle. Wide landscape, filling most of the image."
+)
+FLAT_CARD = FLAT_STYLE + (
+    "ONE blank business card of the card holder in the input image, much larger: warm cream card stock with a fine paper "
+    "grain, a thin double rule frame near the edges in muted violet, a narrow hot-pink stripe down the left edge, the "
+    "rest completely empty. Landscape, about 16 by 10."
+)
+COUNTER_OBJECTS = (
+    "the woman (only her, waist up with her forearms, without the counter), the counter top alone, each hanging lamp, "
+    "the neon martini sign, the shelf of bottles. No readable words."
 )
 
 # Round 2b (user, 2026-12-14): the label icons of draft-bottles-0 looked odd (big flat clip-art in a box), so the

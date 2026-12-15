@@ -14,7 +14,9 @@ Needs OPENAI_API_KEY in the environment. Raw results go to tools/art/out/ (not c
     python tools/art/generate.py arcade [dir...] | arcade mix [dir...] | arcade combo [variant...] | arcade final <draft> [lamp...] | arcade-shelf [light...] | arcade-tune | arcade-belt [variant...] | arcade-settle | arcade-restore | arcade-plant | arcade-cabinet [final <v>] | arcade-plate   (the arcade corner, phase 09)
     python tools/art/generate.py crowd | crowd final <variant>   (the guests' sprite sheet, phase 10, then crowd.py)
     python tools/art/generate.py arcade-juno | arcade-juno turn <v> | arcade-juno raise <v | turn-v>   (Juno drawn into the arcade; crowd.py cuts her)
-    python tools/art/generate.py walk-cycle   (the passer-by's four walking frames, then slice.py --sheet and crowd.py)
+    python tools/art/generate.py counter | counter-sheet | counter final <v> | counter-sheet final <v> | counter-her [draft v] | counter-blink <v> | flat-menu | flat-card   (phase 13)
+    python tools/art/generate.py glasses | glasses final | glasses-fill   (phase 13, the project glasses)
+    python tools/art/generate.py walk-cycle(the passer-by's four walking frames, then slice.py --sheet and crowd.py)
     python tools/art/generate.py bar-sheets [bottles|tools|showpieces...] | bar-sheets final <sheet>=<v>...   (phase 11a sprite sheets, then slice.py --sheet)
     python tools/art/generate.py bottle-labels [band|vintage|etched|crest...]   (the bottles sheet with other label styles)
     python tools/art/generate.py explode <scene.png> <objects> <name>   (a scene as a sheet of its objects, then slice.py --sheet)
@@ -304,10 +306,10 @@ def main(argv):
                  size="1536x1024", background="opaque", n=2)
     elif cmd == "bar-sheets":
         # Phase 11a, round 2: the skill bottles, the bar tools and the showpiece cocktails as sprite sheets on flat
-        # green, the counter bottles (counter-bottles-ref.png) and the bar (scene-bar-comp.png) as style references.
+        # green, the counter bottles (counter-bottles-ref.png) and the bar (scene-bar2-violet.png) as style references.
         # "bar-sheets [bottles|tools|showpieces...]" makes two drafts each (draft-<sheet>-0/1.png);
         # "bar-sheets final <sheet>=<v>..." redraws the picks (<sheet>.png). Then slice.py --sheet.
-        refs = [ART / "sheets" / "counter-bottles-ref.png", OUT / "scene-bar-comp.png"]
+        refs = [ART / "sheets" / "counter-bottles-ref.png", OUT / "scene-bar2-violet.png"]
         sheets = {"bottles": prompts.BOTTLES_SHEET, "tools": prompts.TOOLS_SHEET, "showpieces": prompts.SHOWPIECES_SHEET}
         if args[:1] == ["final"]:
             # a bottles draft from "bottle-labels" (bottles=vintage...) keeps its label style in the final
@@ -327,13 +329,61 @@ def main(argv):
     elif cmd == "bottle-labels":
         # The bottles sheet in other label styles (draft-bottles-<style>.png), one cheap draft each:
         # "bottle-labels [band|vintage|etched|crest...]".
-        refs = [ART / "sheets" / "counter-bottles-ref.png", OUT / "scene-bar-comp.png"]
+        refs = [ART / "sheets" / "counter-bottles-ref.png", OUT / "scene-bar2-violet.png"]
         styles = args or list(prompts.BOTTLES_LABELS)
         with ThreadPoolExecutor() as pool:
             list(pool.map(lambda st: edit(refs, prompts.BOTTLES_SHEET.replace(prompts.BOTTLES_LABEL,
                                                                               prompts.BOTTLES_LABELS[st]),
                                           f"draft-bottles-{st}", size="1536x1024", quality=DRAFT_QUALITY,
                                           model=DRAFT_MODEL, background="opaque"), styles))
+    elif cmd in ("counter", "counter-sheet"):
+        # Phase 13: the counter view and the things on it. "counter" / "counter-sheet" make two drafts each
+        # (draft-counter-0/1.png); "... final <v>" redraws the pick (scene-counter.png, counter-sheet.png).
+        sheet = cmd == "counter-sheet"
+        refs = ([ART / "sheets" / "showpieces.png", ART / "sheets" / "tools.png"] if sheet
+                else [OUT / "scene-bar2-violet.png"])
+        prompt = prompts.COUNTER_SHEET if sheet else prompts.COUNTER
+        if args[:1] == ["final"]:
+            draft = OUT / f"draft-{cmd}-{args[1]}.png"
+            if sheet:
+                edit(refs + [draft], prompt + prompts.COUNTER_SHEET_FINAL, "counter-sheet", size="1536x1024",
+                     background="opaque")
+            else:
+                edit([draft] + refs, prompt + prompts.COUNTER_FINAL, "scene-counter", size="1536x1024",
+                     background="opaque")
+        else:
+            edit(refs, prompt, f"draft-{cmd}", size="1536x1024", quality=DRAFT_QUALITY, model=DRAFT_MODEL,
+                 background="opaque", n=2)
+    elif cmd in ("glasses", "glasses-fill"):
+        # The project glasses: "glasses" drafts the sheet (draft-glasses.png), "glasses final" redraws it
+        # (glasses.png), "glasses-fill" fills every glass with one liquid (glasses-fill.png), the liquid masks.
+        ref = ART / "sheets" / "showpieces.png"
+        if cmd == "glasses-fill":
+            edit([OUT / "glasses.png"], prompts.GLASSES_FILL, "glasses-fill", size="1536x1024", background="opaque")
+        elif args[:1] == ["final"]:
+            edit([ref, OUT / "draft-glasses.png"], prompts.GLASSES_SHEET + prompts.GLASSES_SHEET_FINAL, "glasses",
+                 size="1536x1024", background="opaque")
+        else:
+            edit([ref], prompts.GLASSES_SHEET, "draft-glasses", size="1536x1024", quality=DRAFT_QUALITY,
+                 model=DRAFT_MODEL, background="opaque")
+    elif cmd == "counter-her":
+        # Vesper drawn into the chosen counter view, forearms on the counter (counter-her-0/1.png).
+        # "counter-her <v>" tries it cheaply on a draft view (draft-counter-her-<v>.png).
+        if args:
+            edit([OUT / f"draft-counter-{args[0]}.png", OUT / "relit-bar.png"], prompts.COUNTER_HER,
+                 f"draft-counter-her-{args[0]}", size="1536x1024", quality=DRAFT_QUALITY, model=DRAFT_MODEL,
+                 background="opaque")
+        else:
+            edit([OUT / "scene-counter.png", OUT / "relit-bar.png"], prompts.COUNTER_HER, "counter-her",
+                 size="1536x1024", background="opaque", n=2)
+    elif cmd in ("flat-menu", "flat-card"):
+        # The open booklet and a blank card seen from straight above (flat-menu.png, flat-card.png).
+        prompt = prompts.FLAT_MENU if cmd == "flat-menu" else prompts.FLAT_CARD
+        edit([ART / "sheets" / "counter-sheet.png"], prompt, cmd, size="1536x1024", background="opaque")
+    elif cmd == "counter-blink":
+        # The chosen counter-her with her eyes closed (counter-blink.png); counter.py cuts the eyes out.
+        prompt = prompts.BLINK.replace("Transparent background, no text.", "Keep the background as it is, no text.")
+        edit([OUT / f"counter-her-{args[0]}.png"], prompt, "counter-blink", size="1536x1024", background="opaque")
     elif cmd == "walk-cycle":
         # The passer-by in four frames (walk-cycle-0/1.png), the crowd sheet's two steps as references.
         edit([OUT / "crowd" / "crowd-5.png", OUT / "crowd" / "crowd-6.png"], prompts.WALK_CYCLE, "walk-cycle",
