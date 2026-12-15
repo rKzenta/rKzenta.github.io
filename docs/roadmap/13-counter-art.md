@@ -31,10 +31,35 @@ close-up panels share.
   fits the shaker, menu booklet and card holder on the bar scene. Match the counter glasses with phase 11's
   redesigned shelf glasses and decanters.
 
-## Open questions (discuss at the start of the session)
-- Pixel or painted; one counter view for every panel or one per panel.
-- Whether her counter sprite gets poses / expressions now or later (phase 14 wants reactions).
-- Phones: crop of the same view or a separate framing.
+## Decisions (user, 2026-12-15)
+- Fine pixel art on a grid about 1024 px wide, like the arcade.
+- One counter view shared by every panel, from a high viewpoint (the camera looks down by about 30 degrees): behind
+  the counter only the floor where she stands and the foot of the back bar.
+- Opening the menu tilts the camera down to the counter: a large booklet, her hands at the top.
+- The bar tools are phase 11's sprites, not redrawn.
+- Project glasses: one rendered empty glass per type and separate garnishes; code pours the project's colors in and
+  drains them.
+- One calm pose of her now, with a blink; phase 14 draws the reactions with it as the reference.
+- Phones show a crop of the same view.
+
+## Checklist
+- [x] 13a: drafts of the empty view and the prop sheet, the user picks
+- [x] 13b: final plate and prop sheet, her drawn behind the counter, the scene exploded into sprites
+- [x] 13c: `counter.py` cuts the layers, `CounterScene` shows them
+- [x] 13c: `CounterMenu` on the counter view
+- [x] 13c: `ContactsPanel` on the counter view
+- [x] 13c: project glasses on the rendered glassware (`GlassSprite`)
+- [x] 13c: the booklet and card holder on the bar scene, the menu's pages and the business card from rendered art
+- [x] Check desktop and phone; update `CLAUDE.md` (reduced motion checked in code only)
+
+## Notes
+- The bar dissolves into the counter view and back (`BarModal arrive`); a "sit down" lean and an eyelid blink were
+  tried and dropped (user, 2026-12-15).
+- The card holder was taken off the contacts view (user, 2026-12-15, maybe back later): pass
+  `counterArt.cardHolder` to `CounterScene`'s `items` to set it on the counter again.
+- The model redraws the whole frame when it adds her, so she is part of the scene picture, not a sprite; a blink is a
+  patch over her eyes. Phase 14's reactions should be patches too, or whole pictures swapped.
+- The shots on `tools/art/sheets/counter-sheet.png` are ready to be cut in phase 14.
 
 **Done when:** the close-up panels read as one finished, good-looking scene on desktop and phone; text and links stay
 plain HTML over the art; reduced motion still fine.

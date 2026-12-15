@@ -31,9 +31,9 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 09b | [09b-bartender-character.md](09b-bartender-character.md) | the bartender as her own character, rKzenta as the owner | 09 | done |
 | 10 | [10-crowd-ambience.md](10-crowd-ambience.md) | #10 NPCs, crowd sound (bar and arcade; the right room's crowd with 09c) | 09b | done |
 | 11 | [11-ux-readability.md](11-ux-readability.md) | name plates, bottle, bar tool and cocktail redesign | all | done |
-| 11b | [11b-ux-pass.md](11b-ux-pass.md) | #13 (principles apply from phase 03 on; final pass here) | 11 | todo |
-| 13 | [13-counter-art.md](13-counter-art.md) | rendered counter close-ups (glasses, shakers, menu, her over the counter) | 11 (glasses match) | todo |
+| 13 | [13-counter-art.md](13-counter-art.md) | rendered counter close-ups (glasses, shakers, menu, her over the counter) | 11 (glasses match) | done |
 | 14 | [14-last-call-v2.md](14-last-call-v2.md) | the shot game on the counter view | 13 | todo |
+| 11b | [11b-ux-pass.md](11b-ux-pass.md) | #13 (principles apply from phase 03 on; final pass here) | 11, 14 | todo |
 | 16 | [16-train.md](16-train.md) | a train on the viaduct, in the street and the bar window, with sound (low priority) | 10 | todo |
 | 17 | [17-arcade-review.md](17-arcade-review.md) | why the arcade feels wrong next to the bar (discuss first) | 10 | done |
 | 18 | [18-framed-screen.md](18-framed-screen.md) | idea: the scene in a framed window with panels around it (discuss first) | 11 | todo |
@@ -41,7 +41,7 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 12 | [12-weather-snow.md](12-weather-snow.md) | #12 snow (low priority) | — | todo |
 | 15 | [15-drinking-v3.md](15-drinking-v3.md) | consequences of drinking: morning, warnings, outside, mini-games (discuss first) | 08 (idea 4 after 14) | todo |
 
-The rows are in the order of work, not by number (user decision, 2026-12-15): after 11 come 11b, 13, 14, 16, 17, 18,
+The rows are in the order of work, not by number (user decision, 2026-12-15): after 11 come 13, 14, 11b, 16, 17, 18,
 09c, 12; 15 was not placed yet and stands last until the user decides.
 
 Phases 06 and 07 can run in parallel with 04/05 (different files). Phase 09c (the right room) is deferred until after 18
@@ -109,6 +109,9 @@ touches the kit; remove it once copied. Planned: `PixelWeather` (12).
 
 - `arcade/Attract.tsx`, `TipsyScene.tsx`: the canvas fineness and the ghost's drift follow the scene's grid (512 or
   1024 px wide) (phase 17).
+
+- `PoseSprite.tsx`: `useBlink` is exported (phase 13).
+- `TipsyScene.tsx`: `TipsyGhost` also takes a single picture, `ScenePicture` (phase 13).
 
 ## References to look at (Pinterest / games)
 VA-11 Hall-A, Coffee Talk (bar + VN dialog), Necrobarista, Kathy Rain / Gemini Rue / Blackwell (2D point-and-click room changes and hotspot reveal), Thimbleweed Park (verb-free hotspots, edge exits). Pinterest searches: "pixel art bar interior", "pixel art arcade corner", "pixel liquor shelf", "pixel art chalkboard menu", "cyberpunk bar pixel crowd silhouettes", "pixel art snow street night".

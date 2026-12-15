@@ -182,8 +182,7 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       `BOTTLES_ART`, else the procedural `Bottle`) on the cabinet's two shelves (`barBack.cabinet`, one wall px per
       bottle px, even gaps, 40% ABV and up on top; hover lifts it with a neon outline and its plate; a click takes it
       down onto the counter (`CounterTop`), she talks about it and its label card opens; one thing on the counter at a
-      time), the
-      strength legend (a brass plate on the cabinet's left drawer, → `REMARK.abv`), the wall's lights (`WallLights`,
+      time), the wall's lights (`WallLights`,
       over the wall canvas and under the room's shading: the jukebox dark while the music is off, faintly warming up
       under the pointer, lit while it plays with its light and a 5-bar equalizer from `spectrum` in its little window
       (`barBack.jukebox.eq`, 12 fps; a still frame under reduced motion); only the jukebox changes state, the neon
@@ -202,7 +201,7 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       click opens the board panel), and hotspots for the blinds, the jukebox radio (music + jukebox popover, `▸ play music` / `▸ stop music`) and the
       TV set (`TvSet`: the `Tv` inside a hotspot over the `tv` prop, its picture brighter on hover, a click switches the
       channel).
-      `CardHolder` and `MenuBooklet` (also in `BackBar.tsx`, drawn after the counter) are code-drawn on the counter top:
+      `CardHolder` and `MenuBooklet` (also in `BackBar.tsx`, drawn after the counter) are rendered sprites on the counter top (`counterArt`):
       the business cards right of the dialog box (→ contacts) and the closed menu booklet left of it (→ the menu); the
       box covers both below about 1440 px and on phones. A show cocktail or glass click, the menu's Order and the board's
       order all call `order(slug)`: the dialog box goes down to its plate (no line to be cut off), the ingredient bottles light up and lift in recipe order
@@ -234,6 +233,18 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       drawer and panels are not, so the drinks never touch them.
 
     Under reduced motion: two static screens, the street and the bar with its HUD.
+  - `CounterScene`: the counter from the guest's stool with Vesper behind it (`counterArt`), shared by the close-up
+    panels: one picture covering the screen (1024x683 scene px; the files are saved 2x nearest and
+    drawn smoothed, not `pixelated`: plain nearest neighbour looked over-sharpened and plain smoothing too soft, user
+    2026-12-15), her closed eyes over it when she blinks, `items` set
+    on the counter in scene px, a camera at the `seat` or tilted down to the `counter` (starts at the seat and slides;
+    jumps under reduced motion); narrow screens keep her column (`FOCUS_X`). Its panels are `BarModal arrive`: the bar
+    dithers into the view and back (`ARRIVE_MS`, user picked the dissolve, 2026-12-15). The drinks act on the picture
+    (`TipsyScene`, `TipsyGhost`), not on the panel's text.
+  - `GlassSprite`: a project's drink on the rendered glassware (`glassArt.ts`): empty glass, liquid poured into its mask
+    in the spec's colors and drained by `level`, ice in rocks and highball, salt or sugar rim, garnish; `Drink` /
+    `useDrinkUrl`, every drink bottom-centered in one `GLASS_W`x`GLASS_H` (28x36) box. `ProjectArt` and `GlassArt` use
+    it; the kit's procedural `Cocktail` still draws spare glasses, the shots and the TV.
   - `Rooms`: the camera inside the bar. The rooms (`rooms.ts` `ROOMS`: the arcade, the bar) stand side by side on one
     strip, each a `BW`x`BH` wall (the bar's box is `data-bar-wall`), only the current one not `inert`; the strip's
     `translate` is the room's slot, the look-around (`ROOM_VIEWS`, her in the bar, the middle elsewhere on desktop) and a
@@ -275,15 +286,16 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     Reduced motion: straight cuts.
   - `BarPanels` (rendered once inside `BarHub` by `Story`): the panels over the bar, each a `BarModal` (a native
     `<dialog>`: Esc, ✕ or the backdrop close it; content mounted only while open; `full` makes it a whole screen
-    whose content draws its own room, the boxed ones don't animate): `CounterMenu` (full: the counter top from above,
-    code-drawn lacquer, coasters and a glass; the booklet open on it comes up with a dither (`useReveal`, still under
-    reduced motion); wide screens a spread, contents left (sort tabs popular / newest / by base only with two drinks
+    whose content draws its own room, the boxed ones don't animate): `CounterMenu` (full: `CounterScene` tilted down to the
+    counter; the booklet open on it comes up with a dither (`useReveal`, still under reduced motion);
+    wide screens a spread, contents left (sort tabs popular / newest / by base only with two drinks
     or more, from `popularity.ts`) and a drink right, phones one page at a time; ◂ ▸, swipe and ←/→ turn pages; a
     drink page: glass, `~cocktailAbv`, ingredients as mini bottles (→ labels), flavor, description, stars/downloads,
     "you've had n", links and Order), `ChalkboardPanel` (full: a slate with chalk dust, hand-drawn SVG frames,
     `ChalkText` headings; the signatures and, with two drinks or more, the most ordered; an entry opens its menu page
     or orders it), `SkillsPanel` (the two bottle shelves up close on `Plank`s, the strength scale and the bar tools; a
-    bottle opens its label), `ContactsPanel` (the business card, `contacts` from `profile.ts`, `.selectable`),
+    bottle opens its label), `ContactsPanel` (full: the business card over `CounterScene`, `contacts`
+    from `profile.ts`, `.selectable`),
     `ArcadePanel` (full, the hub's `game`), `LastCall` (the shot roulette: a clean shot is a drink (`SHOT`), the spiked one crashes and blacks you out at
     bac 0.6 at least) and `LabelCard` on top of all (a skill bottle's label: ABV and what it means,
     category, note, years when `since` is set, "in cocktails" → the menu on that drink, put it back). What is open is
@@ -293,8 +305,8 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     opens it.
   - `BartenderDialog`: the HUD dialog (`bartender.name` on the speaker plate), a `VnDialog` on `dialog.ts` with actions wired to `useMixer`, `useTipsy` and
     the hub (served glass, panels); its `ref` (`VnDialogHandle.go`) is the hub's `dialog`, so the scene can make her
-    speak; counts the visit in `bar.visits` once per load. While she is off screen (another room, or a phone view away
-  from her) her bust, the `talk` pose with a light rim, stands behind the box on the right, as in a visual novel (a served glass on the box stands in front of her); not
+    speak; counts the visit in `bar.visits` once per load. While the camera is in another room (never in the bar, not even on a phone view away
+  from her, user 2026-12-15) her bust, the `talk` pose with a light rim, stands behind the box on the right, as in a visual novel (a served glass on the box stands in front of her); not
   while the box is lowered.
 - `src/data/`: `profile.ts` (the owner's texts, `bartender` (her name and the dialog's aside), and `contacts` for the
   owner's business card), `dialog.ts` (the bartender's script: `greetingLine` by local hour, localStorage
@@ -338,6 +350,11 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
 - `src/dev/SpritePreview.tsx`: dev only, `?sprites`: every sprite bottle, tool and show cocktail next to the procedural
   bottles and glasses.
 - `public/art/`: processed art.
+  - Counter view: `counter/scene.png` (1024x683, Vesper drawn in), `counter/blink.png`, `counter/card-holder.png`; the
+    bar scene's `bar-booklet.png` ("MENU" added by `counter.py`) and `bar-card-holder.png`; the nine-slice
+    `page-left/right.png` of the open booklet (redrawn to the page's size in a canvas, corners kept, edges and paper
+    repeated: `border-image` drew seams; the booklets are turned violet by `counter.py`) and `card.png` (stretched whole).
+  - Glassware: `glasses/<glass>.png` + `<glass>-liquid.png`, and the garnishes, at the wall's grid.
   - Street: `street-far.png` (opaque sky and skyline), `street-mid.png` (buildings across the canal, viaduct; transparent
     sky) and `street-near.png` (the gallery; transparent above and through the railing). All three are 1152x384
     (3:1), on one grid.
@@ -465,7 +482,15 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     <OBJECTS> <name>`, `prompts.SCENE_EXPLODE` + a list of the scene's objects such as `ARCADE_OBJECTS`), and cut it
     with `slice.py --sheet` into `tools/art/layers/<room>-sprites/` (committed): stock for later adds, removals and
     swaps. The arcade's are there (phase 10), not wired into the room.
-  - `generate.py railing <ref>` made the railing pose.
+  - Counter view (phase 13): `generate.py counter` (the empty view from a high camera, the current wall as reference),
+    `counter-her` (her drawn into it), `counter-blink <v>`, `counter-sheet` (shots, glasses, coaster, card holder,
+    booklets; bar tools are phase 11's), then `counter.py`, which snaps the picture to 1024 px, cuts the eyes
+    (`EYES`, `poses.eyes_patch`) and the card holder. Sources in `tools/art/layers/counter-*.png`. `flat-menu` and
+    `flat-card` draw the booklet and a card seen from straight above (`sheets/flat-*.png`), for the text to sit on.
+  - Glassware: `generate.py glasses` (empty glasses and garnishes), `glasses-fill` (the same sheet with liquid poured
+    in, which gives the masks), then `counter.py`. A new glass type: add it to both sheets and to `GLASSES`.
+  - `tools/art/out/old-bar/` holds pictures of earlier bar walls; never use them as references.
+- `generate.py railing <ref>` made the railing pose.
   - `generate.py avatar [look|glass]` makes GitHub avatar variants (`prompts.AVATAR`, the relit bar pose as reference);
     `avatar-cutout` cuts the character out, and `avatar2x.py <full> <cut> <out>` composites the background on a 128
     grid with her on a 256 grid (the 2x sprite rule), shown at 512.
