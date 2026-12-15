@@ -7,7 +7,7 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 - The street intro stays as the entrance. Scrolling ends at the bar: the shelf zoom, ON TAP, MENU, LAST CALL and the footer below are removed and their content moves into the bar.
 - **Skills = bottles** on the back shelves. **Bottle strength (ABV) = how fundamental the skill is**: weak drinks (beer/cider/wine) for narrow tools and libraries, liqueurs/vermouth for frameworks, spirits for languages and platforms, the strongest (absinthe/cask strength) for deep foundations (C#/.NET, C++, Win32, cryptography). Bottle type follows strength; label color = category. "Top shelf" = strongest.
 - **Projects = cocktails** in the menu. Their ingredients are skill bottles; a cocktail's strength is derived from its ingredients.
-- No separate "recruiter fast lane" page: everything goes through the bar, so in-scene UX (phase 11) must make the portfolio readable within 1–2 clicks.
+- No separate "recruiter fast lane" page: everything goes through the bar, so in-scene UX (phase 11b) must make the portfolio readable within 1–2 clicks.
 - Counter close-ups (user decision, 2026-12-14): the views over the counter (the menu, the shot game, the things on
   the counter) become rendered, detailed images in perspective (phase 13), an exception to the art cost rule below.
 - The bartender is her own character (user decision, 2026-12-14): her own name and voice; rKzenta is the owner and
@@ -30,16 +30,21 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 09 | [09-side-rooms-camera.md](09-side-rooms-camera.md) | #11 camera turn, #10 left room (arcade) | 02, 07 | done |
 | 09b | [09b-bartender-character.md](09b-bartender-character.md) | the bartender as her own character, rKzenta as the owner | 09 | done |
 | 10 | [10-crowd-ambience.md](10-crowd-ambience.md) | #10 NPCs, crowd sound (bar and arcade; the right room's crowd with 09c) | 09b | done |
-| 11 | [11-ux-readability.md](11-ux-readability.md) | #13 (principles apply from phase 03 on; final pass here), name plates, bottle and cocktail redesign | all | todo |
-| 12 | [12-weather-snow.md](12-weather-snow.md) | #12 snow (low priority) | — | todo |
+| 11 | [11-ux-readability.md](11-ux-readability.md) | name plates, bottle, bar tool and cocktail redesign | all | done |
+| 11b | [11b-ux-pass.md](11b-ux-pass.md) | #13 (principles apply from phase 03 on; final pass here) | 11 | todo |
 | 13 | [13-counter-art.md](13-counter-art.md) | rendered counter close-ups (glasses, shakers, menu, her over the counter) | 11 (glasses match) | todo |
 | 14 | [14-last-call-v2.md](14-last-call-v2.md) | the shot game on the counter view | 13 | todo |
-| 15 | [15-drinking-v3.md](15-drinking-v3.md) | consequences of drinking: morning, warnings, outside, mini-games (discuss first) | 08 (idea 4 after 14) | todo |
 | 16 | [16-train.md](16-train.md) | a train on the viaduct, in the street and the bar window, with sound (low priority) | 10 | todo |
 | 17 | [17-arcade-review.md](17-arcade-review.md) | why the arcade feels wrong next to the bar (discuss first) | 10 | todo |
+| 18 | [18-framed-screen.md](18-framed-screen.md) | idea: the scene in a framed window with panels around it (discuss first) | 11 | todo |
 | 09c | [09c-back-room.md](09c-back-room.md) | #10 right room (rest of the bar) | 09b | deferred |
+| 12 | [12-weather-snow.md](12-weather-snow.md) | #12 snow (low priority) | — | todo |
+| 15 | [15-drinking-v3.md](15-drinking-v3.md) | consequences of drinking: morning, warnings, outside, mini-games (discuss first) | 08 (idea 4 after 14) | todo |
 
-Phases 06 and 07 can run in parallel with 04/05 (different files). Phase 09c (the right room) is deferred to the end
+The rows are in the order of work, not by number (user decision, 2026-12-15): after 11 come 11b, 13, 14, 16, 17, 18,
+09c, 12; 15 was not placed yet and stands last until the user decides.
+
+Phases 06 and 07 can run in parallel with 04/05 (different files). Phase 09c (the right room) is deferred until after 18
 (user decision, 2026-12-14): a whole new room costs more image API calls than the budget allows for now. Phase 15 starts with a discussion that compares
 variants for each idea before anything is built.
 
@@ -92,6 +97,14 @@ touches the kit; remove it once copied. Planned: `PixelWeather` (12).
   pan)`; `audio/useMixer.ts`: `setPlace`, `clink({vel, pan})`, `room` on `window.__barAudio` (phase 10).
 - `PoseSprite.tsx`: `still` (phase 10).
 - `tint.ts` (new): `tintRim`, a palette swap of a sprite's colourful pixels (phase 10).
+- `NamePlate.tsx` (new): neon name plates with a strength meter, the only tag look; `Hotspot.tsx` (default tag) and
+  `DialogBox.tsx` (speaker) use it (phase 11).
+- `pixelFont.ts`: more 5x7 glyphs (`# + ? , & ( ) ▸ · ~`), `drawTight` / `tightWidth` (phase 11).
+- `outline.ts` (new): `outlineUrl` / `useOutlined`, a sprite with its outer edge in neon (phase 11).
+- `Bottle.tsx` v3: 18x54 grid, new shapes and `BottleSpec` (`glass`, `trim`, `seed`, `variant`; no `abv`) (phase 11).
+- `Cocktail.tsx` v3: lit glass, ice, `rim` salt / sugar, garnishes `twist`, `mint`, `olive` (phase 11).
+- `effects.ts`, `bar.css`: Dock Flight only on `[data-dock]` (`--dock`, from the foot), the hotspot drift removed;
+  `Hotspot.tsx`: `data-tag` on the tag (phase 11).
 - `Guest.tsx` (new): a guest that sips now and then (no breath), calling `onRaise` (phase 10).
 
 ## References to look at (Pinterest / games)

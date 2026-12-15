@@ -2,15 +2,8 @@
 
 Part of the roadmap, see [README](README.md) for the decisions and the phase order.
 
-**Principles (apply from phase 03):**
-- A portfolio in ≤2 clicks: her dialog root always offers "What's on the menu?" (projects), "What do you pour?" (skills), "Who are you?" (about), "How do I reach you?" (contacts).
-- First visit (`bar.visits` = 1): her first lines point at 3 things (menu, bottles, board); hotspots pulse once; then quiet.
-- Hotspot reveal: hold Space / a HUD `?` button shows all hotspot labels at once (an adventure-game convention); a 1 px outline on hover; a pointer cursor.
-- Every card has plain readable text and real links; no information exists only inside a game or an effect.
-- Keyboard: all hotspots are buttons (already `Hotspot`), Tab order follows the room, Esc closes panels, arrows change rooms.
-- Screen readers / SEO: semantic hidden text (projects, skills, contacts) + JSON-LD `Person`; meta description/OG image.
-- Performance: lazy-load side rooms and games; budget the first load.
-- Telemetry not needed.
+The UX principles and the final pass moved to [phase 11b](11b-ux-pass.md) (user decision, 2026-12-14): this phase is
+the name plates, the bottles, the bar tools and the glasses.
 
 **Name plates (user feedback, 2026-12-13):** the hover tags (`BrassPlate` "BLAZOR · 14%", the glass and tool tags,
 the plate on the dialog box) don't look good enough: redesign them so they read better and fit the pixel style (font,
@@ -34,4 +27,26 @@ bar interior", VA-11 Hall-A / Coffee Talk style shelves, without copying their a
   the README) is the fallback.
 - Check: the shelves at 1920 / 1440 / phone, the label card and the menu's ingredient mini-bottles still read.
 
-**Final pass tasks:** a first-visit test with someone who hasn't seen the site (can they find projects/contacts in 30 s?), the phone check, the reduced-motion check, Lighthouse accessibility ≥ 90.
+## Log
+- Code-drawn first: `Bottle` v3 and `Cocktail` v3 (tinted glass, caps, labels with emblems; ice, rims, garnishes). Better,
+  but the user asked to generate the bottles, the bar tools and the glasses in the style of the counter bottles, and to
+  put a real show cocktail on the display shelf instead of a decanter. The code-drawn ones stay as the fallback for a
+  skill without a sprite and as the menu's, counter's and TV's glasses.
+- Three sheets (`generate.py bar-sheets`), two drafts each; tools and cocktails: draft 0. The bottles' flat neon icons
+  looked odd, so four label styles were tried (`bottle-labels`); the user picked `vintage`.
+- `sprites.py` snaps the sheets to the wall's grid. Green glass keyed out with the background and left holes inside the
+  bottles: enclosed holes are filled from the sheet, and the hover outline follows only the outer silhouette.
+- Name plates: a brass version, six looks, then six mixes, the last three tried in the scene; the user picked the neon
+  sign with the strength meter under the name.
+- Highlights after a drink (user feedback): Dock Flight scaled every hotspot from its middle, plate included, so bottles
+  sank through the shelf and empty frames grew, and from the drunk tier the frames drifted off their things; both read
+  as bugs. Now only the things on the shelves and the tools grow, from their foot, and the drift is gone.
+- The user's idea for later: the scene in a framed window ([18](18-framed-screen.md)).
+
+## Checklist
+- [x] `NamePlate`, one component for every tag and the speaker
+- [x] No ABV digits on the bottles; the plate and the label card have the exact strength
+- [x] Skill bottles, bar tools and show cocktails as sprites on the wall's grid
+- [x] The signature's show cocktail stays on the shelf when ordered
+- [x] Skills panel, label card, menu and counter use the same bottles
+- [x] `npm run build`, a check in the browser (1920, 1440, phone, reduced motion), `CLAUDE.md` updated

@@ -42,10 +42,10 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
 
 - `src/bar/`: the shared neon bar kit. **Source of truth**; `NeoDock/site/src/bar/` is a copy, keep them in step.
   - `bar.css`: Tailwind `@theme` (colors, fonts, keyframes) and utilities (`neon-text`, `neon-box`, `neon-glow`,
-    `scanlines`, `pixelated`), rain, the whip-pan (`whipping` smear, `[data-whip-lead]`), the drink effects (scene sway and vignette from `--bac`, ghost drift, hotspot drift
-    and Dock Flight's scale on `[data-hotspot]`, the blackout eyelids), glitch.
+    `scanlines`, `pixelated`), rain, the whip-pan (`whipping` smear, `[data-whip-lead]`), the drink effects (scene sway and vignette from `--bac`, ghost drift
+    and Dock Flight's `--dock` scale on `[data-dock]`, the blackout eyelids), glitch.
   - `pixelFont.ts`: the 5x7 `GLYPHS` table (6 px advance) and `drawText(ctx, text, x, y, color)` / `textWidth` for
-    canvas; the 3x5 `SMALL_GLYPHS` (4 px advance, capitals and digits) with `drawSmall(ctx, text, x, y, color, pixel?)`
+    canvas, `drawTight` / `tightWidth` the same font with proportional spacing; the 3x5 `SMALL_GLYPHS` (4 px advance, capitals and digits) with `drawSmall(ctx, text, x, y, color, pixel?)`
     (`pixel(x, y)` may skip a pixel or recolor it: chalk) / `smallWidth`. `NeonSign` (the font as a glowing SVG word), `DialogBox` (VN typewriter; plain `lines` loop, `onEnd` ends
     instead, `children` render under the text (a click anywhere on the box but a reply continues), as a function they get `{index, done, last}`), `PixelSprite` (char-grid
     sprites), `tipsy.tsx` (how drunk: `bac` 0..1.2 in a
@@ -57,8 +57,9 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     `TipsyScene` (wrap a scene, never the HUD, in it: the sway, the vignette and the signature effect's root;
     `TipsyGhost` over a `SceneLayer`: red and cyan copies a scene pixel aside from tipsy on, a drifting double from
     drunk on, from `composeLayers`; nothing under reduced motion), `effects.ts` (signature effects: `EFFECTS` id →
-    `{name, ms, line, start(root, reduced)}`, `useSignatureEffect`; `dock-flight` scales every `[data-hotspot]` by its
-    distance to the pointer, reduced motion only the hovered one), `useScrollProgress` (+ `useReducedMotion`, `span`), `random.ts` (seeded PRNG).
+    `{name, ms, line, start(root, reduced)}`, `useSignatureEffect`; `dock-flight` scales the things on the shelves, the
+    hotspots marked `data-dock`, by their distance to the pointer, from their foot and with the plate at its size; reduced
+    motion only the hovered one; every other highlight stays as it is, drunk or not), `useScrollProgress` (+ `useReducedMotion`, `span`), `random.ts` (seeded PRNG).
   - `VnDialog`: branching VN talk on `DialogBox`. A script is `{id, lines, choices?: {label, to?, action?}[], next?,
     action?}` nodes; replies show as pixel buttons once a node's lines are out, keys 1-9 pick one while the box is on
     screen, arrows move focus, the current line goes to an `aria-live` region. Lines freeze on entering a node, choices
@@ -77,15 +78,22 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     busy); `tint` moves its rim light's hue; `still` or reduced motion: one pose. `tint.ts`: `tintRim(src, #rrggbb)`,
     a cached data URL of the sprite with only its bright, saturated pixels (the neon rim) moved to that hue, the dark
     body and coat kept.
-  - `Cocktail` v2: 20x24 glass templates (martini, coupe, rocks, highball, flute, shot, mug, tiki, snifter), liquid as a
-    Bayer-dithered 2-3 stop gradient, outline traced automatically, garnish on the rim; `level` drains it. `SPRITE_W/H`.
+  - `NamePlate`: the one look of every tag, a small neon sign in pixel art (a canvas cached as a data URL, sized in whole
+    device pixels): `tone` `thing` (pink), `action` (cyan, "▸ menu"), `dim` (grey, won't work yet), `ink` (the dialog's
+    speaker); `abv` ("42%") adds a second line, the number and a seven-segment meter (70% fills it). aria-hidden: the
+    thing it names has its own accessible name. `Hotspot` uses it by default.
+  - `outline.ts`: `useOutlined(src, color)`, a sprite with the pixels of its outer silhouette in neon (holes inside don't
+    count), the hover look of image sprites.
+  - `Cocktail` v3: 20x24 glass templates (martini, coupe, rocks, highball, flute, shot, mug, tiki, snifter), glass lit from
+    the left, liquid as a stepped, Bayer-dithered 2-3 stop gradient, ice, `rim` salt / sugar, garnish (cherry, lime,
+    orange, twist, mint, olive, straw, umbrella), outline traced automatically; `level` drains it. `SPRITE_W/H`.
     `cocktailGrid(spec, level)` returns the sprite as rows of colors (outline included) for canvas drawing; `Cocktail`
     is an `<img>` of a cached data URL (hundreds of SVG rects per glass were too slow).
-  - `Bottle`: the skill bottles, built like `Cocktail`: shape templates (longneck, wine, liqueur, gin, whisky,
-    decanter, absinthe, flask; `carafe` and `crystal` are the signature decanters, not used for skills) stacked from
-    cap/neck/body/base rows on a 14x44 grid (`BOTTLE_W/H`, bottom-aligned), Bayer-dithered liquid (`facets`: light
-    columns cut in the glass), a label in its own color with the ABV in a 3x5 digit font, outline traced (neon when
-    `lit`, the hover look); `bottleGrid`, `bottleUrl` (cached data URL), `<Bottle>`.
+  - `Bottle` v3: procedural bottles, the fallback for a skill without a generated sprite and for a signature without a
+    show cocktail: silhouettes per shape (beer, wine, liqueur, spirit, whisky, absinthe, decanter; `carafe` and
+    `crystal` for signatures) on an 18x54 grid (`BOTTLE_W/H`, bottom-aligned), tinted glass, caps by kind, labels with an
+    emblem and broken "print"; `seed` / `variant` pick the silhouette; `lit` the neon outline; `bottleGrid`, `bottleUrl`
+    (cached data URL), `<Bottle>`.
   - `PixelRain` (low-res canvas rain with floor splashes, fixed 30 fps), `LensRain` (drops on the "camera", sliding
     down with short trails; a still frame under reduced motion), `Glow` (blended light spots: flicker/pulse/blink; `still` stops them),
     `DitherDissolve` (`ditherStyle(progress)` mask, `DitherIn` reveal on scroll), `Tv` (the bar TV: a 92x60 canvas at
@@ -169,8 +177,9 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       the dialog last moved, not while the UI is hidden, the box is down or a panel open, else idle wiping a glass with now and then a pour
       for someone else; `useSettledPose` lets the order steps and serve switch at once and holds anything else 300 ms
       and at least 1 s after the last switch, so she never flips; poses without art fall back through
-      `POSE_FALLBACK`, `poseSprite()`); `BackBar` draws the skill bottles on the cabinet's two shelves (`barBack.cabinet`, one wall px per
-      bottle px, 40% ABV and up on top; hover lifts it with a neon outline and a "name · ABV" plate; a click takes it
+      `POSE_FALLBACK`, `poseSprite()`); `BackBar` draws the skill bottles (`SpriteArt.tsx` `BottleArt`: the skill's sprite from
+      `BOTTLES_ART`, else the procedural `Bottle`) on the cabinet's two shelves (`barBack.cabinet`, one wall px per
+      bottle px, even gaps, 40% ABV and up on top; hover lifts it with a neon outline and its plate; a click takes it
       down onto the counter (`CounterTop`), she talks about it and its label card opens; one thing on the counter at a
       time), the
       strength legend (a brass plate on the cabinet's left drawer, → `REMARK.abv`), the wall's lights (`WallLights`,
@@ -178,11 +187,12 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       under the pointer, lit while it plays with its light and a 5-bar equalizer from `spectrum` in its little window
       (`barBack.jukebox.eq`, 12 fps; a still frame under reduced motion); only the jukebox changes state, the neon
       signs stay plain art), the bar tools (the dev tools as a
-      code-drawn shaker, bar spoon, jigger, strainer, tip jar and ice bucket on a mat on the back counter, each a hotspot
-      with her line), and
+      shaker, bar spoon, jigger, strainer, tip jar and ice bucket, sprites from `TOOLS_ART` on a code-drawn mat on the
+      back counter, each a hotspot with her line), and
       the display shelf behind her (`barBack.display.slots`): the house signatures (`Project.pinned`) first as
-      decanters (`decanterOf`: the cocktail's colors, a gold label with `cocktailAbv`, a pulsing light behind each), then
-      the other projects' glasses (set down on the plank by their `footPad`), clean empty glasses in the rest, the window blinds (venetian slats
+      their show cocktails (`Project.showpiece`, a sprite of `SHOWPIECES_ART`; a decanter, `decanterOf`, without one),
+      which stay on the shelf when ordered, a pulsing light behind each, then the other projects' glasses (set down on the
+      plank by their `footPad`), the remaining show cocktails as decor (no hotspot) in the rest, the window blinds (venetian slats
       on a canvas in wall pixels; three states cycled by a click, half → down → up, saved in `bar.blinds`; each a pose
       `{drop, tilt}` animated on rAF: lowering moves the rail then turns the slats, raising the reverse, a 1 px sway at
       the stop; down muffles the rain more; the composed wall's alpha (`composeLayers`) is cut out of the slats, so the
@@ -193,15 +203,15 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       channel).
       `CardHolder` and `MenuBooklet` (also in `BackBar.tsx`, drawn after the counter) are code-drawn on the counter top:
       the business cards right of the dialog box (→ contacts) and the closed menu booklet left of it (→ the menu); the
-      box covers both below about 1440 px and on phones. A decanter or glass click, the menu's Order and the board's
+      box covers both below about 1440 px and on phones. A show cocktail or glass click, the menu's Order and the board's
       order all call `order(slug)`: the dialog box goes down to its plate (no line to be cut off), the ingredient bottles light up and lift in recipe order
-      (reach), the shaker jiggles on the mat with `rattle` (shake), the decanter rises and glows (pour), she holds the
-      glass out (serve; the shelf glass leaves, a decanter stays), and once the dialog moves on it dithers onto the
+      (reach), the shaker jiggles on the mat with `rattle` (shake), the show cocktail rises and glows (pour), she holds the
+      glass out (serve; the shelf glass leaves, a show cocktail stays), and once the dialog moves on it dithers onto the
       counter (`CounterTop`: right of the dialog box, measured live from `data-bar-wall` and the box around
       `data-bar-dialog`, up to `barBack.counter.xMax` before the cards and only where it is on screen, re-measured after the
       camera moves; a hotspot back to the `served` node; where the
       box leaves no room, phones and windows under about 1440 px, `OnTheBox` stands it on the box's top edge with its
-      brass plate; with the box lowered or closed it stands on the counter in front of her),
+      name plate; with the box lowered or closed it stands on the counter in front of her),
       `bar.orders` counts it and she says `served:<slug>` (her pitch the first time a session, a story line; drink it /
       tell me more / open / GitHub / recipe / put it back); `ORDER_MS` times the steps (each is her pose), reduced
       motion serves at once.
@@ -298,10 +308,10 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   (play Memory Leak); a drink is poured by the
   reply that leads to the `drink` node, since a node with choices fires no action of its own), `skills.ts` (the
   skills as bottles: `Skill {id, name, category, abv, note, line?, since?, bottle?}`; ABV 4..70 is how fundamental it
-  is, `strength(abv)` the drink and meaning, `bottleOf` the shape by ABV and label color by category, `shelves` the
+  is, `strength(abv)` the drink and meaning, `bottleOf` the procedural bottle (shape by ABV, label color by category), `shelves` the
   two cabinet shelves, `projectsWith(id)`, `cocktailAbv(p)` the mean of the ingredients' ABVs with the base counted
   twice; `dose(abv, glass)` how hard a drink hits (strength × the glass's volume), `projectDose`, `HOUSE_POUR`, `SHOT`; `barTools` the dev tools as bar tools), `projects.ts` (`ingredients` are skill ids, base first; `pinned`
-  makes a house signature, `decanter` its look, `stories` her lore lines, `effect` its signature effect), `stories.ts` (generic `orderLines` by
+  makes a house signature, `showpiece` its show cocktail, `decanter` its look without one, `stories` her lore lines, `effect` its signature effect), `stories.ts` (generic `orderLines` by
   glass/strength with `{drink}`/`{name}`; `drawStory(slug)` from a shuffle bag in sessionStorage `bar.stories`,
   `firstServe`), `popularity.ts` (`projects.stats.json` from `tools/stats.ts`; `score` = downloads + 20 x stars, local
   `bar.orders` as tie-break; `sortProjects(mode)`, `signatures(slots)`, `topOrdered()` empty with one drink),
@@ -319,7 +329,10 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   corner TV's quad, the archway, glows), `barLayers.ts` and `arcadeLayers.ts` (generated by `slice.py`: the plate, the
   atlas and every prop's place; never edit), `rooms.ts` (`ROOMS`, `ROOM_VIEWS`, `ENTRY_VIEW`, `HOME_VIEW`),
   `poseArt.ts` (generated by `poses.py`: her bar poses, their shared size and blink layers; never edit), `crowdArt.ts`
-  (generated by `crowd.py`: the guests' frames and canvas sizes; never edit).
+  (generated by `crowd.py`: the guests' frames and canvas sizes; never edit), `spriteArt.ts` (generated by
+  `sprites.py`: `BOTTLES_ART` by skill id, `TOOLS_ART`, `SHOWPIECES_ART`; never edit).
+- `src/dev/SpritePreview.tsx`: dev only, `?sprites`: every sprite bottle, tool and show cocktail next to the procedural
+  bottles and glasses.
 - `public/art/`: processed art.
   - Street: `street-far.png` (opaque sky and skyline), `street-mid.png` (buildings across the canal, viaduct; transparent
     sky) and `street-near.png` (the gallery; transparent above and through the railing). All three are 1152x384
@@ -336,6 +349,7 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   - Guests: `crowd/<guest>-<frame>.png`, each guest's frames on one canvas: `juno` (`idle` / `raise`, cut out of the
     arcade at its own grid), `stool` and `lean` (`idle` / `raise`, 2x the arcade wall's grid), `walker` (`step1`..`4`,
     the passer-by's walk cycle in the bar window, 2x the bar wall's grid).
+  - Things: `sprites/bottles/<skill id>.png`, `sprites/tools/`, `sprites/showpieces/`, at the wall's own grid.
   - **Sprites at 2x the scene grid**: a sprite is snapped to exactly twice the art-pixel height it occupies in its
     scene, so her pixels are half the size of the walls' (finer face and hands, like VN characters over a background):
     400 / 370 px for the 200 / 185 px slots on the 384-high street, 450 px over the 341-high bar wall. Its slot
@@ -431,6 +445,13 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     pixelates to `arcade-back.png` as is), so it sits in the furniture and the room's light; its `crowd.json` entry
     (`scene`, `rect`, `poly`) cuts it out: each frame pixelated like the room and aligned to it, everything inside the
     traced `poly` (a pure difference from the room loses dark boots on a dark floor), in the room's palette.
+  - Bottles, bar tools, show cocktails (phase 11): `generate.py bar-sheets [bottles|tools|showpieces]` drafts a sheet on flat
+    green in the style of the counter bottles (`tools/art/sheets/counter-bottles-ref.png`), `bottle-labels` tries other
+    label styles (`prompts.BOTTLES_LABELS`; `vintage` is in use), `bar-sheets final <sheet>=<v>` redraws the pick; the
+    finals are committed in `tools/art/sheets/`. `sprites.py [--preview]` (manifest `sprites.json`: the ids in reading
+    order) cuts a sheet, scales it as a whole to the shelf (`maxH`, `rowW`) or each object to its `heights`, and writes
+    `public/art/sprites/` and `src/data/spriteArt.ts`. Glass keyed out with the green is filled back in. A new skill: no
+    sprite is needed (the procedural bottle stands in) until the next sheet.
   - **Scene sprites rule** (user, 2026-12-14): with every edit of a finished scene, also ask the model for that scene
     broken into its objects, each apart on flat green with room between them (`generate.py explode <scene.png>
     <OBJECTS> <name>`, `prompts.SCENE_EXPLODE` + a list of the scene's objects such as `ARCADE_OBJECTS`), and cut it
