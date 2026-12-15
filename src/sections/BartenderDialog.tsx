@@ -1,15 +1,20 @@
 import { useCallback, useMemo, useState } from "react";
 import { useMixer } from "../bar/audio/useMixer";
+import { PoseSprite } from "../bar/PoseSprite";
 import { useTipsy } from "../bar/tipsy";
 import { VnDialog } from "../bar/VnDialog";
 import { bartenderScript, greetingLine, START, type DialogAction } from "../data/dialog";
 import { bartender, profile } from "../data/profile";
+import { POSE_SIZE, poseArt } from "../data/poseArt";
 import { projects } from "../data/projects";
+import { HOME_VIEW } from "../data/rooms";
 import { HOUSE_POUR } from "../data/skills";
 import { useHub } from "./BarHub";
 import { OnTheBox } from "./CounterTop";
+import { isNarrow, useViewport } from "./Rooms";
 
 const VISITS = "bar.visits";
+
 let previousVisits: number | null = null;
 
 /** Visits before this page load; counts this one once per load (StrictMode renders twice). */
@@ -35,6 +40,9 @@ export function BartenderDialog({ active = true, className }: { active?: boolean
   const { on, toggle } = useMixer();
   const { tier, drink, water } = useTipsy();
   const hub = useHub();
+  const [vw, vh] = useViewport();
+  // she is off screen: the camera is in another room, or a phone looks along the bar. Her bust stands behind the box then.
+  const away = hub.room !== "bar" || (isNarrow(vw, vh) && hub.view !== HOME_VIEW);
   const glass = projects.find((p) => p.slug === hub.served);
   // Fixed when she starts talking, so the time, visit count or a wearing-off drink doesn't rewrite her first line.
   const [greeting] = useState(() => greetingLine({ hour: new Date().getHours(), visits: visitsBefore(), tipsy: tier }));
@@ -103,6 +111,17 @@ export function BartenderDialog({ active = true, className }: { active?: boolean
 
   return (
     <div className="relative" data-bar-dialog>
+      {/* as in a visual novel: large, behind the box (which hides her below the chest), a rim of light round her; what
+          she serves (`OnTheBox`, after her) stands in front of her */}
+      {away && hub.talk === "open" && (
+        <div
+          data-hud
+          aria-hidden
+          className="pointer-events-none absolute right-0 bottom-[calc(100%-1.5rem)] aspect-[300/265] w-[170px] overflow-hidden [filter:drop-shadow(2px_0_0_#e9c8ff)_drop-shadow(-2px_0_0_#e9c8ff)_drop-shadow(0_-2px_0_#e9c8ff)] sm:w-[300px]"
+        >
+          <PoseSprite poses={poseArt} pose="talk" size={POSE_SIZE} alt="" className="absolute top-0 left-0 w-full" />
+        </div>
+      )}
       <OnTheBox />
       <VnDialog
       ref={hub.dialog}

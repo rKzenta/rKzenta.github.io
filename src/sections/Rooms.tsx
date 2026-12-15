@@ -23,6 +23,9 @@ const EDGE = 0.08;
 const PEEK = "2.5vw";
 const LABEL: Record<RoomId, string> = { arcade: "arcade", bar: "bar" };
 
+/** Whether a third of a wall fits (phones): the rooms then have views to look around. */
+export const isNarrow = (vw: number, vh: number) => 1.5 * vh > 1.2 * vw;
+
 /** [100vw, 100vh] in px. */
 export function useViewport() {
   const read = () => [innerWidth, innerHeight];
@@ -53,7 +56,7 @@ export const Rooms = memo(function Rooms({ live, bar }: { live: boolean; bar: Re
   const { view, setView, room, goRoom, panel } = useHub();
   const reduced = useReducedMotion();
   const [vw, vh] = useViewport();
-  const narrow = 1.5 * vh > 1.2 * vw;
+  const narrow = isNarrow(vw, vh);
   const [peek, setPeek] = useState<-1 | 0 | 1>(0);
   const fine = typeof matchMedia === "function" && matchMedia("(pointer: fine)").matches;
 
