@@ -17,3 +17,26 @@ flat green (`generate.py explode`), so a rebuilt room can be laid out from them 
 everything.
 
 **Done when:** the user and Claude agree on what is wrong and on the change; then it becomes its own phase.
+
+## Discussion and change (2026-12-15, user)
+The user's words: the arcade looks less detailed than the bar, "full HD" against "480/720p". Both rooms were on the same
+512x341 grid, but the bar's things are large and Vesper is drawn at 2x, while the arcade's are two to four times smaller
+and got too few pixels each (a cabinet's screen about 25 px wide). The render (1536x1024) was crisp; the loss was the
+downscale.
+
+Chosen: the same composition on a 1024x682 grid (no new API calls), Vesper's bust behind the dialog box while she is off screen (first a small picture inside the box; the user showed
+a visual novel's large cut-out, which it follows in format only), the vending machine's glow moved onto its cans. Built sharpened (`sharpen` 0.4 after the user found 0.9 too much). Juno read darker than the sofa: her cut takes the
+furniture round her from a darker render, now matched to the room, and she is lifted a little. Of eight placements of
+Vesper's bust the user took the second: right, behind the box.
+
+Not taken for now: redrawing the room closer to the bar's scale (frontal, larger cabinets, a foreground). It stays the
+fallback if the rooms still read as different cameras; decide after [18](18-framed-screen.md).
+
+- [x] `tools/art/arcade_back.py`, `scale` / `sharpen` in `arcade.json`, `slice.py` and `crowd.py` follow them
+- [x] The arcade's code on the new grid (coordinates, attract screens, tipsy ghost)
+- [x] Her bust (`BartenderDialog`), the vending glow
+- [x] The user's look at the result (accepted 2026-12-15)
+- [x] The cabinet only gets her talking; the game starts from her reply
+
+Plate and atlas: 459 KB before, 1632 KB after (for the lazy loading in [11b](11b-ux-pass.md)).
+

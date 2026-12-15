@@ -35,7 +35,7 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 13 | [13-counter-art.md](13-counter-art.md) | rendered counter close-ups (glasses, shakers, menu, her over the counter) | 11 (glasses match) | todo |
 | 14 | [14-last-call-v2.md](14-last-call-v2.md) | the shot game on the counter view | 13 | todo |
 | 16 | [16-train.md](16-train.md) | a train on the viaduct, in the street and the bar window, with sound (low priority) | 10 | todo |
-| 17 | [17-arcade-review.md](17-arcade-review.md) | why the arcade feels wrong next to the bar (discuss first) | 10 | todo |
+| 17 | [17-arcade-review.md](17-arcade-review.md) | why the arcade feels wrong next to the bar (discuss first) | 10 | done |
 | 18 | [18-framed-screen.md](18-framed-screen.md) | idea: the scene in a framed window with panels around it (discuss first) | 11 | todo |
 | 09c | [09c-back-room.md](09c-back-room.md) | #10 right room (rest of the bar) | 09b | deferred |
 | 12 | [12-weather-snow.md](12-weather-snow.md) | #12 snow (low priority) | — | todo |
@@ -106,6 +106,9 @@ touches the kit; remove it once copied. Planned: `PixelWeather` (12).
 - `effects.ts`, `bar.css`: Dock Flight only on `[data-dock]` (`--dock`, from the foot), the hotspot drift removed;
   `Hotspot.tsx`: `data-tag` on the tag (phase 11).
 - `Guest.tsx` (new): a guest that sips now and then (no breath), calling `onRaise` (phase 10).
+
+- `arcade/Attract.tsx`, `TipsyScene.tsx`: the canvas fineness and the ghost's drift follow the scene's grid (512 or
+  1024 px wide) (phase 17).
 
 ## References to look at (Pinterest / games)
 VA-11 Hall-A, Coffee Talk (bar + VN dialog), Necrobarista, Kathy Rain / Gemini Rue / Blackwell (2D point-and-click room changes and hotspot reveal), Thimbleweed Park (verb-free hotspots, edge exits). Pinterest searches: "pixel art bar interior", "pixel art arcade corner", "pixel liquor shelf", "pixel art chalkboard menu", "cyberpunk bar pixel crowd silhouettes", "pixel art snow street night".
