@@ -221,7 +221,7 @@ export const arcadeBack = {
     "cabinet-amber": { x: 610, y: 228, w: 74, h: 36 },
   } as Record<string, { x: number; y: number; w: number; h: number }>,
   /** The TV high in the corner, hanging at an angle. */
-  tv: [pt(258, 37), pt(309, 29), pt(313, 66), pt(263, 75)] as const,
+  tv: [pt(257, 37.5), pt(307.5, 24), pt(314, 63.5), pt(264, 73)] as const,
   /**
    * The regulars (phase 10, `crowdArt`). Juno is drawn into the room itself (her sprite is at the wall's grid and
    * carries its place, `at`); a sprite guest stands at `x` (the figure's centre, wall px) on `foot` (the line its feet
