@@ -817,3 +817,101 @@ ARCADE_JUNO_TURN = (
     "held low in her lap, the same character, outfit, dim barely drawn face and lighting. Everything else stays "
     "exactly the same, pixel for pixel: the sofa, the table, the room, the light."
 )
+
+# Phase 11a, round 2 (user, 2026-12-14): the skill bottles, the bar tools and the display shelf's showpiece cocktails
+# as generated sprite sheets in the style of the counter bottles (`sheets/counter-bottles-ref.png`, cut from
+# `out/scene-bar-comp.png`: dark tinted glass with a neon rim, a dark label with one simple glowing neon icon). The
+# room itself is the second reference. sprites.py cuts them and snaps them to the wall's grid.
+BAR_SHEET_STYLE = (
+    "A sprite sheet in exactly the same pixel-art style, palette and pixel size as the bottles in the first input image "
+    "(the bottles standing on the counter of a small neon bar, the whole bar is the second input image): crisp pixels, "
+    "hard edges, no blur, a little ordered dithering; dark tinted glass with deep shadows, a thin bright neon rim light "
+    "(magenta on one side, teal or violet on the other) tracing the silhouette, a few small hard glints on the glass, "
+    "low-key and moody, lit by the room's magenta, violet and warm amber light. The whole background is one flat solid "
+    "pure green #00FF00 with nothing else on it: no shelf, no counter, no floor, no shadows on the ground, no frames, no "
+    "grid lines. Every object stands alone, upright, seen straight from the front at eye level, with wide gaps of green "
+    "between them; none touches another or the edge. No text, no letters, no numbers, no brand logos anywhere. "
+)
+BOTTLES_SHEET = BAR_SHEET_STYLE + (
+    "Sixteen liquor bottles, all at one common scale with real proportions between them (a beer bottle is shorter "
+    "and slimmer than a whisky bottle, a liqueur bottle is squat), standing on one invisible baseline per row, in "
+    "two rows of eight. Each bottle has a dark label (near black, navy or plum) with ONE simple glowing neon icon on it, "
+    "drawn like the martini glass, the cat, the waves and the triangle on the reference bottles: a few bold strokes, "
+    "one neon color, no words. The bottle's shape and glass show how strong the drink is: beer, wine, liqueur, spirit, "
+    "cask strength. Top row, left to right: "
+    "(1) a tall slim absinthe bottle, dark green glass, green liquid, a wax-sealed cap, neon green icon: a key; "
+    "(2) a square-shouldered whisky bottle with a wooden-topped cork, clear glass, pale blue liquid, neon violet icon: a "
+    "window of four panes; "
+    "(3) a round crystal decanter with a glass stopper, amber-orange liquid, neon violet icon: a puzzle piece; "
+    "(4) a broad whisky bottle with a cork, golden liquid, neon violet icon: a lightning bolt; "
+    "(5) an absinthe-style bottle with a long neck, cyan liquid, wax seal, neon green icon: a padlock; "
+    "(6) a rum bottle with a short neck and a cork, amber liquid, neon pink icon: two plus signs side by side; "
+    "(7) a square gin bottle with a screw cap, violet liquid, neon pink icon: a hash sign (#); "
+    "(8) a tall vodka-style bottle with a long neck, deep purple liquid, neon violet icon: a small dot inside a ring. "
+    "Bottom row, left to right, weaker drinks: "
+    "(9) a squat round liqueur bottle with a wax-dipped cap and drips, indigo liquid, neon amber icon: a globe; "
+    "(10) a tall square liqueur bottle, blue liquid, neon amber icon: a paint brush; "
+    "(11) a liqueur bottle with a rounded body, pink liquid, neon amber icon: a mountain peak; "
+    "(12) a short liqueur bottle with a stopper cork, red liquid, neon amber icon: a ticked checkbox; "
+    "(13) a slim wine bottle with a foil capsule, dark glass, purple wine, neon green icon: a flame; "
+    "(14) a burgundy wine bottle with sloping shoulders and a foil capsule, dark green glass, golden wine, neon green "
+    "icon: two arrows pointing opposite ways; "
+    "(15) a brown glass longneck beer bottle with a crown cap, neon cyan icon: a paper plane; "
+    "(16) a green glass longneck beer bottle with a crown cap, neon cyan icon: a speech bubble."
+)
+TOOLS_SHEET = BAR_SHEET_STYLE + (
+    "A bartender's tools, all at one common scale, in one row with wide gaps: (1) a steel cobbler cocktail shaker with "
+    "its cap; (2) a long bar spoon with a twisted handle, standing upright in a small glass; (3) a double-cone steel "
+    "jigger; (4) a Hawthorne strainer lying flat on its side, seen from the front, its spring coil showing; (5) a tip jar: "
+    "a glass jar with a few coins and folded banknotes inside, a dark label with a neon pink star icon; (6) a steel ice "
+    "bucket full of ice cubes, with tongs. Polished steel reflects the magenta and teal neon."
+)
+SHOWPIECES_SHEET = BAR_SHEET_STYLE + (
+    "Six beautiful show cocktails for a lit display shelf, each a little jewel, all at one common scale, in one row "
+    "with wide gaps, detailed like a cocktail poster in pixel art: faceted glass with bright glints, ice with "
+    "highlights, the liquid glowing a little. (1) the house signature: a tall elegant martini glass with a long stem, "
+    "a glowing hot-pink drink, a dark cherry on a pick, a sugared rim with a few sparkles; (2) a negroni in a cut-crystal "
+    "rocks glass with one big ice cube and an orange peel; (3) a mojito in a highball glass with crushed ice, mint "
+    "leaves and a lime wheel on the rim; (4) a margarita in a coupe with a salted rim and a lime wheel; (5) an old "
+    "fashioned in a heavy rocks glass with an amber drink, an orange slice and a cherry; (6) a blue lagoon in a "
+    "hurricane glass with a paper umbrella and a straw."
+)
+BAR_SHEET_FINAL = (
+    " Redraw the third input image (a draft) as the final version: keep exactly the same objects, order, layout and "
+    "scale, sharpen them into small crisp pixels with fine detail (glints on the glass, the label edges, the neon icons "
+    "clean and bold); the background stays one flat solid pure green #00FF00; no letters."
+)
+
+# Round 2b (user, 2026-12-14): the label icons of draft-bottles-0 looked odd (big flat clip-art in a box), so the
+# same sixteen bottles are tried with other label styles: `BOTTLES_SHEET` with its label sentence swapped.
+BOTTLES_LABEL = (
+    "Each bottle has a dark label (near black, navy or plum) with ONE simple glowing neon icon on it, drawn like the "
+    "martini glass, the cat, the waves and the triangle on the reference bottles: a few bold strokes, one neon color, "
+    "no words."
+)
+BOTTLES_LABELS = {
+    "band": (
+        "Each bottle wears a dark label band (near black, navy or plum) wrapped all the way around it, edged top and "
+        "bottom with a thin dull metallic trim, exactly like the counter bottles of the first image; on it ONE small "
+        "neon icon painted right on the band, no box or frame around it, about a third of the band's width, a few bold "
+        "pixel strokes in one glowing color with a faint glow, like the cat and the triangle on the reference bottles. "
+        "No words."
+    ),
+    "vintage": (
+        "Each bottle has an old-fashioned liquor label in its own shape (oval, shield, arch, rectangle with cut "
+        "corners), aged paper in a muted color (cream, dusty rose, sage, slate), an ornate thin border, a small round "
+        "medallion in the middle with the icon drawn small in dark ink, a few rows of tiny unreadable squiggles for "
+        "print under it, and a narrow neck label. The labels sit in the room's dim light, not glowing. No readable "
+        "words."
+    ),
+    "etched": (
+        "The bottles have no paper label: the icon is painted straight onto the glass in glowing neon paint, like a "
+        "tiny neon sign on the bottle, a few bold strokes in one color with a soft glow on the glass around it; a thin "
+        "foil band around the neck. No words."
+    ),
+    "crest": (
+        "Each bottle has a deep-colored label (wine red, bottle green, navy, black) with a gold foil trim, shaped "
+        "differently per bottle (shield, oval, tall rectangle, arch), and the icon stamped small in gold foil inside a "
+        "little crest, catching the light with one bright pixel; a gold foil neck band on the strong bottles. No words."
+    ),
+}

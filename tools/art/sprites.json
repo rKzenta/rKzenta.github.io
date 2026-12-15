@@ -1,0 +1,33 @@
+{
+  "bottles": {
+    "sheet": "sheets/bottles.png",
+    "rows": 2,
+    "ids": [
+      "crypto", "win32", "com", "nativeaot", "pqc", "cpp", "csharp", "dotnet",
+      "aspnetcore", "wpf", "avalonia", "winforms", "blazor", "rest", "telegram", "discord"
+    ],
+    "maxH": 52,
+    "rowW": 152,
+    "gap": 1,
+    "colors": 40,
+    "tone": 1.15
+  },
+  "tools": {
+    "sheet": "sheets/tools.png",
+    "rows": 1,
+    "ids": ["shaker", "spoon", "jigger", "strainer", "tipjar", "bucket"],
+    "heights": { "shaker": 19, "spoon": 19, "jigger": 13, "strainer": 10, "tipjar": 16, "bucket": 18 },
+    "gain": 1.35,
+    "alpha": 56,
+    "colors": 32
+  },
+  "showpieces": {
+    "sheet": "sheets/showpieces.png",
+    "rows": 1,
+    "ids": ["signature", "negroni", "mojito", "margarita", "oldfashioned", "lagoon"],
+    "maxH": 40,
+    "maxW": 28,
+    "colors": 40,
+    "tone": 1.1
+  }
+}
