@@ -123,8 +123,6 @@ function showRect(i: number, ww: number, hh: number) {
   const h = (hh / G.h) * 100;
   return { x: slotCenter(i) - w / 2, y: D.y - h, w, h };
 }
-/** The light a signature throws on the shelf: its cocktail's color. */
-const glowOf = (p: Project) => (p.showpiece && !("art" in p.cocktail) ? p.cocktail.liquid[0] : decanterOf(p).liquid[0]);
 
 const decanters = new WeakMap<Project, BottleSpec>();
 /** A signature's decanter: its cocktail's colors, a label with a gold trim, overrides from the project. */
@@ -171,7 +169,7 @@ function ProjectGlass({ project, i, live }: { project: Project; i: number; live:
 
 /**
  * A house signature: its show cocktail (or a decanter with glowing liquid) that stays on the shelf when ordered. It
- * rises while she pours, and its light behind it (`DecanterGlows`) burns brighter.
+ * rises while she pours; a decanter's light behind it (`DecanterGlows`) burns brighter.
  */
 function Decanter({ project, i, live }: { project: Project; i: number; live: boolean }) {
   const { making, order } = useHub();
@@ -210,11 +208,11 @@ function Decanter({ project, i, live }: { project: Project; i: number; live: boo
   );
 }
 
-/** The light each decanter's liquid throws on the shelf. */
+/** The light each decanter's liquid throws on the shelf (a show cocktail has none). */
 function DecanterGlows() {
   const { making } = useHub();
   const spots = SLOTS.flatMap((s, i) => {
-    if (s.kind !== "decanter") return [];
+    if (s.kind !== "decanter" || s.project.showpiece) return [];
     const r = decanterRect(i, s.project);
     const pouring = making?.slug === s.project.slug && making.step === "pour";
     return [
@@ -223,7 +221,7 @@ function DecanterGlows() {
         y: r.y + r.h * 0.62,
         w: r.w * 3.2,
         h: r.h * 0.9,
-        color: glowOf(s.project),
+        color: decanterOf(s.project).liquid[0],
         mode: pouring ? ("steady" as const) : ("pulse" as const),
         delay: i * 0.9,
         strength: pouring ? 0.85 : 0.4,

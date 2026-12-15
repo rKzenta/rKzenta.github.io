@@ -191,7 +191,7 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       back counter, each a hotspot with her line), and
       the display shelf behind her (`barBack.display.slots`): the house signatures (`Project.pinned`) first as
       their show cocktails (`Project.showpiece`, a sprite of `SHOWPIECES_ART`; a decanter, `decanterOf`, without one),
-      which stay on the shelf when ordered, a pulsing light behind each, then the other projects' glasses (set down on the
+      which stay on the shelf when ordered (only a decanter has a pulsing light behind it), then the other projects' glasses (set down on the
       plank by their `footPad`), the remaining show cocktails as decor (no hotspot) in the rest, the window blinds (venetian slats
       on a canvas in wall pixels; three states cycled by a click, half → down → up, saved in `bar.blinds`; each a pose
       `{drop, tilt}` animated on rAF: lowering moves the rail then turns the slats, raising the reverse, a 1 px sway at
@@ -205,7 +205,7 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       the business cards right of the dialog box (→ contacts) and the closed menu booklet left of it (→ the menu); the
       box covers both below about 1440 px and on phones. A show cocktail or glass click, the menu's Order and the board's
       order all call `order(slug)`: the dialog box goes down to its plate (no line to be cut off), the ingredient bottles light up and lift in recipe order
-      (reach), the shaker jiggles on the mat with `rattle` (shake), the show cocktail rises and glows (pour), she holds the
+      (reach), the shaker jiggles on the mat with `rattle` (shake), the show cocktail rises (pour), she holds the
       glass out (serve; the shelf glass leaves, a show cocktail stays), and once the dialog moves on it dithers onto the
       counter (`CounterTop`: right of the dialog box, measured live from `data-bar-wall` and the box around
       `data-bar-dialog`, up to `barBack.counter.xMax` before the cards and only where it is on screen, re-measured after the
