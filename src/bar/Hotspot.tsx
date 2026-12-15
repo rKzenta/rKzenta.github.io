@@ -1,3 +1,4 @@
+import { NamePlate } from "./NamePlate";
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -105,6 +106,7 @@ export function Hotspot({
         )}
         <span
           ref={tagRef}
+          data-tag
           className={`absolute whitespace-nowrap ${
             at
               ? ""
@@ -112,7 +114,7 @@ export function Hotspot({
           }`}
           style={at ?? undefined}
         >
-          {tag ?? <span className="pixel-bevel block bg-cell px-2 py-1 font-pixel text-[10px] text-hot">▸ {label}</span>}
+          {tag ?? <NamePlate tone="action" name={`▸ ${label}`} />}
         </span>
       </span>
     </button>

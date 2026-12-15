@@ -28,6 +28,11 @@ export const GLYPHS: Record<string, string> = {
   "!": "00100 00100 00100 00100 00100 00000 00100", "'": "00100 00100 01000 00000 00000 00000 00000",
   "%": "11001 11010 00010 00100 01000 01011 10011", "°": "11100 10100 11100 00000 00000 00000 00000",
   ":": "00000 01100 01100 00000 01100 01100 00000", "/": "00001 00010 00010 00100 01000 01000 10000",
+  "#": "01010 01010 11111 01010 11111 01010 01010", "+": "00000 00100 00100 11111 00100 00100 00000",
+  "?": "01110 10001 00001 00010 00100 00000 00100", ",": "00000 00000 00000 00000 01100 00100 01000",
+  "&": "01100 10010 10100 01000 10101 10010 01101", "(": "00010 00100 01000 01000 01000 00100 00010",
+  ")": "01000 00100 00010 00010 00010 00100 01000", "▸": "00000 01000 01100 01110 01100 01000 00000",
+  "·": "00000 00000 00000 01100 01100 00000 00000", "~": "00000 00000 01000 10101 00010 00000 00000",
   " ": "00000 00000 00000 00000 00000 00000 00000",
 };
 
@@ -43,6 +48,51 @@ export function drawText(ctx: CanvasRenderingContext2D, text: string, x: number,
   [...text].forEach((ch, i) =>
     glyphRows(ch).forEach((row, gy) => [...row].forEach((bit, gx) => bit === "1" && ctx.fillRect(x + i * 6 + gx, y + gy, 1, 1))),
   );
+}
+
+/** A glyph's lit columns: [first, last], or null for a blank (a space). */
+function glyphSpan(ch: string): [number, number] | null {
+  const rows = glyphRows(ch);
+  let first = 5;
+  let last = -1;
+  rows.forEach((row) => [...row].forEach((bit, x) => bit === "1" && ((first = Math.min(first, x)), (last = Math.max(last, x)))));
+  return last < 0 ? null : [first, last];
+}
+
+/** Proportional spacing: each glyph as wide as its lit columns, 1 px apart, a space 3 px. */
+function tightLayout(text: string) {
+  const at: { ch: string; x: number; from: number }[] = [];
+  let x = 0;
+  for (const ch of text) {
+    const span = glyphSpan(ch);
+    if (!span) {
+      x += 3;
+      continue;
+    }
+    at.push({ ch, x, from: span[0] });
+    x += span[1] - span[0] + 2;
+  }
+  return { at, width: Math.max(0, x - 1) };
+}
+
+/** Width in pixels of `text` in the 5x7 font with proportional spacing (`drawTight`). */
+export const tightWidth = (text: string) => tightLayout(text).width;
+
+/**
+ * Draws `text` in the 5x7 font with proportional spacing (name plates: "ASP.NET" without the gaps of a monospace),
+ * top-left at (x, y). `pixel(x, y)` gets every lit pixel instead of a plain fill when given.
+ */
+export function drawTight(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string, pixel?: (x: number, y: number) => void) {
+  ctx.fillStyle = color;
+  for (const g of tightLayout(text).at)
+    glyphRows(g.ch).forEach((row, gy) =>
+      [...row].forEach((bit, gx) => {
+        if (bit !== "1") return;
+        const px = x + g.x + gx - g.from;
+        if (pixel) pixel(px, y + gy);
+        else ctx.fillRect(px, y + gy, 1, 1);
+      }),
+    );
 }
 
 // 3x5 pixel font for tiny canvas text (the chalkboard, labels): capitals, digits and a little punctuation. Lowercase

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { NamePlate } from "./NamePlate";
 import { useReducedMotion } from "./useScrollProgress";
 
 /** Where the box is in its lines, for `children` given as a function. */
@@ -52,8 +53,9 @@ export function DialogBox({ speaker, lines, speed = 40, active = true, aside, cl
   };
 
   const tag = (
-    <div className="absolute top-0 left-6 z-10 bg-pink px-4 py-1 font-pixel text-lg text-bg outline-2 -outline-offset-5 outline-bg">
-      {speaker}
+    <div className="absolute top-0 left-6 z-10">
+      <span className="sr-only">{speaker}</span>
+      <NamePlate tone="ink" name={speaker} />
     </div>
   );
   const frame = <span className="pointer-events-none absolute inset-2.5 border-2 border-violet/55" aria-hidden />;
