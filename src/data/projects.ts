@@ -24,6 +24,11 @@ export type Project = {
   pinned?: boolean;
   /** Look overrides for the signature decanter (shape `carafe` or `crystal`, liquid, label, cap). */
   decanter?: Partial<BottleSpec>;
+  /**
+   * A signature's show cocktail on the display shelf (an id of `SHOWPIECES_ART`, `tools/art/sprites.json`): it stays
+   * on the shelf when ordered; without one the signature stands there as a decanter.
+   */
+  showpiece?: string;
   /** Lore she tells when she serves it ("rumor has it..."), mixed with the generic lines of `stories.ts`. */
   stories?: string[];
   /** A signature effect (`bar/effects.ts`) that plays over the scene for a while once the drink is drunk. */
@@ -57,6 +62,7 @@ export const projects: Project[] = [
     ingredients: ["csharp", "nativeaot", "avalonia", "win32"],
     pinned: true,
     decanter: { shape: "crystal" },
+    showpiece: "signature",
     stories: [
       "Rumor has it the boss couldn't stand waiting for a dock to load. So rKzenta mixed one that doesn't.",
       "The first batch came out a hundred megabytes. It got boiled down until it fit in one small binary.",

@@ -1,5 +1,5 @@
-import { Bottle } from "../bar/Bottle";
-import { bottleOf, LABEL_COLOR, projectsWith, skillById, strength, type Skill } from "../data/skills";
+import { BottleArt } from "./SpriteArt";
+import { LABEL_COLOR, projectsWith, skillById, strength, type Skill } from "../data/skills";
 import { useHub } from "./BarHub";
 import { BarModal } from "./BarModal";
 import { ProjectArt } from "./ProjectArt";
@@ -25,7 +25,7 @@ function Label({ s }: { s: Skill }) {
   return (
     <div className="grid gap-6 px-6 pt-8 pb-6 sm:grid-cols-[auto_1fr]">
       <div className="flex justify-center rounded-lg bg-[radial-gradient(circle_at_50%_60%,#2a1238,#0a0510_70%)] px-6 py-4">
-        <Bottle spec={bottleOf(s)} px={5} glow />
+        <BottleArt skill={s} px={5} className="drop-shadow-[0_0_12px_rgba(255,95,184,0.35)]" />
       </div>
       <div className="min-w-0">
         <p className="font-pixel text-xs" style={{ color }}>

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Bottle } from "../bar/Bottle";
+import { BottleArt } from "./SpriteArt";
 import { Cocktail } from "../bar/Cocktail";
 import { ditherStyle } from "../bar/DitherDissolve";
 import { NeonSign } from "../bar/NeonSign";
 import { seeded } from "../bar/random";
 import { localOrders, SORT_MODES, sortProjects, statsOf, type SortMode } from "../data/popularity";
 import { projects, type Project } from "../data/projects";
-import { bottleOf, cocktailAbv, skillById, strength } from "../data/skills";
+import { cocktailAbv, skillById, strength } from "../data/skills";
 import { useHub } from "./BarHub";
 import { ProjectArt } from "./ProjectArt";
 import { useReveal } from "./useReveal";
@@ -210,7 +210,7 @@ function DrinkPage({ p, flip }: { p: Project; flip: number }) {
                   className="group flex cursor-pointer items-end gap-2 rounded border border-edge-2 py-1 pr-2 pl-1 font-mono text-xs hover:border-pink hover:text-pink"
                   aria-label={`${s.name}, ${s.abv}%${i === 0 ? ", the base" : ""}: read the bottle's label`}
                 >
-                  <Bottle spec={bottleOf(s)} px={1} />
+                  <BottleArt skill={s} px={1} />
                   <span className="pb-0.5">
                     {s.name}
                     <span className="block text-dim">

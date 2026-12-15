@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ditherStyle } from "../bar/DitherDissolve";
+import { NamePlate } from "../bar/NamePlate";
 import { Hotspot } from "../bar/Hotspot";
 import { LensRain } from "../bar/LensRain";
 import { DOOR_BAC, useBac, useTipsy } from "../bar/tipsy";
@@ -126,11 +127,7 @@ function Street({ render, leaving, onIn }: { render: (door: ReactNode) => ReactN
         <Hotspot
           rect={street.doorRect}
           label={open ? "Go back in" : "The bar's door: locked"}
-          tag={
-            <span className={`pixel-bevel block bg-cell px-2 py-1 font-pixel text-[10px] ${open ? "text-hot" : "text-dim"}`}>
-              ▸ {open ? "go back in" : "locked"}
-            </span>
-          }
+          tag={<NamePlate tone={open ? "action" : "dim"} name={open ? "▸ go back in" : "▸ locked"} />}
           onClick={tryDoor}
           live={!leaving}
           className={`transition-[filter] duration-300 ${open ? "hover:drop-shadow-[0_0_8px_#ff5fb8]" : "hover:brightness-125"}`}

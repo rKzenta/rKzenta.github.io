@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
-import { Bottle, BOTTLE_H, BOTTLE_W } from "../bar/Bottle";
+import { BottleArt, bottleSize } from "./SpriteArt";
 import { SPRITE_H, SPRITE_W } from "../bar/Cocktail";
 import { ditherStyle } from "../bar/DitherDissolve";
 import { Hotspot } from "../bar/Hotspot";
@@ -7,10 +7,10 @@ import { useReducedMotion } from "../bar/useScrollProgress";
 import { skillNode } from "../data/dialog";
 import { projects } from "../data/projects";
 import { barBack } from "../data/scenes";
-import { bottleOf, skillById } from "../data/skills";
+import { skillById } from "../data/skills";
 import { footPad, GlassArt } from "./BackBar";
 import { useHub } from "./BarHub";
-import { BrassPlate } from "./BrassPlate";
+import { NamePlate } from "../bar/NamePlate";
 
 const G = barBack.grid;
 const C = barBack.counter;
@@ -56,6 +56,9 @@ export function useSetDown(value: string | null) {
 const GAP = 3;
 /** With the dialog box lowered or closed: the counter right in front of her, a little to her left hand (wall px). */
 const FREE_X = Math.round((barBack.bartender.x / 100) * G.w) + 12;
+
+/** Room for the widest bottle sprite on the counter, in wall pixels. */
+const BOTTLE_SPOT = 24;
 
 /**
  * Where on the counter a thing `w` wall px wide can stand clear of the dialog box: its left edge in wall px, just right
@@ -115,7 +118,7 @@ function useCounterSpot(w: number): number | null {
 export const CounterTop = memo(function CounterTop({ live }: { live: boolean }) {
   const { served, handing, fill, bottle, say, openLabel } = useHub();
   const glassX = useCounterSpot(SPRITE_W);
-  const bottleX = useCounterSpot(BOTTLE_W);
+  const bottleX = useCounterSpot(BOTTLE_SPOT);
   const [glassSlug, gp] = useSetDown(served && !handing ? served : null);
   const [bottleId, bp] = useSetDown(bottle);
   const last = useRef(fill);
@@ -128,7 +131,7 @@ export const CounterTop = memo(function CounterTop({ live }: { live: boolean }) 
         <Hotspot
           rect={pct(glassX, C.y - SPRITE_H + ("art" in glass.cocktail ? 0 : footPad(glass.cocktail)), SPRITE_W, SPRITE_H)}
           label={`Your ${glass.drink}`}
-          tag={<BrassPlate>{glass.name}</BrassPlate>}
+          tag={<NamePlate name={glass.name} />}
           onClick={() => say("served")}
           live={live && gp > 0.5 && !!served}
         >
@@ -139,9 +142,9 @@ export const CounterTop = memo(function CounterTop({ live }: { live: boolean }) 
       )}
       {skill && bottleX !== null && (
         <Hotspot
-          rect={pct(bottleX, C.y - BOTTLE_H, BOTTLE_W, BOTTLE_H)}
+          rect={pct(bottleX, C.y - bottleSize(skill).h, bottleSize(skill).w, bottleSize(skill).h)}
           label={`${skill.name}: read the label`}
-          tag={<BrassPlate>{skill.name}</BrassPlate>}
+          tag={<NamePlate name={skill.name} abv={`${skill.abv}%`} />}
           onClick={() => {
             say(skillNode(skill.id));
             openLabel(skill.id);
@@ -149,7 +152,7 @@ export const CounterTop = memo(function CounterTop({ live }: { live: boolean }) 
           live={live && bp > 0.5 && !!bottle}
         >
           <span className="pointer-events-none absolute inset-0" style={ditherStyle(bp, 2)}>
-            <Bottle spec={bottleOf(skill)} style={{ width: "100%", height: "100%", display: "block" }} />
+            <BottleArt skill={skill} />
           </span>
         </Hotspot>
       )}
@@ -161,12 +164,12 @@ const ON_THE_BOX = "pointer-events-none absolute right-6 bottom-full -mb-1 flex 
 
 /**
  * Where the open box leaves no room on the counter: the served glass (once she sets it down) or the taken bottle on the
- * dialog box's top edge with its brass plate. Rendered by `BartenderDialog`.
+ * dialog box's top edge with its name plate. Rendered by `BartenderDialog`.
  */
 export function OnTheBox() {
   const { served, handing, fill, bottle } = useHub();
   const glassX = useCounterSpot(SPRITE_W);
-  const bottleX = useCounterSpot(BOTTLE_W);
+  const bottleX = useCounterSpot(BOTTLE_SPOT);
   const [glassSlug, gp] = useSetDown(served && !handing ? served : null);
   const [bottleId, bp] = useSetDown(bottle);
   const last = useRef(fill);
@@ -176,22 +179,22 @@ export function OnTheBox() {
   return (
     <>
       {glass && glassX === null && (
-        <div className={`${ON_THE_BOX} w-20`} style={ditherStyle(gp, 4)} aria-hidden>
-          <div className="aspect-[20/24] w-full drop-shadow-[0_0_10px_rgba(255,95,184,0.45)]">
+        <div className={`${ON_THE_BOX} w-max`} style={ditherStyle(gp, 4)} aria-hidden>
+          <div className="aspect-[20/24] w-20 drop-shadow-[0_0_10px_rgba(255,95,184,0.45)]">
             <GlassArt project={glass} fill={served ? fill : last.current} />
           </div>
           <div className="-mt-0.5 mb-1">
-            <BrassPlate>{glass.name}</BrassPlate>
+            <NamePlate name={glass.name} />
           </div>
         </div>
       )}
       {skill && bottleX === null && (
-        <div className={`${ON_THE_BOX} w-24`} style={ditherStyle(bp, 4)} aria-hidden>
+        <div className={`${ON_THE_BOX} w-max`} style={ditherStyle(bp, 4)} aria-hidden>
           <div className="h-28 drop-shadow-[0_0_10px_rgba(255,95,184,0.35)]">
-            <Bottle spec={bottleOf(skill)} style={{ height: "100%", width: "auto", display: "block" }} />
+            <BottleArt skill={skill} className="h-full" style={{ aspectRatio: `${bottleSize(skill).w} / ${bottleSize(skill).h}` }} />
           </div>
           <div className="-mt-0.5 mb-1">
-            <BrassPlate>{skill.name}</BrassPlate>
+            <NamePlate name={skill.name} abv={`${skill.abv}%`} />
           </div>
         </div>
       )}

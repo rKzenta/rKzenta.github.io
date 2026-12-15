@@ -211,7 +211,7 @@ export function bartenderScript({
       id: "menu",
       lines: [
         "Small, fast native things. Apps that start before you finish clicking, binaries you can mail on a floppy.",
-        "Every drink is one of the boss's projects. The menu's on the counter, the house signatures are in the decanters on the lit shelf.",
+        "Every drink is one of the boss's projects. The menu's on the counter, the house signatures stand on the lit shelf.",
         "Order anything and I'll tell you what's in it.",
       ],
       choices: [

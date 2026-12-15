@@ -9,8 +9,14 @@ import "./bar/bar.css";
 import "./site.css";
 import App from "./App";
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+const root = createRoot(document.getElementById("root")!);
+if (import.meta.env.DEV && new URLSearchParams(location.search).has("sprites")) {
+  // dev only: the bottles, glasses and plates side by side (src/dev/SpritePreview.tsx)
+  import("./dev/SpritePreview").then(({ default: SpritePreview }) => root.render(<SpritePreview />));
+} else {
+  root.render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+}

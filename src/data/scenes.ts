@@ -139,7 +139,7 @@ export const barBack = {
    * The bar mat with the bar tools (code-drawn, wall pixels), on the back counter in front of the cabinet's drawers
    * (its top at wall y 238), clear of her and above the dialog box; 2 px of headroom for the shaker when it shakes.
    */
-  barTools: { x: 336, y: 220, w: 68, h: 21 },
+  barTools: { x: 306, y: 220, w: 98, h: 21 },
   /**
    * The menu booklet (code-drawn, 24x9 wall px) lying on the counter top (its lacquer spans wall y 262..275), right of
    * the tap's pink reflection and left of the dialog box on wide screens.

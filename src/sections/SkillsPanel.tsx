@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { Bottle } from "../bar/Bottle";
+import { BottleArt } from "./SpriteArt";
 import { NeonSign } from "../bar/NeonSign";
-import { barTools, bottleOf, shelves, STRENGTHS, TOOL_NAMES } from "../data/skills";
+import { barTools, shelves, STRENGTHS, TOOL_NAMES } from "../data/skills";
 import { BarToolArt } from "./BackBar";
 import { useHub } from "./BarHub";
-import { BrassPlate } from "./BrassPlate";
+import { NamePlate } from "../bar/NamePlate";
 
 const SHELF_NAMES = ["top shelf: the hard stuff", "bottom shelf: frameworks, tech and libraries"];
 
@@ -21,7 +21,7 @@ export function SkillsPanel() {
       </h2>
 
       <div className="mt-6 flex flex-col items-center gap-2">
-        <BrassPlate>the stronger, the more fundamental</BrassPlate>
+        <NamePlate name="the stronger, the more fundamental" />
         <ol className="flex flex-wrap justify-center gap-x-4 gap-y-1 font-mono text-xs text-dim">
           {STRENGTHS.map((s) => (
             <li key={s.abv}>
@@ -43,10 +43,15 @@ export function SkillsPanel() {
                   className="group flex w-full cursor-pointer flex-col items-center justify-start focus-visible:outline-offset-4"
                   aria-label={`${s.name}, ${s.abv}% ABV. Read the label.`}
                 >
-                  {/* bottles are bottom-aligned in their sprite, so every plank of a row lines up */}
-                  <span className="relative block transition-transform duration-200 group-hover:-translate-y-2 group-focus-visible:-translate-y-2">
-                    <Bottle spec={bottleOf(s)} px={2} className="block" />
-                    <Bottle spec={bottleOf(s)} px={2} lit className="absolute inset-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />
+                  {/* bottles differ in height: each stands on the bottom of one tall box, so every plank of a row lines up */}
+                  <span className="flex h-[112px] items-end">
+                    <BottleArt
+                      skill={s}
+                      px={2}
+                      lit
+                      litClassName="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+                      className="transition-transform duration-200 group-hover:-translate-y-2 group-focus-visible:-translate-y-2"
+                    />
                   </span>
                   <Plank />
                   <span className="mt-2 text-center font-mono text-xs leading-tight text-text group-hover:text-hot">

@@ -55,7 +55,7 @@ export const skills: Skill[] = [
     id: "win32", name: "Win32", category: "platform", abv: 62,
     note: "The layer under every Windows UI: windows, messages, hooks, monitors. NeoDock talks to it directly.",
     line: "Win32. The oldest bottle on the shelf, and still the one everything else is made from.",
-    bottle: { shape: "gin", liquid: ["#7dd3fc", "#0369a1"] },
+    bottle: { liquid: ["#7dd3fc", "#0369a1"] },
   },
   {
     id: "com", name: "COM shell extensions", category: "platform", abv: 58,
@@ -72,7 +72,7 @@ export const skills: Skill[] = [
     id: "pqc", name: "Post-quantum crypto", category: "domain", abv: 55,
     note: "Reading up on the new post-quantum standards and trying them out.",
     line: "Post-quantum. Still in the lab flask. Ask me again in a few years.",
-    bottle: { shape: "flask", liquid: ["#a5f3fc", "#0e7490"] },
+    bottle: { liquid: ["#a5f3fc", "#0e7490"] },
   },
   {
     id: "cpp", name: "C++", category: "language", abv: 45,
@@ -83,12 +83,12 @@ export const skills: Skill[] = [
     id: "csharp", name: "C#", category: "language", abv: 42,
     note: "The owner's main language: desktop apps, tools and services. NeoDock is all C#.",
     line: "C#. The house spirit. The boss puts it in nearly everything.",
-    bottle: { shape: "gin", liquid: ["#d8b4fe", "#7e22ce"] },
+    bottle: { liquid: ["#d8b4fe", "#7e22ce"] },
   },
   {
     id: "dotnet", name: ".NET", category: "platform", abv: 40,
     note: "The runtime under most of what the owner builds, from WinForms tools to ASP.NET Core services.",
-    bottle: { shape: "whisky", liquid: ["#c084fc", "#5b21b6"] },
+    bottle: { liquid: ["#c084fc", "#5b21b6"] },
   },
   {
     id: "aspnetcore", name: "ASP.NET Core", category: "framework", abv: 30,
@@ -109,7 +109,7 @@ export const skills: Skill[] = [
     id: "winforms", name: "WinForms", category: "framework", abv: 22,
     note: "The classic: quick Windows tools and utilities.",
     line: "WinForms. Vermouth: old-fashioned, but half the classics need it.",
-    bottle: { shape: "wine", liquid: ["#fca5a5", "#991b1b"] },
+    bottle: { liquid: ["#fca5a5", "#991b1b"] },
   },
   {
     id: "blazor", name: "Blazor", category: "framework", abv: 14,
@@ -148,15 +148,15 @@ export function strength(abv: number): { drink: string; meaning: string } {
 /** The strength scale, weakest first, for the legend. */
 export const STRENGTHS = [5, 12, 25, 42, 60].map((abv) => ({ abv, ...strength(abv) }));
 
-const SHAPE_BY_ABV: [number, BottleShape][] = [
-  [10, "longneck"],
-  [18, "wine"],
-  [35, "liqueur"],
-  [42, "gin"],
-  [50, "whisky"],
-  [60, "decanter"],
-  [Infinity, "absinthe"],
-];
+/** The bottle shape of a strength: a beer, a wine, a liqueur, a spirit; cask strength takes turns between three. */
+const CASK: BottleShape[] = ["absinthe", "whisky", "decanter"];
+function shapeOf(s: Skill): BottleShape {
+  if (s.abv < 10) return "beer";
+  if (s.abv < 18) return "wine";
+  if (s.abv < 35) return "liqueur";
+  if (s.abv < 50) return "spirit";
+  return CASK[skills.filter((o) => o.abv >= 50).indexOf(s) % CASK.length];
+}
 
 export const LABEL_COLOR: Record<SkillCategory, string> = {
   language: "#ff5fb8",
@@ -168,16 +168,18 @@ export const LABEL_COLOR: Record<SkillCategory, string> = {
 };
 
 const specs = new Map<SkillId, BottleSpec>();
-/** The bottle a skill is poured from: shape by strength, label by category, overrides from `skill.bottle`. */
+/** The bottle a skill is poured from: shape and cap by strength, label by category, overrides from `skill.bottle`. */
 export function bottleOf(s: Skill): BottleSpec {
   let spec = specs.get(s.id);
   if (!spec) {
     spec = {
-      shape: SHAPE_BY_ABV.find(([max]) => s.abv < max)![1],
+      shape: shapeOf(s),
       liquid: ["#fbbf24", "#b45309"],
       label: LABEL_COLOR[s.category],
-      cap: s.abv >= 40 ? "#e0b25a" : s.abv < 10 ? "#c2185b" : "#b9a6c8",
-      abv: s.abv,
+      cap: s.abv >= 50 ? "#7a3a1c" : s.abv >= 35 ? "#3a3048" : s.abv >= 18 ? "#9d1d5a" : s.abv >= 10 ? "#5a1a3a" : "#c8a040",
+      seed: s.id,
+      // bottles of one shape take turns through its silhouettes, so no two neighbours look alike
+      variant: skills.filter((o) => shapeOf(o) === shapeOf(s)).indexOf(s),
       ...s.bottle,
     };
     specs.set(s.id, spec);
@@ -197,7 +199,7 @@ export const projectsWith = (id: SkillId) => projects.filter((p) => p.ingredient
 
 /**
  * A cocktail's strength: the mean of its ingredients' ABVs, the base (the first ingredient) counted twice. Shown in the
- * menu and on the decanters; drives how hard a drink hits (roadmap phase 08).
+ * menu and on the plates; drives how hard a drink hits (roadmap phase 08).
  */
 export function cocktailAbv(p: Project): number {
   let sum = 0;
