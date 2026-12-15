@@ -13,8 +13,8 @@ import { useReducedMotion } from "../useScrollProgress";
 /** Picture size in canvas pixels, about one wall pixel each: a portrait monitor. */
 const W = 56;
 const H = 88;
-/** Screen pixels per wall pixel: like the bartender's sprite, the picture is twice as fine as the wall. */
-const FINE = 2;
+/** Canvas pixels across a whole wall: like the bartender's sprite, twice as fine as a 512 px wall (a 1024 px one is 1:1). */
+const WALL_PX = 1024;
 /** The picture keeps off the glass's edges by this share of its width and height: a tube's image never fills it. */
 const INSET_U = 0.1;
 const INSET_V = 0.08;
@@ -131,6 +131,8 @@ export const AttractScreen = memo(function AttractScreen({
 }) {
   const reduced = useReducedMotion();
   const canvas = useRef<HTMLCanvasElement>(null);
+  /** Canvas pixels per scene pixel. */
+  const fine = Math.max(1, Math.round(WALL_PX / scene.grid.w));
   const xs = quad.map(([x]) => x);
   const ys = quad.map(([, y]) => y);
   const box: Box = { x: Math.floor(Math.min(...xs)), y: Math.floor(Math.min(...ys)), w: 0, h: 0 };
@@ -155,12 +157,12 @@ export const AttractScreen = memo(function AttractScreen({
         const toUnit = quadToUnit(quad);
         const dst: number[] = [];
         const src: number[] = [];
-        const cw = box.w * FINE;
-        for (let y = 0; y < box.h * FINE; y++)
+        const cw = box.w * fine;
+        for (let y = 0; y < box.h * fine; y++)
           for (let x = 0; x < cw; x++) {
-            const a = (Math.floor(y / FINE) * box.w + Math.floor(x / FINE)) * 4;
+            const a = (Math.floor(y / fine) * box.w + Math.floor(x / fine)) * 4;
             if (Math.max(art[a], art[a + 1], art[a + 2]) >= GLASS) continue;
-            const [u, v] = toUnit(box.x + (x + 0.5) / FINE, box.y + (y + 0.5) / FINE);
+            const [u, v] = toUnit(box.x + (x + 0.5) / fine, box.y + (y + 0.5) / fine);
             // the border of the glass stays the art's own black
             const pu = (u - INSET_U) / (1 - 2 * INSET_U);
             const pv = (v - INSET_V) / (1 - 2 * INSET_V);
@@ -172,7 +174,7 @@ export const AttractScreen = memo(function AttractScreen({
         pic.width = W;
         pic.height = H;
         const pctx = pic.getContext("2d")!;
-        const img = out.createImageData(box.w * FINE, box.h * FINE);
+        const img = out.createImageData(box.w * fine, box.h * fine);
         let tick = 0;
         const step = () => {
           draw(pctx, reduced ? STILL : tick++);
@@ -218,8 +220,8 @@ export const AttractScreen = memo(function AttractScreen({
   return (
     <canvas
       ref={canvas}
-      width={box.w * FINE}
-      height={box.h * FINE}
+      width={box.w * fine}
+      height={box.h * fine}
       aria-hidden
       className={`pixelated pointer-events-none absolute opacity-90 [filter:brightness(0.8)_saturate(0.8)_drop-shadow(0_0_1px_rgb(120_255_180/0.35))] ${className}`}
       style={{

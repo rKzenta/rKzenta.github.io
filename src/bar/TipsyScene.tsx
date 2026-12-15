@@ -82,8 +82,8 @@ export const TipsyGhost = memo(function TipsyGhost({ scene }: { scene: SceneLaye
   }, [on, scene]);
 
   if (!on) return null;
-  // one scene pixel, in percent of the canvas's own width
-  const px = `${(100 / scene.grid.w).toFixed(4)}%`;
+  // one pixel of a 512 px wall (two on a 1024 px one), in percent of the canvas's own width
+  const px = `${((100 * Math.max(1, Math.round(scene.grid.w / 512))) / scene.grid.w).toFixed(4)}%`;
   const cls = "pixelated pointer-events-none absolute inset-0 h-full w-full";
   return (
     <div className="pointer-events-none absolute inset-0" style={{ opacity: ready ? 1 : 0 }} aria-hidden>

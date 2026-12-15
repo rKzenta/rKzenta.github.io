@@ -1,6 +1,7 @@
 {
   "juno": {
     "scene": "arcade",
+    "lift": 0.8,
     "rect": [
       66,
       168,

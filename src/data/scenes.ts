@@ -177,11 +177,17 @@ function sceneRect(scene: SceneLayers, id: string) {
 const pt = (x: number, y: number) => [(x / BAR_GRID.w) * 100, (y / BAR_GRID.h) * 100] as const;
 
 /**
- * The arcade corner left of the bar (512x341, the bar wall's grid, `arcadeLayers.ts`): a recess over a chesterfield,
+ * The arcade corner left of the bar (1024x682, twice the bar wall's grid, so its small things hold as much detail as
+ * the bar's big ones; `arcadeLayers.ts`): a recess over a chesterfield,
  * two cabinets and a vending machine, a TV high in the corner, a drink rail by the archway back to the bar (its right
  * edge meets the bar wall's left edge). The cabinet and TV screens are black in the art; code draws on them.
  */
-export const arcadeWall: SceneLayers = { grid: BAR_GRID, plate: ARCADE_PLATE, atlas: ARCADE_ATLAS, props: ARCADE_PROPS };
+const ARCADE_SCALE = 2;
+const ARCADE_GRID = { w: BAR_GRID.w * ARCADE_SCALE, h: BAR_GRID.h * ARCADE_SCALE };
+/** A point given on the bar wall's grid, on the arcade's (the coordinates below were measured on 512x341). */
+const fine = (x: number, y: number) => [x * ARCADE_SCALE, y * ARCADE_SCALE] as const;
+
+export const arcadeWall: SceneLayers = { grid: ARCADE_GRID, plate: ARCADE_PLATE, atlas: ARCADE_ATLAS, props: ARCADE_PROPS };
 
 /** A prop of the arcade in percent of its wall. */
 export const arcadeRect = (id: string) => sceneRect(arcadeWall, id);
@@ -194,17 +200,17 @@ export function arcadeBox(id: string) {
 
 export const arcadeBack = {
   /**
-   * The cabinets' screens: the glass's corners clockwise from top-left, in wall pixels (`AttractScreen` fills the black
+   * The cabinets' screens: the glass's corners clockwise from top-left, in wall pixels (given halved, `fine`) (`AttractScreen` fills the black
    * glass inside them): slanted parallelograms under the bezel line, the top shifted right.
    */
   screens: {
-    "cabinet-teal": [[273, 140], [298, 140], [290, 174], [267, 174]],
-    "cabinet-amber": [[315, 141], [343, 142], [336, 175], [310, 175]],
+    "cabinet-teal": [fine(273, 140), fine(298, 140), fine(290, 174), fine(267, 174)],
+    "cabinet-amber": [fine(315, 141), fine(343, 142), fine(336, 175), fine(310, 175)],
   } as Record<string, readonly [readonly [number, number], readonly [number, number], readonly [number, number], readonly [number, number]]>,
   /** The cabinets' lit marquees (wall px), where their hover light warms up. */
   marquees: {
-    "cabinet-teal": { x: 268, y: 116, w: 31, h: 14 },
-    "cabinet-amber": { x: 305, y: 114, w: 37, h: 18 },
+    "cabinet-teal": { x: 536, y: 232, w: 62, h: 28 },
+    "cabinet-amber": { x: 610, y: 228, w: 74, h: 36 },
   } as Record<string, { x: number; y: number; w: number; h: number }>,
   /** The TV high in the corner, hanging at an angle. */
   tv: [pt(258, 37), pt(309, 29), pt(313, 66), pt(263, 75)] as const,
@@ -216,15 +222,15 @@ export const arcadeBack = {
    */
   guests: [
     { id: "juno", label: "Juno, a regular" },
-    { id: "stool", label: "Tam, a regular", x: 447, foot: 270, flip: true },
+    { id: "stool", label: "Tam, a regular", x: 894, foot: 540, flip: true },
   ] as const,
   /** The archway post at the right edge, the way back into the bar. */
   arch: { x: 95.5, y: 0, w: 4.5, h: 100 },
   glows: [
-    // the cabinets' marquees, the vending machine's front, the recess strip
+    // the cabinets' marquees, the cans in the vending machine's window, the recess strip
     { x: 54.3, y: 36.4, w: 8, h: 7, color: "#5eead4", mode: "pulse", strength: 0.35 },
     { x: 62.3, y: 36.4, w: 9, h: 7, color: "#fbbf24", mode: "pulse", delay: 1.3, strength: 0.35 },
-    { x: 75.5, y: 49, w: 10, h: 26, color: "#ff5fb8", mode: "flicker", delay: 0.6, strength: 0.25 },
+    { x: 72.8, y: 47.4, w: 8, h: 22, color: "#ff5fb8", mode: "flicker", delay: 0.6, strength: 0.25 },
     { x: 22, y: 44, w: 42, h: 12, color: "#fb923c", mode: "steady", strength: 0.18 },
   ] satisfies GlowSpot[],
 } as const;

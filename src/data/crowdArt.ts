@@ -2,11 +2,11 @@
 import type { PoseArt } from "../bar/PoseSprite";
 
 /**
- * The guests' sprites: each guest's frames on one canvas (`size`, sprite px, 2x its scene's grid); a guest drawn
- * into its room is at the room's grid (1x) and placed at `at` (wall px, top-left).
+ * The guests' sprites: each guest's frames on one canvas (`size`, sprite px: twice the bar wall's 512x341 grid,
+ * which is the arcade's own); a guest drawn into its room is cut at that room's grid and placed at `at` (wall px).
  */
 export const crowdArt = {
-  juno: { size: [62, 141], at: [66, 168], art: { idle: { src: "/art/crowd/juno-idle.png" }, raise: { src: "/art/crowd/juno-raise.png" } } },
+  juno: { size: [124, 282], at: [132, 336], art: { idle: { src: "/art/crowd/juno-idle.png" }, raise: { src: "/art/crowd/juno-raise.png" } } },
   stool: { size: [113, 252], art: { idle: { src: "/art/crowd/stool-idle.png" }, raise: { src: "/art/crowd/stool-raise.png" } } },
   lean: { size: [110, 266], art: { idle: { src: "/art/crowd/lean-idle.png" }, raise: { src: "/art/crowd/lean-raise.png" } } },
   walker: { size: [54, 98], art: { step1: { src: "/art/crowd/walker-step1.png" }, step2: { src: "/art/crowd/walker-step2.png" }, step3: { src: "/art/crowd/walker-step3.png" }, step4: { src: "/art/crowd/walker-step4.png" } } },

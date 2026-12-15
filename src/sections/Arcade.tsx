@@ -21,7 +21,7 @@ import { useHub } from "./BarHub";
 
 /** Hover looks for a prop copy (`PropCopy`), shown only while its hotspot is hovered or focused. */
 const SHOW = "opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100";
-/** Lifted by one wall pixel (`--lift`, set per prop). */
+/** Lifted by one pixel of the bar's grid (`--lift`, set per prop). */
 const LIFT = `${SHOW} group-hover:[translate:0_var(--lift)] group-focus-visible:[translate:0_var(--lift)]`;
 /** A brighter picture. */
 const BRIGHT = `${SHOW} brightness-125 saturate-110`;
@@ -50,7 +50,7 @@ type Box = { x: number; y: number; w: number; h: number };
 
 const lift = (id: string): CSSProperties => {
   const p = arcadeWall.props.find((q) => q.id === id);
-  return { "--lift": `-${(100 / (p?.h ?? 100)).toFixed(3)}%` } as CSSProperties;
+  return { "--lift": `-${(200 / (p?.h ?? 100)).toFixed(3)}%` } as CSSProperties;
 };
 
 type Thing = {
@@ -77,7 +77,7 @@ const THINGS: Thing[] = [
   { id: "game-boxes", label: "game boxes", node: ARCADE.boxes, look: LIFT },
   { id: "handheld", label: "handheld", node: ARCADE.handheld, look: LIFT },
   // sitting down a minute sobers you up like a glass of water; Juno has the left cushion, you get the free ones
-  { id: "sofa", label: "sit on the sofa", node: ARCADE.sofa, look: BRIGHT, tagAt: "inside", sober: true, area: { x: 126, y: 189, w: 101, h: 113 } },
+  { id: "sofa", label: "sit on the sofa", node: ARCADE.sofa, look: BRIGHT, tagAt: "inside", sober: true, area: { x: 252, y: 378, w: 202, h: 226 } },
 ];
 
 const LIGHTS = ["cabinet-teal", "cabinet-amber", "vending"];
@@ -87,12 +87,11 @@ const REGULAR: Record<(typeof arcadeBack.guests)[number]["id"], string> = { juno
 const W = arcadeWall.grid.w;
 const H = arcadeWall.grid.h;
 
-/** A guest's box in wall px: a guest drawn into the room carries its own place; a 2x sprite is half its size. */
+/** A guest's box in wall px: both kinds are on the arcade's grid; a guest drawn into the room carries its own place. */
 function guestBox(g: (typeof arcadeBack.guests)[number]) {
   const c = crowdArt[g.id];
   if ("at" in c) return { x: c.at[0], y: c.at[1], w: c.size[0], h: c.size[1] };
-  const w = c.size[0] / 2;
-  const h = c.size[1] / 2;
+  const [w, h] = c.size;
   return "x" in g ? { x: g.x - w / 2, y: g.foot - h, w, h } : { x: 0, y: 0, w, h };
 }
 

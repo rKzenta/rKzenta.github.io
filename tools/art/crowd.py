@@ -19,10 +19,11 @@ light; then it is cut out of the edited scene by its difference from the room:
     {"<guest>": {"scene": "arcade", "rect": [x, y, w, h], "poly": [[x, y], ...], "threshold": 36,
                  "frames": {"idle": "scene-arcade-juno-0.png", "raise": "scene-arcade-juno-raise.png"}}}
 
-Each frame is pixelated like the room (`--width 512 256 --opaque`) and aligned to it (±4 px). With `poly` (a
+Each frame is pixelated like the room and aligned to it (±4 px), then its tone is matched to the room's and the figure
+lifted by `lift` (`relight`). With `poly` (a
 silhouette traced by hand in wall px, covering every frame) the sprite is everything inside it, the furniture it sits
 in included; without, the pixels inside `rect` that differ from the room (dark on dark gets lost that way: trace a
-poly). In the room's palette, at the room's grid (1x), placed by `at`.
+poly). At the room's grid (1x), placed by `at`.
 
     python tools/art/crowd.py             (build the sprites and crowdArt.ts)
     python tools/art/crowd.py --preview   (out/crowd-preview.png: each guest's frames side by side and over each other)
@@ -35,7 +36,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from pixelate import snap
-from slice import SPECK, THRESHOLD, align, components, differs, fill_holes, grow, shifted, shrink, to_palette
+from slice import SPECK, THRESHOLD, align, components, differs, fill_holes, grow, shifted, shrink
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -43,6 +44,7 @@ OUT = HERE / "out"
 MANIFEST = HERE / "crowd.json"
 ART = ROOT / "public" / "art" / "crowd"
 TS = ROOT / "src" / "data" / "crowdArt.ts"
+SAME = 36  # summed channel difference under which a guest frame's pixel is the room's own
 SCENES = {"arcade": HERE / "layers" / "arcade-back.png"}
 
 
@@ -111,36 +113,73 @@ def guest_frames(entry):
     return out
 
 
+def relight(base, edited, rect, part, lift):
+    """
+    The model's edit drifts darker than the room, so the furniture cut out with a guest showed as a shadow round them.
+    To tell that furniture from the figure, each channel of `part` is mapped onto the room's, matched over the ground
+    just outside `rect` (the same things in both): what then matches the room is taken from the room itself. The rest,
+    the figure, keeps the edit's own colours (the room's palette has no skin), lifted (`lift`, a gamma below 1
+    brightens).
+    """
+    x, y, w, h = rect
+    pad = 24
+    y0, x0 = max(0, y - pad), max(0, x - pad)
+    ring = np.ones(base[y0:y + h + pad, x0:x + w + pad].shape[:2], bool)
+    ring[y - y0:y - y0 + h, x - x0:x - x0 + w] = False
+    steps = np.linspace(0, 100, 33)
+    out = part.astype(np.float32)
+    for c in range(3):
+        of = np.percentile(edited[y0:y + h + pad, x0:x + w + pad, c][ring], steps)
+        to = np.percentile(base[y0:y + h + pad, x0:x + w + pad, c][ring], steps)
+        out[..., c] = np.interp(out[..., c], of, to)
+    room = base[y:y + h, x:x + w, :3].astype(np.float32)
+    same = np.abs(out - room).sum(-1) < SAME
+    out = 255 * (part.astype(np.float32) / 255) ** lift
+    out[same] = room[same]
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
 def scene_frames(entry):
     """A guest drawn into a room: each frame's difference from the room inside `rect`/`poly`, at the room's grid."""
     base = np.asarray(Image.open(SCENES[entry["scene"]]).convert("RGBA"))
-    palette = np.unique(base[..., :3].reshape(-1, 3), axis=0)
-    x, y, w, h = entry["rect"]
+    # the room's manifest says what grid the coordinates here are on and how its source was pixelated
+    room = json.loads((HERE / "layers" / f"{entry['scene']}.json").read_text(encoding="utf-8"))
+    s = room.get("scale", 1)
+    x, y, w, h = rect = [v * s for v in entry["rect"]]
     keep = np.ones((h, w), bool)
     if entry.get("poly"):
         poly = Image.new("1", (w, h), 0)
-        ImageDraw.Draw(poly).polygon([(px - x, py - y) for px, py in entry["poly"]], fill=1, outline=1)
+        ImageDraw.Draw(poly).polygon([(px * s - x, py * s - y) for px, py in entry["poly"]], fill=1, outline=1)
         keep = np.asarray(poly, bool)
     out = {}
     for name, f in entry["frames"].items():
-        edited = np.asarray(snap(Image.open(OUT / frame_entry(f)["src"]), None, 256, width=base.shape[1], opaque=True))
-        dx, dy = align(base, edited, entry["rect"])
-        part = shifted(edited, dx, dy)[y:y + h, x:x + w]
+        src = Image.open(OUT / frame_entry(f)["src"])
+        edited = np.asarray(snap(src, None, 256, width=base.shape[1], opaque=True, sharpen=room.get("sharpen")))
+        edited = edited[: base.shape[0]]
+        dx, dy = align(base, edited, rect, s)
+        part = shifted(edited, dx, dy)[y:y + h, x:x + w].copy()
+        part[..., :3] = relight(base, shifted(edited, dx, dy), rect, part[..., :3], entry.get("lift", 1.0))
         if entry.get("poly"):
             m = keep
         else:
             m = differs(base[y:y + h, x:x + w], part, entry.get("threshold", THRESHOLD))
             for comp in components(m):
-                if len(comp) < SPECK * 2:
+                if len(comp) < SPECK * 2 * s * s:
                     for py, px in comp:
                         m[py, px] = False
-            m = fill_holes(shrink(grow(m)))
+            m = fill_holes(shrink(grow(m, s), s))
         rgba = np.zeros((h, w, 4), np.uint8)
-        rgba[..., :3] = to_palette(part[..., :3], palette)
+        rgba[..., :3] = part[..., :3]
         rgba[..., 3] = np.where(m, 255, 0)
         print(f"  {name}: offset {dx:+d},{dy:+d}, {int(m.sum())} px")
         out[name] = Image.fromarray(rgba, "RGBA")
     return out
+
+
+def scene_at(entry):
+    """A scene guest's place on its room's grid."""
+    room = json.loads((HERE / "layers" / f"{entry['scene']}.json").read_text(encoding="utf-8"))
+    return [v * room.get("scale", 1) for v in entry["rect"][:2]]
 
 
 def frames_of(entry):
@@ -159,13 +198,13 @@ def build(manifest):
             img.save(path, optimize=True)
             print("saved", path, img.size)
             arts.append(f'{name}: {{ src: "/art/crowd/{guest}-{name}.png" }}')
-        at = f", at: [{entry['rect'][0]}, {entry['rect'][1]}]" if "scene" in entry else ""
+        at = f", at: [{', '.join(map(str, scene_at(entry)))}]" if "scene" in entry else ""
         entries.append(f"  {guest}: {{ size: [{size[0]}, {size[1]}]{at}, art: {{ {', '.join(arts)} }} }},")
     TS.write_text(
         "// Generated by tools/art/crowd.py from tools/art/crowd.json. Never edit.\n"
         'import type { PoseArt } from "../bar/PoseSprite";\n\n'
-        "/**\n * The guests' sprites: each guest's frames on one canvas (`size`, sprite px, 2x its scene's grid); a guest drawn\n"
-        " * into its room is at the room's grid (1x) and placed at `at` (wall px, top-left).\n */\n"
+        "/**\n * The guests' sprites: each guest's frames on one canvas (`size`, sprite px: twice the bar wall's 512x341 grid,\n"
+        " * which is the arcade's own); a guest drawn into its room is cut at that room's grid and placed at `at` (wall px).\n */\n"
         "export const crowdArt = {\n" + "\n".join(entries) + "\n} satisfies Record<\n  string,\n  { size: readonly [number, number]; at?: readonly [number, number]; art: Record<string, PoseArt> }\n>;\n",
         encoding="utf-8",
     )
@@ -180,7 +219,7 @@ def preview(manifest):
         over = Image.new("RGBA", (w, h))
         if "scene" in entry:
             # a scene guest over its room, so a stray piece of furniture in the cut shows
-            x, y = entry["rect"][:2]
+            x, y = scene_at(entry)
             room = Image.open(SCENES[entry["scene"]]).convert("RGBA").crop((x, y, x + w, y + h))
             frames = [Image.alpha_composite(room, f) for f in frames] + frames
         for im in frames:
