@@ -138,28 +138,26 @@ html[data-tipsy="4"] .tipsy-vignette,
 html[data-tipsy="5"] .tipsy-vignette {
   opacity: clamp(0.35, calc((var(--bac, 0) - 0.35) * 1.4 + 0.35), 0.95);
 }
-/* drunk and on: the second picture drifts beside the first (TipsyGhost), the hotspots wander off their things */
+/* drunk and on: the second picture drifts beside the first (TipsyGhost) */
 .tipsy-ghost { animation: ghost-drift 7s ease-in-out infinite; }
 @keyframes ghost-drift {
   0%, 100% { translate: calc(var(--px) * -6) calc(var(--px) * 1); }
   50% { translate: calc(var(--px) * 6) calc(var(--px) * -1); }
 }
-html[data-tipsy="3"] [data-hotspot],
-html[data-tipsy="4"] [data-hotspot] {
-  animation: hotspot-drift 6s ease-in-out infinite;
+/* the Dock Flight signature effect (effects.ts): --dock is set per thing on a shelf from the pointer; it grows from its
+   foot, the name plate stays its size */
+[data-effect="dock-flight"] [data-dock] {
+  scale: var(--dock, 1);
+  transform-origin: 50% 100%;
+  transition: scale 120ms ease-out;
 }
-html[data-tipsy] [data-hotspot]:nth-child(3n + 1) { animation-delay: -2s; }
-html[data-tipsy] [data-hotspot]:nth-child(3n + 2) { animation-delay: -4s; }
-@keyframes hotspot-drift {
-  0%, 100% { transform: translate(0, 0); }
-  33% { transform: translate(3px, -2px); }
-  66% { transform: translate(-2px, 2px); }
+[data-effect="dock-flight"] [data-dock] [data-tag] > * {
+  scale: calc(1 / var(--dock, 1));
+  transform-origin: 50% 100%;
 }
-/* the Dock Flight signature effect (effects.ts): the scale is set per hotspot from the pointer */
-[data-effect="dock-flight"] [data-hotspot] { transition: scale 120ms ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  [data-effect="dock-flight"] [data-hotspot]:hover,
-  [data-effect="dock-flight"] [data-hotspot]:focus-visible { scale: 1.25; }
+  [data-effect="dock-flight"] [data-dock]:hover,
+  [data-effect="dock-flight"] [data-dock]:focus-visible { --dock: 1.12; }
 }
 
 /* Blacking out (Outside.tsx): the eyelids close in steps, and open twice on the street, the first time not all the

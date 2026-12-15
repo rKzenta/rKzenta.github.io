@@ -16,7 +16,11 @@ export type SignatureEffect = {
   start(root: HTMLElement, reduced: boolean): () => void;
 };
 
-/** Every hotspot magnifies as the pointer comes near, like icons on a dock. */
+/**
+ * The things standing on a shelf (hotspots marked `data-dock`) magnify as the pointer comes near, like icons on a dock:
+ * from their foot, so they stay on the shelf, with the name plate kept at its size (`--dock`, bar.css). Everything else
+ * keeps its usual highlight.
+ */
 function dockFlight(root: HTMLElement, reduced: boolean): () => void {
   root.dataset.effect = "dock-flight";
   // reduced motion: only the hovered one grows, at once (a CSS rule in bar.css)
@@ -24,18 +28,17 @@ function dockFlight(root: HTMLElement, reduced: boolean): () => void {
   let x = 0;
   let y = 0;
   let frame = 0;
-  const spots = () => root.querySelectorAll<HTMLElement>("[data-hotspot]");
+  const spots = () => root.querySelectorAll<HTMLElement>("[data-dock]");
   const apply = () => {
     frame = 0;
-    const reach = Math.max(innerWidth, innerHeight) * 0.18;
+    const reach = Math.max(innerWidth, innerHeight) * 0.12;
     for (const el of spots()) {
-      // scale keeps the center, so the box's center is where it would be unscaled
+      // it grows from the foot: the foot and the middle line are where they would be unscaled
       const b = el.getBoundingClientRect();
-      const d = Math.hypot(b.left + b.width / 2 - x, b.top + b.height / 2 - y);
+      const d = Math.hypot(b.left + b.width / 2 - x, b.bottom - el.offsetHeight / 2 - y);
       const near = Math.max(0, 1 - d / reach);
-      // big things (the window, the TV) only lean in; small ones grow like dock icons
-      const room = Math.min(1, Math.max(0.15, (innerWidth * 0.12) / Math.max(1, b.width / (parseFloat(el.style.scale) || 1))));
-      el.style.scale = near > 0 ? (1 + 0.35 * room * near * near).toFixed(3) : "";
+      if (near > 0) el.style.setProperty("--dock", (1 + 0.2 * near * near).toFixed(3));
+      else el.style.removeProperty("--dock");
     }
   };
   const move = (e: PointerEvent) => {
@@ -46,7 +49,7 @@ function dockFlight(root: HTMLElement, reduced: boolean): () => void {
   const reset = () => {
     cancelAnimationFrame(frame);
     frame = 0;
-    spots().forEach((el) => (el.style.scale = ""));
+    spots().forEach((el) => el.style.removeProperty("--dock"));
   };
   root.addEventListener("pointermove", move);
   root.addEventListener("pointerleave", reset);
@@ -62,7 +65,7 @@ export const EFFECTS = {
   "dock-flight": {
     name: "dock flight",
     ms: 30000,
-    line: "Feel that? Everything magnifies under your hand for a bit. Wave it over the shelves.",
+    line: "Feel that? Wave your hand over the shelves: the bottles lean in to meet it.",
     start: dockFlight,
   },
 } satisfies Record<string, SignatureEffect>;
