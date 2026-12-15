@@ -7,11 +7,9 @@ import { bartenderScript, greetingLine, START, type DialogAction } from "../data
 import { bartender, profile } from "../data/profile";
 import { POSE_SIZE, poseArt } from "../data/poseArt";
 import { projects } from "../data/projects";
-import { HOME_VIEW } from "../data/rooms";
 import { HOUSE_POUR } from "../data/skills";
 import { useHub } from "./BarHub";
 import { OnTheBox } from "./CounterTop";
-import { isNarrow, useViewport } from "./Rooms";
 
 const VISITS = "bar.visits";
 
@@ -40,9 +38,8 @@ export function BartenderDialog({ active = true, className }: { active?: boolean
   const { on, toggle } = useMixer();
   const { tier, drink, water } = useTipsy();
   const hub = useHub();
-  const [vw, vh] = useViewport();
-  // she is off screen: the camera is in another room, or a phone looks along the bar. Her bust stands behind the box then.
-  const away = hub.room !== "bar" || (isNarrow(vw, vh) && hub.view !== HOME_VIEW);
+  // in another room her bust stands behind the box; in the bar she is in the scene, or just out of a phone's view
+  const away = hub.room !== "bar";
   const glass = projects.find((p) => p.slug === hub.served);
   // Fixed when she starts talking, so the time, visit count or a wearing-off drink doesn't rewrite her first line.
   const [greeting] = useState(() => greetingLine({ hour: new Date().getHours(), visits: visitsBefore(), tipsy: tier }));
