@@ -11,13 +11,14 @@ The browser scales the small PNG back up with image-rendering: pixelated.
 Flags for any mode: --tone[=gamma] darkens mid-tones for a night look but spares bright saturated pixels (neon,
 lit windows), so the lights stay lit; --opaque forces full alpha (the farthest layer must not show holes);
 --key makes the flat #00FF00 chroma-key background transparent (layers the model cannot draw with real alpha).
+--sharpen[=amount] restores edges a non-integer downscale softens (unsharp mask, 1 px radius, default 0.8).
 --hole keeps only the largest see-through region (a keyed window) and makes stray keyed pixels opaque.
 """
 import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 
 def tone(img, gamma=1.5):
@@ -80,7 +81,7 @@ def largest_hole(alpha):
     return Image.fromarray(np.where(label == keep, 0, 255).astype(np.uint8), "L")
 
 
-def snap(img, height, colors, width=None, crop=True, gamma=None, opaque=False, key=False, hole=False):
+def snap(img, height, colors, width=None, crop=True, gamma=None, opaque=False, key=False, hole=False, sharpen=None):
     img = key_out(img) if key else img.convert("RGBA")
     box = img.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox() if crop else None
     if box:
@@ -89,6 +90,10 @@ def snap(img, height, colors, width=None, crop=True, gamma=None, opaque=False, k
         height = max(1, round(img.height * width / img.width))
     w = width or max(1, round(img.width * height / img.height))
     small = img.resize((w, height), Image.Resampling.BOX)
+    if sharpen:
+        rgb_sharp = small.convert("RGB").filter(ImageFilter.UnsharpMask(radius=1, percent=round(sharpen * 100), threshold=2))
+        rgb_sharp.putalpha(small.getchannel("A"))
+        small = rgb_sharp
     if gamma:
         small = tone(small, gamma)
     if opaque:
@@ -135,10 +140,11 @@ def main(argv):
     src, dst = Path(argv[0]), Path(argv[1])
     dst.parent.mkdir(parents=True, exist_ok=True)
     img = Image.open(src)
-    flags = [a for a in argv[2:] if a.startswith("--tone") or a in ("--opaque", "--key", "--hole")]
+    flags = [a for a in argv[2:] if a.startswith(("--tone", "--sharpen")) or a in ("--opaque", "--key", "--hole")]
     argv = [a for a in argv if a not in flags]
     gamma = next((float(f.partition("=")[2] or 1.5) for f in flags if f.startswith("--tone")), None)
-    opts = {"gamma": gamma, "opaque": "--opaque" in flags, "key": "--key" in flags, "hole": "--hole" in flags}
+    sharpen = next((float(f.partition("=")[2] or 0.8) for f in flags if f.startswith("--sharpen")), None)
+    opts = {"sharpen": sharpen, "gamma": gamma, "opaque": "--opaque" in flags, "key": "--key" in flags, "hole": "--hole" in flags}
     if "--avatar" in argv:
         rest = [a for a in argv[2:] if a != "--avatar"]
         grid = int(rest[0]) if rest else 96

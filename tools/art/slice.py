@@ -28,6 +28,9 @@ too (`keep`: pixels darker than this are the fitting, and stay). Two more atlas 
 rest transparent). The scene draws the off sprite and turns the light on by drawing emit over it; the check then
 covers plate + props off + emit. `--preview` also writes out/lights-preview.png: on | off | emit per light, at 4x.
 
+The manifest's optional `scale` (default 1) multiplies every `rect` and `poly`, and the pixel thresholds with them, so a
+scene redrawn on a finer grid keeps its coordinates (the arcade: 2). A `mask` PNG is not scaled.
+
 The manifest's optional `name` (default "BAR") prefixes the generated exports (`<NAME>_PLATE`, `_ATLAS`, `_PROPS`), so
 each scene has its own manifest: `layers.json` the bar, `arcade.json` the arcade corner.
 
@@ -115,28 +118,39 @@ def differs(a, b, threshold=THRESHOLD):
     return color | ((a[..., 3] > 0) != (b[..., 3] > 0))
 
 
-def align(src, ai, rect):
+def align(src, ai, rect, s=1):
     """The plate offset that best matches the wall in a ring around the rect."""
     x, y, w, h = rect
     H, W = src.shape[:2]
-    y0, y1, x0, x1 = max(0, y - RING), min(H, y + h + RING), max(0, x - RING), min(W, x + w + RING)
+    ring_px, drift = RING * s, DRIFT * s
+    y0, y1, x0, x1 = max(0, y - ring_px), min(H, y + h + ring_px), max(0, x - ring_px), min(W, x + w + ring_px)
     ring = np.ones((y1 - y0, x1 - x0), bool)
     ring[y - y0:y - y0 + h, x - x0:x - x0 + w] = False
     best, pick = None, (0, 0)
-    for dy in range(-DRIFT, DRIFT + 1):
-        for dx in range(-DRIFT, DRIFT + 1):
+    for dy in range(-drift, drift + 1):
+        for dx in range(-drift, drift + 1):
             a = src[y0:y1, x0:x1].astype(np.int16)
             b = shifted(ai, dx, dy)[y0:y1, x0:x1].astype(np.int16)
             both = ring & (a[..., 3] > 0) & (b[..., 3] > 0)
             if not both.any():
                 continue
-            err = np.abs(a[..., :3] - b[..., :3]).sum(-1)[both].mean() + 0.5 * (abs(dx) + abs(dy))
+            err = np.abs(a[..., :3] - b[..., :3]).sum(-1)[both].mean() + 0.5 * (abs(dx) + abs(dy)) / s
             if best is None or err < best:
                 best, pick = err, (dx, dy)
     return pick
 
 
-def prop_mask(src, ai, prop, base):
+def scaled(prop, s):
+    """A manifest prop's coordinates on a grid `s` times the one they were written on."""
+    if s == 1:
+        return prop
+    p = dict(prop, rect=[v * s for v in prop["rect"]])
+    if isinstance(p.get("mask"), dict):
+        p["mask"] = {"poly": [[px * s, py * s] for px, py in p["mask"]["poly"]]}
+    return p
+
+
+def prop_mask(src, ai, prop, base, s=1):
     x, y, w, h = prop["rect"]
     mode = prop.get("mask", "diff")
     opaque = src[y:y + h, x:x + w, 3] > 0
@@ -146,19 +160,19 @@ def prop_mask(src, ai, prop, base):
         # a clean outline traced by hand: the polygon's points in scene pixels, filled with its edge
         poly = Image.new("1", (w, h), 0)
         ImageDraw.Draw(poly).polygon([(px - x, py - y) for px, py in mode["poly"]], fill=1, outline=1)
-        return np.asarray(poly, bool) & opaque, align(src, ai, prop["rect"])
+        return np.asarray(poly, bool) & opaque, align(src, ai, prop["rect"], s)
     if mode != "diff":
         m = np.asarray(Image.open(base / mode).convert("RGBA"))[..., 3] > 0
-        return m[:h, :w] & opaque, align(src, ai, prop["rect"])
-    dx, dy = align(src, ai, prop["rect"])
+        return m[:h, :w] & opaque, align(src, ai, prop["rect"], s)
+    dx, dy = align(src, ai, prop["rect"], s)
     m = differs(src[y:y + h, x:x + w], shifted(ai, dx, dy)[y:y + h, x:x + w], prop.get("threshold", THRESHOLD))
     for comp in components(m):
-        if len(comp) < SPECK:
+        if len(comp) < SPECK * s * s:
             for py, px in comp:
                 m[py, px] = False
-    m = shrink(grow(m))  # close one-pixel gaps (the source has no pixels outside the rect, so it is padded off)
+    m = shrink(grow(m, s), s)  # close one-pixel gaps (the source has no pixels outside the rect, so it is padded off)
     m = fill_holes(m)
-    m = grow(m, prop.get("grow", 1))
+    m = grow(m, prop.get("grow", 1) * s)
     return m & opaque, (dx, dy)
 
 
@@ -247,9 +261,11 @@ def slice_scene(manifest, preview):
     plate = src.copy()
     union = np.zeros(src.shape[:2], bool)
     cut = []
+    s = spec.get("scale", 1)
     for prop in spec["props"]:
+        prop = scaled(prop, s)
         x, y, w, h = prop["rect"]
-        m, (dx, dy) = prop_mask(src, ai, prop, base)
+        m, (dx, dy) = prop_mask(src, ai, prop, base, s)
         if not m.any():
             print(f"  {prop['id']}: empty mask, skipped")
             continue
