@@ -4,7 +4,6 @@ import "@fontsource/silkscreen/400.css";
 import "@fontsource/pixelify-sans/400.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/700.css";
-import "@fontsource/dotgothic16/400.css";
 import "./bar/bar.css";
 import "./site.css";
 import App from "./App";

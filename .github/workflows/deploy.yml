@@ -27,6 +27,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # the lossless WebP of every picture, so only new art is encoded (tools/vite-art.ts)
+      - uses: actions/cache@v5
+        with:
+          path: node_modules/.cache/art
+          key: art-${{ hashFiles('public/art/**') }}
+          restore-keys: art-
       # GitHub stars and downloads for the menu; on failure the committed numbers are kept
       - run: node tools/stats.ts
         continue-on-error: true

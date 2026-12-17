@@ -23,7 +23,6 @@
   --font-pixel: "Silkscreen", "Pixelify Sans", monospace;
   --font-pixel-soft: "Pixelify Sans", "Silkscreen", monospace;
   --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
-  --font-jp: "DotGothic16", "Yu Gothic UI", "Meiryo", sans-serif;
 
   --animate-flicker: flicker 6s infinite;
   --animate-blink: blink 1s steps(1) infinite;
