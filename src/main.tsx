@@ -8,14 +8,17 @@ import "./bar/bar.css";
 import "./site.css";
 import App from "./App";
 
-const root = createRoot(document.getElementById("root")!);
-if (import.meta.env.DEV && new URLSearchParams(location.search).has("sprites")) {
-  // dev only: the bottles, glasses and plates side by side (src/dev/SpritePreview.tsx)
-  import("./dev/SpritePreview").then(({ default: SpritePreview }) => root.render(<SpritePreview />));
-} else {
-  root.render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  );
+/** Puts the app on the page (`boot.ts`, once the first scenes' pictures are in). */
+export function mount() {
+  const root = createRoot(document.getElementById("root")!);
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has("sprites")) {
+    // dev only: the bottles, glasses and plates side by side (src/dev/SpritePreview.tsx)
+    import("./dev/SpritePreview").then(({ default: SpritePreview }) => root.render(<SpritePreview />));
+  } else {
+    root.render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+  }
 }
