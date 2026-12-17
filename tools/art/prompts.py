@@ -1209,3 +1209,58 @@ COUNTER3.update({
         "1024x1536",
     ),
 })
+
+# The menu close-up: the booklet open as a spread, closed, the phone's clipboard, and the guest's gloves holding them.
+# Pages stay blank: the site writes on them.
+_FRONT = (
+    "Seen perfectly straight on, flat, with no perspective and no tilt: every edge is exactly horizontal or vertical. "
+    "No writing, no letters, no pictures on the pages. Large and filling most of the picture. "
+)
+COUNTER3.update({
+    "menu-spread": (
+        ["draft-counter3-menu.png", "../sheets/closeup/glove-hold.png"],
+        _SPRITE + "An open bar menu booklet in the leather, gold corners and colours of the first image: a landscape "
+        "spread about 1.3 times as wide as it is tall, two identical tall pages of blank dark plum parchment side by "
+        "side with a soft shaded spine gutter between them, each page with a thin gold frame and a wide clear field "
+        "inside it, the leather cover showing around the pages and a few stacked page edges at the outer sides. " + _FRONT,
+        "1536x1024",
+    ),
+    "menu-closed": (
+        ["menu-spread-chosen.png", "draft-counter3-menu.png"],
+        _SPRITE + "The same booklet as the first image, CLOSED: only its front cover, portrait, exactly as large and "
+        "as tall as one half of that spread, the same leather and gold corners, with a small gold cocktail emblem in "
+        "the middle, as on the second image. " + _FRONT,
+        "1024x1536",
+    ),
+    "menu-clipboard": (
+        ["menu-spread-chosen.png"],
+        _SPRITE + "A bar's clipboard menu in the same materials and colours as the input: a portrait dark leather "
+        "board about 0.62 times as wide as it is tall, a brass clip across its top, and one blank sheet of the same "
+        "dark plum parchment with a thin gold frame held under the clip, the sheet covering almost the whole board. "
+        + _FRONT,
+        "1024x1536",
+    ),
+})
+_HOLDING = (
+    "The gloves and coat sleeves are EXACTLY those of the second image: same thin black leather with three stitched "
+    "lines, seams and cuff, same colours, rim light and pixel style, no fingernails. The object held is one perfectly "
+    "flat pure blue #0000FF rectangle with no shading, border or drawing on it. Sleeves leave the picture through the "
+    "bottom edge. "
+)
+COUNTER3.update({
+    "menu-hands-final": (
+        ["../sheets/closeup/glove-hold.png", "../sheets/closeup/glove-hold.png"],
+        _SPRITE + "Seen through the eyes of a guest holding an open menu up with BOTH hands: a flat blue landscape "
+        "rectangle, 1.55 times as wide as tall, filling the upper part of the picture; the left hand holds its lower "
+        "left corner and the right hand its lower right corner, only the thumbs lying over the front of the rectangle, "
+        "small and close to the corners, the other fingers hidden behind it. " + _HOLDING,
+        "1536x1024",
+    ),
+    "menu-hand-final": (
+        ["../sheets/closeup/glove-hold.png", "../sheets/closeup/glove-hold.png"],
+        _SPRITE + "Seen through the eyes of a guest holding a clipboard up with the RIGHT hand: a flat blue portrait "
+        "rectangle, 0.64 times as wide as tall, filling most of the picture; the hand holds its lower right corner, "
+        "only the thumb lying over the front, the other fingers hidden behind it. " + _HOLDING,
+        "1024x1536",
+    ),
+})

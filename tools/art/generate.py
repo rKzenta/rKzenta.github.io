@@ -292,7 +292,7 @@ def main(argv):
         def one(n):
             refs, prompt, size = prompts.COUNTER3[n]
             final = n.endswith("-final")
-            twice = n in ("her-take", "her-slide-near", "her-slide-far")
+            twice = n in ("her-take", "her-slide-near", "her-slide-far", "menu-spread", "menu-closed", "menu-clipboard")
             edit([OUT / r for r in refs], prompt, f"draft-counter3-{n}", size=size,
                  quality="high" if final else DRAFT_QUALITY, model=MODEL if final else DRAFT_MODEL,
                  background="opaque", n=2 if final or twice else 1)

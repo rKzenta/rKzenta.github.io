@@ -1,11 +1,12 @@
-"""Cut the pieces of the business card close-up (roadmap phase 21) out of their sheets.
+"""Cut the pieces of the card and menu close-ups (roadmap phase 21) out of their sheets.
 
     python tools/art/closeup.py
 
 Sources are the accepted pictures in tools/art/sheets/closeup/ (flat green backdrop; the holding glove has a flat blue
-card where the real one goes). Writes her four leaning frames on one canvas, the guest's two gloves, the card holder
-with its front card written on, the card, the near counter, and poses.json: where her head, her fingertips and the
-glove's grip are, which the scene places everything by.
+card or menu where the real one goes). Writes her four leaning frames on one canvas, the guest's gloves, the card
+holder with its front card written on, the card, the near counter, the menu (open, closed, on a clipboard, and its
+pages alone), and poses.json: where her head, her fingertips, each glove's grip and the menu's pages are, which the
+scenes place everything by.
 """
 import json
 from pathlib import Path
@@ -25,6 +26,14 @@ OUT = ART.parent.parent / "src" / "dev" / "lab" / "art"
 TALL = 300
 # width of the card in the glove sprites, sprite px: makes the gloves' pixels about as big as hers on screen
 CARD_W = 330
+# widths of the open menu and of the clipboard, sprite px: their pixels about as big as hers on screen
+SPREAD_W = 640
+BOARD_W = 400
+# the pages inside the gold frames, source px of the sheets: x0, y0, x1, y1
+PAGES = {"left": (200, 90, 732, 925), "right": (812, 90, 1344, 925)}
+SHEET = (100, 195, 922, 1405)
+# how much bigger a hand is drawn than the menu it was painted with: the thumbs stay on the page edges
+GRIP = {"hands": 1.2, "hand": 1.0}
 
 
 def sheet(name):
@@ -195,6 +204,79 @@ def gloves():
     return meta
 
 
+def cut(name, width):
+    """A thing drawn on green, trimmed and snapped to `width`; also where it was, to carry source points over."""
+    img = key_out(sheet(name))
+    box = bbox(img)
+    return snap(img.crop(box), 0, 64, width=width, crop=False), box
+
+
+def rect(source, box, k):
+    """A rectangle of the sheet (x0, y0, x1, y1) in the sprite's px, as x, y, w, h."""
+    x0, y0, x1, y1 = source
+    return [round((x0 - box[0]) * k), round((y0 - box[1]) * k), round((x1 - x0) * k), round((y1 - y0) * k)]
+
+
+def widened(img, width):
+    """The closed cover as wide as one half of the open menu: plain leather carried on either side of the emblem."""
+    a = np.array(img)
+    more = width - a.shape[1]
+    out = [a]
+    # strips between a brass corner and the emblem, mirrored back and forth so the grain never steps
+    for lo, hi, count in ((0.72, 0.78, more - more // 2), (0.27, 0.35, more // 2)):
+        x0, x1 = round(a.shape[1] * lo), round(a.shape[1] * hi)
+        strip = a[:, x0:x1]
+        tiles = np.concatenate([strip[:, ::-1], strip] * (count // (x1 - x0) + 1), 1)[:, :count]
+        base = out[-1]
+        out.append(np.concatenate([base[:, :x1], tiles, base[:, x1:]], 1))
+    return Image.fromarray(out[-1], "RGBA")
+
+
+def menu():
+    """The menu open, closed and on a clipboard, its pages alone, and the gloves that hold it, each hand apart."""
+    meta = {}
+    spread, box = cut("menu-spread", SPREAD_W)
+    save(spread, "menu-spread")
+    k = SPREAD_W / (box[2] - box[0])
+    meta["spread"] = {"w": spread.width, "h": spread.height}
+    for side, source in PAGES.items():
+        x, y, w, h = meta["spread"][side] = rect(source, box, k)
+        save(spread.crop((x, y, x + w, y + h)), f"menu-page-{side}")
+
+    closed, _ = cut("menu-closed", round(SPREAD_W / 2 * 0.8))
+    closed = closed.resize((closed.width, spread.height), Image.Resampling.NEAREST)
+    cover = widened(closed, SPREAD_W // 2)
+    save(cover, "menu-cover")
+    meta["cover"] = {"w": cover.width, "h": cover.height}
+
+    board, box = cut("menu-clipboard", BOARD_W)
+    save(board, "menu-clipboard")
+    x, y, w, h = page = rect(SHEET, box, BOARD_W / (box[2] - box[0]))
+    save(board.crop((x, y, x + w, y + h)), "menu-sheet")
+    meta["board"] = {"w": board.width, "h": board.height, "sheet": page}
+
+    for name, sides, width in (("hands", ("left", "right"), SPREAD_W), ("hand", ("one",), BOARD_W)):
+        img, blue = backdrop_gone(f"menu-{name}")
+        ys, xs = np.nonzero(blue)
+        card = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
+        k = width / (card[2] - card[0]) * GRIP[name]
+        found = sorted(sorted(components(mask(img)), key=len)[-len(sides) :], key=lambda c: min(x for _, x in c))
+        for side, comp in zip(sides, found):
+            a = np.array(img)
+            keep = np.zeros(a.shape[:2], bool)
+            keep[tuple(zip(*comp))] = True
+            a[~keep, 3] = 0
+            x0, y0, x1, y1 = crop = Image.fromarray(a, "RGBA").getchannel("A").getbbox()
+            hand = snap(Image.fromarray(a, "RGBA").crop(crop), 0, 56, width=round((x1 - x0) * k), crop=False)
+            px = np.array(hand)
+            px[(px[..., 2] > 150) & (px[..., 0] < 70) & (px[..., 1] < 70), 3] = 0
+            save(Image.fromarray(px, "RGBA"), f"menu-glove-{side}")
+            # the corner of the menu the hand holds, in its sprite
+            corner = card[0] if side == "left" else card[2]
+            meta[side] = {"w": hand.width, "h": hand.height, "x": round((corner - x0) * k), "y": round((card[3] - y0) * k)}
+    return meta
+
+
 def holder_pieces():
     """The holder sheet's two objects, left to right: the holder with its stack, and one card."""
     img = key_out(sheet("card-holder"))
@@ -283,6 +365,7 @@ def main():
     save(written(snap(holder, 72, 48)), "card-holder")
     save(snap(card, 80, 24), "card")
     save(counter(), "counter-front")
+    meta["menu"] = menu()
     (OUT / "poses.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     print("saved to", OUT)
 
