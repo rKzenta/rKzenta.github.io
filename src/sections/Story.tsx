@@ -1,10 +1,11 @@
-import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useMixer } from "../bar/audio/useMixer";
 import { ditherStyle } from "../bar/DitherDissolve";
 import { GameFrame } from "../bar/GameFrame";
 import { Hotspot } from "../bar/Hotspot";
 import { Glow } from "../bar/Glow";
 import { Jukebox } from "../bar/Jukebox";
+import { NamePlate } from "../bar/NamePlate";
 import { NeonSign } from "../bar/NeonSign";
 import { PixelRain } from "../bar/PixelRain";
 import { PoseSprite } from "../bar/PoseSprite";
@@ -12,7 +13,7 @@ import { SceneLayer } from "../bar/SceneLayer";
 import { effectOf } from "../bar/effects";
 import { TIER_NAMES, useBac, useTipsy } from "../bar/tipsy";
 import { TipsyGhost, TipsyScene } from "../bar/TipsyScene";
-import { span, useReducedMotion, useScrollProgress } from "../bar/useScrollProgress";
+import { span, useReducedMotion } from "../bar/useScrollProgress";
 import { MORE } from "../data/dialog";
 import { bartender, profile } from "../data/profile";
 import { POSE_SIZE, poseArt, type PoseName } from "../data/poseArt";
@@ -25,30 +26,32 @@ import { CounterTop } from "./CounterTop";
 import { Outside } from "./Outside";
 import { Passerby } from "./Passerby";
 import { Rooms, useViewport } from "./Rooms";
+import { useEntrance } from "./useEntrance";
 
 /*
- * One pinned stage for the opening: the street, then the bar, where the scroll ends. A single scroll timeline drives
- * it; everything else (projects, skills, contacts, the shot game) opens from inside the bar.
+ * One pinned stage for the opening: the street, then the bar, where the scroll ends. The scroll walks the street; going
+ * into the bar and coming back out play by themselves (`useEntrance`). Everything else (projects, skills, contacts, the
+ * shot game) opens from inside the bar.
  */
 
-/** Timeline marks (scroll progress 0..1 through the section). */
+/** Marks on the walk, in `vh` of scroll from the top of the section. */
 const T = {
-  pan: [0.04, 0.53],
-  railOut: [0.2, 0.31],
-  doorIn: [0.31, 0.43],
+  pan: [13, 170],
+  railOut: [64, 99],
+  doorIn: [99, 138],
   /** A pause in front of the door before going in; the page snaps here. */
-  door: 0.61,
-  dissolve: [0.72, 0.88],
-  hudIn: [0.84, 0.92],
-  /** The bar: the HUD is up from here to the end of the page. */
-  hold: 0.92,
+  door: 195,
+  /** Where the page rests while you are in the bar: its end. */
+  bar: 255,
 } as const;
-const SECTION_VH = 420;
-/** A scroll that stops in one of these while going down settles on the target. */
-const SNAPS = [
-  { from: 0.43, to: T.door },
-  { from: 0.74, to: T.hold },
-] as const;
+const SECTION_VH = T.bar + 100;
+/** A scroll that stops past this while going down settles on the door pause. */
+const SNAP_FROM = 137;
+
+/** Going in, in ms: the street dithers into the bar, then the HUD comes up. */
+const IN = { dissolve: [0, 400], hud: [300, 500] } as const;
+/** Coming out: the HUD goes first, then the street is back. */
+const OUT = { hud: [0, 150], dissolve: [100, 500] } as const;
 
 // Street stage: three 3:1 layers, a little taller than the screen (the sky top is cropped), bottom-aligned.
 const ZOOM = 1.12;
@@ -88,15 +91,16 @@ function Pose({ src, pose, alt, style }: { src: string; pose: { x: number; feetY
 /**
  * The street at night: far skyline, the buildings across the canal, the gallery with the bar door. `standalone` is the
  * street as its own view (after a blackout): no poses, no title, no scroll hints; `children` go in the gallery layer
- * (percent of it).
+ * (percent of it). `q` is the scroll in `vh` (`T`); `onIn` goes into the bar.
  */
-const StreetScene = memo(function StreetScene({ q, standalone = false, children }: { q: number; standalone?: boolean; children?: ReactNode }) {
+const StreetScene = memo(function StreetScene({ q, standalone = false, onIn, children }: { q: number; standalone?: boolean; onIn?: () => void; children?: ReactNode }) {
   const [vw, vh] = useViewport();
   const pan = span(q, ...T.pan);
   const cam = camera(pan);
   // The walkway line in viewport units, for the rain splashes.
   const sh = Math.max(3 * ZOOM * vh, vw) / 3;
   const floor = 1 - ((G.h - street.floorY) / G.h) * (sh / vh);
+  const come = span(q, T.pan[1] - 6, T.pan[1] + 13);
   return (
     <div className="absolute inset-0 overflow-hidden bg-[linear-gradient(#05030c,#140a26_60%,#1d0f33)]">
       <Layer src="/art/street-far.png" x={`calc(-0.15 * ${cam})`} />
@@ -132,8 +136,8 @@ const StreetScene = memo(function StreetScene({ q, standalone = false, children 
       {standalone || (
         <>
           <div
-            className="absolute inset-x-0 top-0 bg-[linear-gradient(#05030ce6,#05030c99_60%,transparent)] px-6 pt-6 pb-16 sm:px-12 sm:pt-10"
-            style={{ opacity: 1 - span(q, 0, 0.1) }}
+            className="pointer-events-none absolute inset-x-0 top-0 bg-[linear-gradient(#05030ce6,#05030c99_60%,transparent)] px-6 pt-6 pb-16 sm:px-12 sm:pt-10"
+            style={{ opacity: 1 - span(q, 0, 32) }}
           >
             <p className="font-pixel text-sm text-lilac-2">{profile.name}</p>
             <h1 className="mt-2 font-pixel text-3xl leading-tight neon-text sm:text-5xl">{profile.handle}</h1>
@@ -142,18 +146,24 @@ const StreetScene = memo(function StreetScene({ q, standalone = false, children 
           </div>
           <div
             className="absolute bottom-6 left-1/2 -translate-x-1/2 font-pixel text-xs text-lilac-2 animate-bob [text-shadow:0_1px_0_#000]"
-            style={{ opacity: 1 - span(q, 0, 0.08) }}
+            style={{ opacity: 1 - span(q, 0, 26) }}
             aria-hidden
           >
             scroll to come in ↓
           </div>
-          <div
-            className="absolute bottom-6 left-1/2 -translate-x-1/2 font-pixel text-xs text-amber animate-bob [text-shadow:0_1px_0_#000]"
-            style={{ opacity: span(q, T.pan[1] - 0.02, T.pan[1] + 0.04) * (1 - span(q, T.dissolve[0] - 0.02, T.dissolve[0] + 0.04)) }}
-            aria-hidden
-          >
-            ▸ come in ↓
-          </div>
+          {onIn && (
+            // for a pointer only: keys and screen readers have the door
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden
+              onClick={onIn}
+              className={`absolute bottom-6 left-1/2 -translate-x-1/2 cursor-pointer font-pixel text-xs text-amber animate-bob [text-shadow:0_1px_0_#000] ${come > 0.5 ? "" : "pointer-events-none"}`}
+              style={{ opacity: come }}
+            >
+              ▸ come in ↓
+            </button>
+          )}
         </>
       )}
     </div>
@@ -338,38 +348,6 @@ function Panel() {
   );
 }
 
-/**
- * Snap: a scroll that stops just short of the door or in the dissolve, while going down, settles on the door pause
- * or on the bar, so neither is left half on screen. Scrolling up is never pulled.
- */
-function useSnaps(ref: RefObject<HTMLElement | null>, reduced: boolean) {
-  useEffect(() => {
-    if (reduced) return;
-    let last = scrollY;
-    let down = false;
-    let timer = 0;
-    const onScroll = () => {
-      if (scrollY !== last) down = scrollY > last;
-      last = scrollY;
-      clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        const el = ref.current;
-        if (!el || !down) return;
-        const top = el.getBoundingClientRect().top + scrollY;
-        const range = el.offsetHeight - innerHeight;
-        const p = (scrollY - top) / range;
-        const snap = SNAPS.find((s) => p > s.from && p < s.to - 0.002);
-        if (snap) scrollTo({ top: top + range * snap.to, behavior: "smooth" });
-      }, 140);
-    };
-    addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      clearTimeout(timer);
-      removeEventListener("scroll", onScroll);
-    };
-  }, [ref, reduced]);
-}
-
 export function Story() {
   return (
     <BarHub>
@@ -413,15 +391,30 @@ const barSceneStill = (
 );
 
 function StoryStage() {
-  const [ref, p] = useScrollProgress<HTMLElement>();
+  const ref = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const { setMuffle, setPlace } = useMixer();
-  const { uiHidden, setUiHidden, talk, setTalk, blinds, room, goRoom } = useHub();
+  const { uiHidden, setUiHidden, talk, setTalk, blinds, room, goRoom, panel: open, label } = useHub();
   const { out, setOutside } = useTipsy();
-  useSnaps(ref, reduced);
+  const { phase, ms, y, enter } = useEntrance(ref, {
+    door: T.door,
+    bar: T.bar,
+    total: SECTION_VH,
+    snapFrom: SNAP_FROM,
+    enterMs: IN.hud[1],
+    leaveMs: OUT.dissolve[1],
+    held: !!open || !!label,
+    disabled: reduced,
+  });
+
+  // how far the bar has taken over from the street, and how far the HUD is up, 0..1
+  const dissolve =
+    phase === "entering" ? span(ms, ...IN.dissolve) : phase === "leaving" ? 1 - span(ms, ...OUT.dissolve) : phase === "bar" ? 1 : 0;
+  const hud =
+    reduced || phase === "bar" ? 1 : phase === "entering" ? span(ms, ...IN.hud) : phase === "leaving" ? 1 - span(ms, ...OUT.hud) : 0;
 
   // The rain is heard muffled once inside, more so with the blinds down; not at all after a blackout, out in it.
-  const inside = reduced ? 1 : Math.round(span(p, ...T.dissolve) * 10) / 10;
+  const inside = reduced ? 1 : Math.round(dissolve * 10) / 10;
   const muffle = out ? 0 : inside * (blinds === "down" ? 1.2 : 1);
   // the drinks wear off faster on the street
   const onStreet = inside < 0.5;
@@ -436,13 +429,41 @@ function StoryStage() {
   const place = out || onStreet ? "street" : room;
   useEffect(() => setPlace(place), [place, setPlace]);
 
-  const hud = reduced ? 1 : span(p, ...T.hudIn);
   // back out on the street the camera goes back to the bar, which is what dissolves into it next time
   const wasOut = useRef(onStreet);
   useEffect(() => {
     if (!wasOut.current && onStreet && room !== "bar") goRoom("bar");
     wasOut.current = onStreet;
   }, [onStreet, room, goRoom]);
+
+  // the door, once the camera has reached it; going in by keys carries the focus on to the dialog
+  const byKey = useRef(false);
+  const comeIn = useMemo(
+    () => () => {
+      byKey.current = !!document.activeElement?.matches(":focus-visible");
+      enter();
+    },
+    [enter],
+  );
+  useEffect(() => {
+    if (phase !== "bar" || !byKey.current) return;
+    byKey.current = false;
+    document.querySelector<HTMLElement>('[data-bar-dialog] button[aria-label="Continue"]')?.focus({ preventScroll: true });
+  }, [phase]);
+  const doorLive = phase === "street" && y >= T.pan[1];
+  const door = useMemo(
+    () => (
+      <Hotspot
+        rect={street.doorRect}
+        label="Come in"
+        tag={<NamePlate tone="action" name="▸ come in" />}
+        onClick={comeIn}
+        live={doorLive}
+        className="transition-[filter] duration-300 hover:drop-shadow-[0_0_8px_#ff5fb8]"
+      />
+    ),
+    [comeIn, doorLive],
+  );
 
   if (reduced) {
     // No timeline: the street, then the bar with its HUD.
@@ -468,29 +489,35 @@ function StoryStage() {
     );
   }
 
-  const streetOn = p < T.dissolve[1];
-  const barOn = p > T.dissolve[0] - 0.04;
+  const streetOn = dissolve < 1;
+  // the bar is put up under the street as you near the door, so its pictures are ready when it shows through
+  const barOn = phase !== "street" || y > T.door - 20;
   return (
     <section ref={ref} data-story="animated" className="relative" style={{ height: `${SECTION_VH}vh` }} aria-label="Outside the bar, then inside">
-      {/* where the bar hold starts: the target of #inside links */}
-      <div id="inside" className="absolute" style={{ top: `${T.hold * (SECTION_VH - 100)}vh` }} aria-hidden />
+      {/* where the bar is: the target of #inside links */}
+      <div id="inside" className="absolute" style={{ top: `${T.bar}vh` }} aria-hidden />
       <div className="sticky top-0 h-screen overflow-hidden bg-bg">
         {barOn && (
-          <GameFrame
-            scene={hud > 0.5 ? barSceneLive : barSceneStill}
-            dialog={dialog}
-            panel={panel}
-            hud={hud}
-            hidden={uiHidden}
-            onHidden={setUiHidden}
-            dialogMode={talk}
-            onDialogMode={setTalk}
-          />
+          <div className="absolute inset-0" inert={phase !== "bar"}>
+            <GameFrame
+              scene={phase === "bar" ? barSceneLive : barSceneStill}
+              // she starts talking as the box comes up, not unseen
+              dialog={hud > 0 ? dialog : null}
+              panel={panel}
+              hud={hud}
+              hidden={uiHidden}
+              onHidden={setUiHidden}
+              dialogMode={talk}
+              onDialogMode={setTalk}
+            />
+          </div>
         )}
         {streetOn && (
-          <div className="absolute inset-0" style={ditherStyle(1 - span(p, ...T.dissolve), 6)}>
+          <div className="absolute inset-0" style={ditherStyle(1 - dissolve, 6)}>
             <TipsyScene>
-              <StreetScene q={Math.min(p, T.dissolve[0] + 0.04)} />
+              <StreetScene q={phase === "street" ? Math.min(y, T.door) : T.door} onIn={comeIn}>
+                {door}
+              </StreetScene>
             </TipsyScene>
           </div>
         )}
