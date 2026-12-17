@@ -1,0 +1,244 @@
+/*
+ * Load and frame-time measurements of the built site: `npm run build`, then `node tools/perf.ts [desktop|phone]`.
+ * It serves `dist/` with `vite preview` and drives an installed Chrome over the DevTools protocol (Node's own
+ * WebSocket, no extra dependencies). The window is visible on purpose: headless Chrome paints in software, so its frame
+ * times say nothing. Leave it in front while it runs. `CHROME` overrides the browser's path.
+ */
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { preview } from "vite";
+
+type Profile = {
+  name: string;
+  width: number;
+  height: number;
+  dpr: number;
+  mobile: boolean;
+  cpu: number;
+  /** Latency in ms and download speed in bytes per second; null: unthrottled. */
+  net: { latency: number; down: number } | null;
+};
+
+const PROFILES: Profile[] = [
+  { name: "desktop", width: 1536, height: 864, dpr: 1.25, mobile: false, cpu: 1, net: null },
+  // a mid-range phone on slow 4G
+  { name: "phone", width: 375, height: 812, dpr: 3, mobile: true, cpu: 4, net: { latency: 150, down: (1.6e6 / 8) | 0 } },
+];
+
+const CHROME = [
+  process.env.CHROME,
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome",
+].find((p) => p && existsSync(p));
+
+/** How long a scene is left alone before its frames are measured. */
+const SETTLE_MS = 25000;
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** A DevTools connection to one page. */
+async function connect(ws: string) {
+  const socket = new WebSocket(ws);
+  await new Promise((ok, fail) => {
+    socket.onopen = ok;
+    socket.onerror = fail;
+  });
+  let id = 0;
+  let session: string | undefined;
+  const pending = new Map<number, { ok: (v: any) => void; fail: (e: Error) => void }>();
+  const listeners: ((method: string, params: any) => void)[] = [];
+  socket.onmessage = (m) => {
+    const msg = JSON.parse(String(m.data));
+    if (msg.id) {
+      const p = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.error) p?.fail(new Error(msg.error.message));
+      else p?.ok(msg.result);
+    } else listeners.forEach((fn) => fn(msg.method, msg.params));
+  };
+  const send = <T = any>(method: string, params: object = {}) =>
+    new Promise<T>((ok, fail) => {
+      pending.set(++id, { ok, fail });
+      socket.send(JSON.stringify({ id, method, params, sessionId: session }));
+    });
+  const { targetId } = await send("Target.createTarget", { url: "about:blank" });
+  session = (await send("Target.attachToTarget", { targetId, flatten: true })).sessionId;
+  return { send, on: (fn: (method: string, params: any) => void) => listeners.push(fn), close: () => socket.close() };
+}
+
+/**
+ * Runs in the page before anything else: notes when the first scene is fully drawn, and records frame gaps while asked
+ * to. A loop that asks for every frame makes the browser recalculate every CSS animation in each, so it stops as soon
+ * as it has nothing to note.
+ */
+const PROBE = `
+  window.__perf = { frames: [], ready: 0, recording: false };
+  let last = 0, running = false;
+  const tick = (now) => {
+    if (__perf.recording && last) __perf.frames.push(now - last);
+    last = now;
+    if (!__perf.ready) {
+      const imgs = [...document.querySelectorAll("img")].filter((i) => /street-/.test(i.src));
+      if (imgs.length >= 3 && imgs.every((i) => i.complete && i.naturalWidth) && !document.querySelector("[data-loader]"))
+        __perf.ready = now;
+    }
+    running = !__perf.ready || __perf.recording;
+    if (running) requestAnimationFrame(tick);
+  };
+  __perf.record = (on) => {
+    __perf.recording = on;
+    last = 0;
+    if (on) __perf.frames = [];
+    if (on && !running) { running = true; requestAnimationFrame(tick); }
+  };
+  running = true;
+  requestAnimationFrame(tick);
+`;
+
+async function run(profile: Profile, url: string) {
+  const dir = mkdtempSync(join(tmpdir(), "perf-"));
+  const chrome = spawn(CHROME!, [
+    "--remote-debugging-port=0",
+    `--user-data-dir=${dir}`,
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-extensions",
+    "--disable-background-timer-throttling",
+    "--disable-renderer-backgrounding",
+    "--disable-backgrounding-occluded-windows",
+    `--window-size=${Math.max(500, profile.width)},${profile.height + 120}`,
+    "about:blank",
+  ]);
+  const portFile = join(dir, "DevToolsActivePort");
+  for (let i = 0; i < 100 && !existsSync(portFile); i++) await sleep(100);
+  await sleep(200);
+  const [port, path] = readFileSync(portFile, "utf8").split("\n");
+  const page = await connect(`ws://127.0.0.1:${port}${path}`);
+  const { send } = page;
+
+  let bytes = 0;
+  let requests = 0;
+  page.on((method, p) => {
+    if (method === "Network.requestWillBeSent" && !p.request.url.startsWith("data:")) requests++;
+    if (method === "Network.loadingFinished") bytes += p.encodedDataLength;
+  });
+  await send("Page.enable");
+  await send("Runtime.enable");
+  await send("Network.enable");
+  await send("Performance.enable");
+  await send("Emulation.setDeviceMetricsOverride", {
+    width: profile.width,
+    height: profile.height,
+    deviceScaleFactor: profile.dpr,
+    mobile: profile.mobile,
+  });
+  if (profile.mobile) await send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await send("Emulation.setCPUThrottlingRate", { rate: profile.cpu });
+  if (profile.net)
+    await send("Network.emulateNetworkConditions", {
+      offline: false,
+      latency: profile.net.latency,
+      downloadThroughput: profile.net.down,
+      uploadThroughput: profile.net.down,
+    });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: PROBE });
+
+  const js = async <T = any>(expression: string) =>
+    (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })).result.value as T;
+  const metrics = async () => {
+    const { metrics } = await send("Performance.getMetrics");
+    return Object.fromEntries(metrics.map((m: { name: string; value: number }) => [m.name, m.value])) as Record<string, number>;
+  };
+  const until = async (expression: string, ms = 90000) => {
+    for (let t = 0; t < ms; t += 100) {
+      if (await js(expression).catch(() => false)) return;
+      await sleep(100);
+    }
+    throw new Error(`timed out waiting for ${expression}`);
+  };
+  /**
+   * Frame gaps and main-thread load while `action` runs. A `still` scene runs it twice, the load first and without the
+   * frame recorder, which would add its own.
+   */
+  const measure = async (name: string, action: () => Promise<unknown>, still = false) => {
+    if (!still) await js(`__perf.record(true)`);
+    const before = await metrics();
+    await action();
+    const after = await metrics();
+    if (still) {
+      await js(`__perf.record(true)`);
+      await action();
+    }
+    await js(`__perf.record(false)`);
+    const frames = (await js<number[]>(`__perf.frames`)).sort((a, b) => a - b);
+    const at = (q: number) => frames[Math.min(frames.length - 1, Math.floor(frames.length * q))]?.toFixed(1);
+    const busy = (after.TaskDuration - before.TaskDuration) / (after.Timestamp - before.Timestamp);
+    console.log(
+      `  ${name.padEnd(8)} frame p50 ${at(0.5)} ms, p95 ${at(0.95)} ms, main thread ${(busy * 100).toFixed(0)}%, ` +
+        `heap ${(after.JSHeapUsedSize / 1e6).toFixed(0)} MB`,
+    );
+  };
+  const load = async (name: string, to: string) => {
+    bytes = 0;
+    requests = 0;
+    await send("Page.navigate", { url: to });
+    await until(`window.__perf?.ready > 0`);
+    const ready = await js<number>(`__perf.ready`);
+    const atReady = { bytes, requests };
+    await sleep(profile.net ? 8000 : 2500);
+    console.log(
+      `  ${name.padEnd(8)} first scene ${(ready / 1000).toFixed(2)} s with ${(atReady.bytes / 1e6).toFixed(2)} MB in ${atReady.requests} requests, ` +
+        `${(bytes / 1e6).toFixed(2)} MB in ${requests} after settling`,
+    );
+  };
+
+  console.log(`${profile.name} (${profile.width}x${profile.height} @${profile.dpr}, CPU x${profile.cpu})`);
+  await load("first", url);
+  await measure("walk", () =>
+    js(`new Promise((done) => {
+      const end = innerHeight * 1.9, t0 = performance.now();
+      const step = () => {
+        const k = Math.min(1, (performance.now() - t0) / 4000);
+        scrollTo({ top: end * k, behavior: "instant" });
+        k < 1 ? requestAnimationFrame(step) : done();
+      };
+      step();
+    })`),
+  );
+  await measure("enter", async () => {
+    await js(`scrollTo({ top: innerHeight * 3, behavior: "instant" })`);
+    await sleep(2000);
+  });
+  // a scene is only comparable once it has settled: the greeting typed, the background loading done
+  await sleep(SETTLE_MS);
+  await measure("bar", () => sleep(5000), true);
+  // on a phone the views are walked one key at a time
+  for (let i = 0; i < (profile.width < 768 ? 5 : 1); i++) {
+    await js(`dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft" }))`);
+    await sleep(600);
+  }
+  await sleep(3000);
+  await measure("arcade", () => sleep(5000), true);
+  await load("repeat", url);
+  await js(`sessionStorage.setItem("bar.tipsy", JSON.stringify({ bac: 0.75, drinks: 4, at: Date.now(), effect: null }))`);
+  await load("again", url);
+  await js(`scrollTo({ top: innerHeight * 3, behavior: "instant" })`);
+  await sleep(SETTLE_MS);
+  await measure("drunk", () => sleep(5000), true);
+
+  await send("Browser.close").catch(() => {});
+  page.close();
+  chrome.kill();
+  await sleep(500);
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+}
+
+if (!CHROME) throw new Error("no Chrome or Edge found; set CHROME to its path");
+const server = await preview({ preview: { port: 4178, strictPort: false }, logLevel: "warn" });
+const url = server.resolvedUrls!.local[0];
+for (const p of PROFILES.filter((p) => !process.argv[2] || p.name === process.argv[2])) await run(p, url);
+await server.close();
