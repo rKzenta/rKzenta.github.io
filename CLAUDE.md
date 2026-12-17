@@ -15,6 +15,11 @@ aesthetic everywhere, inspired by VA-11 Hall-A but with an original bartender (n
 - Nothing on the page can be selected, dragged or long-press saved (`site.css` on `#root`, a `dragstart` stop in `App`):
   give new images `draggable={false}`; text that should be copyable (an e-mail) takes `.selectable`.
 - The page has no scrollbar (`site.css` on `html`); it still scrolls by wheel, touch and keys.
+- A picture's path is a plain string literal (`"/art/x.png"`), never put together from pieces: the build turns every
+  PNG into a lossless WebP with a hashed name and rewrites the literals. A picture the first scenes need goes into
+  `FIRST` in `src/data/preload.ts`.
+- A loop slower than the screen (rain, TV) uses `ticker` (`src/bar/ticker.ts`), not `requestAnimationFrame` that
+  skips frames: that makes the browser recalculate every CSS animation 60 times a second.
 - Every hotspot in a scene has a hover look: `Hotspot`'s corner brackets and tag, plus one of its own (a lift by a
   wall pixel, a neon outline, brighter chalk or picture, a light warming up).
 
@@ -40,6 +45,11 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
 
 ## Layout
 
+- `src/boot.ts`: the entry. Puts up `src/loader/screen.ts` (a canvas skyline lighting up, its windows the progress, the
+  sign last; no React, no stylesheet), loads the app and `FIRST` (street and bar pictures, `src/data/preload.ts`),
+  mounts the app under it (`main.tsx` `mount`), dithers the screen away, then loads `LATER` (arcade, counter view).
+  15 s at most; nothing visible if it takes under 0.2 s; a reload restores the scroll (`bar.scroll`). `?loader` in dev
+  slows it down to be seen.
 - `src/bar/`: the shared neon bar kit. **Source of truth**; `NeoDock/site/src/bar/` is a copy, keep them in step.
   - `bar.css`: Tailwind `@theme` (colors, fonts, keyframes) and utilities (`neon-text`, `neon-box`, `neon-glow`,
     `scanlines`, `pixelated`), rain, the whip-pan (`whipping` smear, `[data-whip-lead]`), the drink effects (scene sway and vignette from `--bac`, ghost drift
@@ -382,6 +392,14 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     400 / 370 px for the 200 / 185 px slots on the 384-high street, 450 px over the 341-high bar wall. Its slot
     (`scenes.ts`) is in scene pixels, so changing the sprite does not move it. The poses are relit for the dark scenes
     (`generate.py relight`, `RELIGHT_*` prompts) and pixelated with `pixelate.py <in> <out> <height> 96 --tone=1.1`.
+
+## Build and performance tools
+
+- `tools/vite-art.ts` (Vite plugin): the WebP pictures (needs `sharp`; a picture's pixels are compared, the build fails
+  if they differ; cached in `node_modules/.cache/art`, which the deploy workflow keeps), `avatar.png` kept as is;
+  `virtual:art` exports their sizes for the loader.
+- `node tools/perf.ts [desktop|phone]` after `npm run build`: bytes, time to the first scene, frame times and main
+  thread load in a visible Chrome. Numbers in [`docs/roadmap/20-loading-performance.md`](docs/roadmap/20-loading-performance.md).
 
 ## Project stats (`tools/stats.ts`)
 

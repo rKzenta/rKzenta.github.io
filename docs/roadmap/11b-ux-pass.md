@@ -20,7 +20,7 @@ Part of the roadmap, see [README](README.md) for the decisions and the phase ord
 - [ ] Hotspot reveal (Space held, `?` button); many plates at once must not cover each other
 - [ ] The decorative show cocktails on the display shelf: leave as decor, or give each a line of hers
 - [ ] Hidden semantic text, JSON-LD, OG image
-- [ ] Lazy loading of the arcade, a first-load budget
+- [x] Lazy loading of the arcade, a first-load budget (done in [phase 20](20-loading-performance.md))
 - [ ] Tab order
 - [ ] Final pass: a first-visit test with someone who hasn't seen the site (projects and contacts in 30 s?), phone,
       reduced motion, Lighthouse accessibility ≥ 90

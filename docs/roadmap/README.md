@@ -33,7 +33,7 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 11 | [11-ux-readability.md](11-ux-readability.md) | name plates, bottle, bar tool and cocktail redesign | all | done |
 | 13 | [13-counter-art.md](13-counter-art.md) | rendered counter close-ups (glasses, shakers, menu, her over the counter) | 11 (glasses match) | done |
 | 19 | [19-auto-transition.md](19-auto-transition.md) | the transition from the street into the bar plays by itself | — | done |
-| 20 | [20-loading-performance.md](20-loading-performance.md) | first load, caching, asset compression, performance, light mode | — | todo |
+| 20 | [20-loading-performance.md](20-loading-performance.md) | first load, caching, asset compression, performance, light mode | — | done |
 | 21 | [21-counter-scenes-rethink.md](21-counter-scenes-rethink.md) | menu, business card and shot scenes, second look (discuss first) | 13 | todo |
 | 22 | [22-card-animation.md](22-card-animation.md) | taking a business card, animated | 21 | todo |
 | 23 | [23-snake-swipes.md](23-snake-swipes.md) | swipe controls in Memory Leak | — | todo |
@@ -116,6 +116,9 @@ touches the kit; remove it once copied. Planned: `PixelWeather` (12).
 - `arcade/Attract.tsx`, `TipsyScene.tsx`: the canvas fineness and the ghost's drift follow the scene's grid (512 or
   1024 px wide) (phase 17).
 
+- `ticker.ts` (new): a slow animation loop that asks for a frame only when one is due; `PixelRain.tsx`, `LensRain.tsx`
+  and `Tv.tsx` use it (phase 20).
+- `bar.css`: `--font-jp` removed (phase 20).
 - `PoseSprite.tsx`: `useBlink` is exported (phase 13).
 - `TipsyScene.tsx`: `TipsyGhost` also takes a single picture, `ScenePicture` (phase 13).
 

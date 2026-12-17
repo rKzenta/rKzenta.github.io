@@ -21,10 +21,61 @@ copies `public/` as it is, so publishing does not compress or convert any pictur
 Takes over the lazy loading and first-load budget item of [phase 11b](11b-ux-pass.md).
 
 ## Checklist
-- [ ] Baseline measured: bytes, time to first scene, frame time
-- [ ] Loading screen and preload order
-- [ ] Lossless picture compression
-- [ ] Caching decided, and built if it pays off
-- [ ] Hot spots optimized
-- [ ] Light mode, the benchmark and the switch
-- [ ] Measured again against the baseline
+- [x] Baseline measured: bytes, time to first scene, frame time
+- [x] Loading screen and preload order
+- [x] Lossless picture compression
+- [x] Caching decided: no service worker for now (user, 2026-12-17); measure a repeat visit on the live site first
+- [x] Hot spots optimized
+- [ ] Light mode, the benchmark and the switch (deferred, user 2026-12-17: try a real phone first)
+- [x] Measured again against the baseline
+
+## Measurements
+
+`node tools/perf.ts` against `vite preview`, on a 60 Hz desktop. "Phone" is 375x812 at 3x, CPU slowed 4x, 1.6 Mbit/s
+with 150 ms latency.
+
+Baseline (2026-12-17):
+
+| | desktop | phone |
+|---|---|---|
+| First scene | 0.17 s, 2.24 MB, 12 requests | 12.33 s, 2.25 MB, 12 requests |
+| Repeat visit (local server, so no real revalidation cost) | 0.06 s | 0.73 s |
+| Frame p95: walk / into the bar / bar / arcade / drunk | 33 / 17 / 17 / 17 / 34 ms | 17 / 100 / 18 / 36 / 19 ms |
+| Main thread busy: walk / bar / drunk | 66 / 27 / 56 % | 83 / 66 / 80 % |
+
+Built: `public/art` 6.7 MB, CSS 244 kB (106 kB gzip, mostly the unused DotGothic16 font faces), JS 442 kB (144 kB gzip).
+
+Hot spots (2026-12-17). The rain and the TV ran `requestAnimationFrame` loops that skipped frames, which still made the
+browser recalculate every CSS animation 60 times a second; they now ask for a frame only when one is due
+(`src/bar/ticker.ts`). Main thread busy on the phone profile without the network limit, two runs, before -> after:
+
+| Scene | Before | After |
+|---|---|---|
+| Street, idle | 61-66 % | 12-18 % |
+| Street, walking | 85-89 % | 64-66 % |
+| Bar, greeting typing | 20-36 % | 9-16 % |
+| Bar, settled | 13-18 % | 13-16 % |
+| Arcade, settled | 8-15 % | 3-4 % |
+| Bar, drunk | 25-32 % | 19-24 % |
+
+Not rendering the off-screen room with `content-visibility: hidden` was tried and dropped: it made the bar much heavier
+(15 % -> 66 %). Measure only once a scene has settled; the first seconds after entering it vary wildly.
+
+After (2026-12-17):
+
+| | desktop | phone |
+|---|---|---|
+| First scene (the street and the bar ready) | 1.14 s, 2.48 MB | 10.23 s, 1.55 MB |
+| Repeat visit (local HTTP/1.1 server) | 0.66 s, 103 requests | 3.80 s, 103 requests |
+| Frame p95: walk / into the bar / bar / arcade / drunk | 18 / 18 / 18 / 18 / 19 ms | 18 / 18 / 18 / 18 / 18 ms |
+| Main thread busy: walk / bar / drunk | 22 / 9 / 45 % | 81 / 17 / 35 % |
+
+Built: `public/art` 2.9 MB as WebP, CSS 90 kB, the loading screen's script 11 kB.
+
+The baseline's frame and load rows are not comparable with these: the script then recorded frames all the time (which
+itself made the page busy) and did not wait for a scene to settle. The before/after under Hot spots is the fair one.
+
+Left open: the repeat visit got slower on the local server because there are now about 100 pictures to revalidate
+(they are all preloaded). GitHub Pages serves over HTTP/2 and trusts them for 10 minutes; if a repeat visit on the live
+site is slow, build the service worker: cache first for the hashed files, network first for the page, only `/`,
+`/assets/` and `/art/` (other projects' pages share the origin), old files dropped once every old tab is closed.
