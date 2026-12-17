@@ -1007,3 +1007,205 @@ BOTTLES_LABELS = {
         "little crest, catching the light with one bright pixel; a gold foil neck band on the strong bottles. No words."
     ),
 }
+
+# Phase 21: the counter scene again. Eight framings, one cheap draft each (generate.py counter2); refs: the bar as it
+# is now (ref-bar.png) and her up close (ref-vesper.png).
+COUNTER2 = (
+    "Draw a NEW view inside the same bar as the first input image, in exactly the same art style, the same pixel size "
+    "(chunky pixels as on a 512x341 canvas), the same violet-plum, magenta, amber and teal palette and the same "
+    "lighting: highly detailed pixel art in the style of late-80s Japanese PC-98 adventure games and modern cyberpunk "
+    "pixel art, small crisp pixels, hard pixel edges, no anti-aliasing, no blur, ordered dithering. The counter is the "
+    "same dark lacquered counter with a glowing pink edge, not a golden one. Behind the bartender the same bar is "
+    "recognisable: the bottle shelves, the lit display shelf, the neon signs, the brick wall. The bartender is the "
+    "woman of the second input image. " + SAME +
+    "The part of the counter nearest to us is EMPTY: a menu, a business card and six shot glasses will be placed there "
+    "later. No other people, no readable letters, numbers or words anywhere. The image is filled edge to edge. "
+)
+COUNTER2_DIRS = {
+    "stool": (
+        "Framing: from a bar stool, facing her straight on, a level horizon. The counter top fills the lower 40 percent "
+        "of the image in a gentle one-point perspective; she stands behind it, waist up, a little left of the middle, "
+        "looking at us with a calm half-smile."
+    ),
+    "lean": (
+        "Framing: a close shot, a level horizon. She leans on the counter with her forearms, face close and large, "
+        "chin slightly lowered, looking straight at us with a sly smile; the counter top fills the lower third."
+    ),
+    "high": (
+        "Framing: the camera higher than a sitting guest, looking down but with a level, symmetrical counter. The "
+        "counter top fills the lower 60 percent of the image; she stands beyond its far edge, waist up, small enough "
+        "to fit with her whole head, looking up at us."
+    ),
+    "corner": (
+        "Framing: a three-quarter view of the corner of the counter, a deliberate cinematic diagonal: the counter turns "
+        "a corner and recedes to one side. She stands behind it at one third of the width, turned slightly toward us; "
+        "the wide near part of the counter is free."
+    ),
+    "pov": (
+        "Framing: first person of a guest sitting at the counter. The near edge of the counter runs across the bottom "
+        "with its padded brass-railed lip; at the far left and right edges a cork coaster and a napkin holder frame the "
+        "view. She stands across the counter, waist up, in the middle."
+    ),
+    "along": (
+        "Framing: from the end of the counter, looking along it: the counter runs away into the depth, lit by a row of "
+        "hanging pendant lamps, bottle shelves along one side. She stands behind it in the middle distance, waist up, "
+        "turned toward us; the near end of the counter is wide and free."
+    ),
+    "tabletop": (
+        "Framing: looking down at the counter top from almost straight above the guest's side: the lacquered wood fills "
+        "nearly the whole image, with neon reflections. At the top edge only her white-gloved hands, forearms and the "
+        "lower part of her waistcoat are visible, hands resting on the counter. Her face is out of the frame."
+    ),
+    "spotlight": (
+        "Framing: facing her, a level horizon, very dark and tense, as before a game of roulette: a single hanging lamp "
+        "throws a cone of warm light onto the middle of the counter top in the lower half; she stands behind it half in "
+        "shadow, lit from below, the bar barely visible around her."
+    ),
+}
+
+# Phase 21: the pieces of the three close-ups, each drawn apart so the real bar stays behind them (generate.py
+# counter3). Value: (reference pictures in out/, prompt, size).
+_SPRITE = (
+    "Pixel art sprite in exactly the art style, pixel size, palette and neon lighting of the input images: small crisp "
+    "pixels, hard edges, no anti-aliasing, no blur, ordered dithering. The background is one perfectly flat pure green "
+    "#00FF00, with no shadow, no gradient and no glow on it. No letters, numbers or words. "
+)
+_HER = _SPRITE + "The bartender of the input images, alone. " + SAME
+COUNTER3 = {
+    "her-lean": (
+        ["draft-counter2-lean.png", "ref-vesper.png"],
+        _HER + "Redraw only her from the first image, the same pose: leaning on a counter with both forearms, hands "
+        "folded, face close, sly smile, looking at us. No counter, no room: the figure ends with a straight horizontal "
+        "cut just under her forearms and hands.",
+        "1536x1024",
+    ),
+    "her-menu": (
+        ["draft-counter2-pov.png", "ref-vesper.png"],
+        _HER + "Redraw only her from the first image, the same pose: standing straight, waist up, gloved hands folded "
+        "in front of her, calm half-smile. No counter, no room: the figure ends with a straight horizontal cut just "
+        "under her hands.",
+        "1024x1536",
+    ),
+    "hands-shots": (
+        ["draft-counter2-tabletop.png"],
+        _SPRITE + "A sprite sheet of three pictures of the same bartender's torso without the head, seen from above and "
+        "in front as in the input: black waistcoat, lilac-lit shirt sleeves rolled up, bare forearms, white gloves. "
+        "Three rows with wide green gaps between them: (1) both hands folded and at rest; (2) one hand slid forward "
+        "toward us, fingers on something flat, the other at rest; (3) both hands clasped tight, knuckles up, tense. "
+        "Same scale and width in all three; no counter drawn.",
+        "1024x1536",
+    ),
+    "counter-front": (
+        ["draft-counter2-pov.png"],
+        _SPRITE + "Only the near bar counter of the input image, seen from the guest's side, spanning the whole width "
+        "from the left edge to the right edge: a dark plum lacquered wood top in gentle one-point perspective, a thin "
+        "glowing pink line along its far edge, a padded front lip with a brass rail at the bottom. MATTE: absolutely no "
+        "reflections, no streaks of light, no objects. It fills the lower 45 percent of the picture; everything above "
+        "it is flat green.",
+        "1536x1024",
+    ),
+    "counter-top": (
+        ["draft-counter2-tabletop.png"],
+        "Pixel art in exactly the style, pixel size and palette of the input. A dark plum lacquered wooden bar counter "
+        "top seen from straight above, filling the whole picture edge to edge: planks running left to right, fine wood "
+        "grain, a few small scratches and a ring left by a glass. MATTE and evenly dim: absolutely no reflections, no "
+        "streaks or spots of light, no objects, no people.",
+        "1536x1024",
+    ),
+    "shots": (
+        ["draft-counter2-tabletop.png"],
+        _SPRITE + "A sprite sheet of seven shot glasses seen from high above at an angle, all the same size, in one "
+        "row of four and one row of three with wide green gaps: six thick glasses full of drink, each a different "
+        "colour (pink, violet, teal, amber, green, pale rose), and one empty glass turned upside down.",
+        "1536x1024",
+    ),
+    "menu": (
+        ["draft-counter2-pov.png"],
+        _SPRITE + "A sprite sheet of a bar menu seen straight on, three objects apart with wide green gaps: (1) the "
+        "closed menu, a tall dark violet leather cover with gold metal corners and a small gold cocktail emblem; (2) "
+        "one tall blank page of the open menu, dark parchment with a thin gold frame and the leather edge around it; "
+        "(3) the thin side edge of the closed menu showing its stacked pages. No writing.",
+        "1536x1024",
+    ),
+    "fingers": (
+        ["ref-bar.png"],
+        _SPRITE + "Two hands of the guest holding something up from below, seen from behind it: only dark silhouettes, "
+        "almost black plum, with a thin neon pink rim light on one side. One picture of a left thumb and fingertips "
+        "curling over an edge, one of a right thumb, far apart. Large and simple shapes; no sleeves, no skin detail.",
+        "1536x1024",
+    ),
+    "card-holder": (
+        ["draft-counter2-pov.png"],
+        _SPRITE + "Two objects apart with a wide green gap, seen from the guest's side slightly above: (1) a brass "
+        "business card holder with a thick stack of blank cream cards standing in it; (2) one blank cream business "
+        "card seen straight on, flat, with a thin violet border.",
+        "1536x1024",
+    ),
+}
+
+# The card handed over, three frames of the lean with room for a full arm (ref-lean-wide.png: her small and left on
+# green, generate.py counter3 refs). Two variants each. The accepted pictures of the card close-up are in
+# sheets/closeup/, cut by closeup.py.
+_REACH = (
+    "The first image shows the same bartender leaning on a counter, placed small with free green space to her right "
+    "and below. Redraw HER in that free space in a new pose, at exactly the same scale, the same face, hair and "
+    "clothes. She reaches with HER WHOLE BODY: you must move her shoulder, torso and head with the arm, not only the "
+    "hand. Her arm has natural adult proportions, never short or stubby: from shoulder to fingertips it is longer "
+    "than twice the height of her head, with an upper arm, an elbow and a full forearm. Five fingers. No card, no "
+    "holder, no counter and no other objects are drawn. Her other forearm rests flat on the counter. Pose: "
+)
+COUNTER3.update({
+    "her-take": (
+        ["ref-lean-wide.png", "ref-vesper.png"],
+        _HER + _REACH + "the arm on the RIGHT side of the picture is stretched almost straight out to the right along "
+        "the counter, its shoulder pushed out after it, thumb and forefinger pinching at counter height far to the "
+        "right, as if taking the top card out of a holder; her head tilts and she glances that way with a smile.",
+        "1536x1024",
+    ),
+    "her-slide-near": (
+        ["ref-lean-wide.png", "ref-vesper.png"],
+        _HER + _REACH + "the arm on the RIGHT side of the picture has its elbow out and bent, two gloved fingertips "
+        "pressed flat on the counter just in front of her, a little to the right (on a card that will be added "
+        "later); she looks at us.",
+        "1536x1024",
+    ),
+    "her-slide-far": (
+        ["ref-lean-wide.png", "ref-vesper.png"],
+        _HER + _REACH + "the arm on the RIGHT side of the picture is stretched straight FORWARD toward the viewer and "
+        "a little to the right, sliding something across the counter to us: the arm is seen in perspective, the hand "
+        "noticeably larger because it is nearer, two fingertips pressed flat, the hand well below the level of her "
+        "other forearm, near the bottom of the picture; that shoulder drops forward, she looks at us, smiling.",
+        "1536x1024",
+    ),
+})
+# The guest's gloves: the precision model, after photographs of fitted leather gloves (out/ref-glove-1..5.png; other
+# people's pictures, so not committed). The accepted gloves are the pose references.
+_PHOTOS = (
+    "The other images are photographs showing how a fitted leather glove is really cut, stitched and creased; take only "
+    "the glove's construction from them, never their backgrounds, people, clothes or watch. The glove: thin black lamb "
+    "leather fitted close to a slim hand, the three stitched lines on the back of the hand, a seam running along the "
+    "side of every finger, soft folds where the fingers bend and at the palm, a short stitched cuff at the wrist. Every "
+    "fingertip is closed rounded leather with its seam: a glove has NO fingernails, no nail shape and no oval highlight "
+    "on a tip. It reads as black, with violet and magenta reflections of the bar and a thin neon pink rim light on one "
+    "side, so it stays visible on a dark counter. Above the cuff, the edge of a dark coat sleeve; wrist and sleeve go "
+    "down and leave the picture through the BOTTOM edge, not through a side. "
+)
+_REFS = [f"ref-glove-{i}.png" for i in range(1, 6)]
+COUNTER3.update({
+    "glove-hold-final": (
+        ["../sheets/closeup/glove-hold.png", "../sheets/closeup/her-lean.png", *_REFS],
+        _SPRITE + "Redraw the first image as finished pixel art, keeping its framing, its pose (a right hand holding a "
+        "card from below, thumb across the lower right corner) and the flat pure blue #0000FF rectangle of the card "
+        "exactly where and as large as it is, with no shading or drawing on the card. Pixel style and pixel size as in "
+        "the first two images. " + _PHOTOS,
+        "1024x1536",
+    ),
+    "glove-reach-final": (
+        ["../sheets/closeup/glove-reach.png", "../sheets/closeup/glove-hold.png", *_REFS],
+        _SPRITE + "Redraw the first image as finished pixel art, keeping its framing and pose (a right hand reaching "
+        "forward and up to pick a card off a counter, fingers slightly apart, no card drawn). The glove and the sleeve "
+        "are EXACTLY the ones of the second image: same leather, stitching, cuff, colours and pixel style; its blue "
+        "rectangle is not part of this picture. " + _PHOTOS,
+        "1024x1536",
+    ),
+})

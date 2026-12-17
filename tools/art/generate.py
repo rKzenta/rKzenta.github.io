@@ -15,6 +15,8 @@ Needs OPENAI_API_KEY in the environment. Raw results go to tools/art/out/ (not c
     python tools/art/generate.py crowd | crowd final <variant>   (the guests' sprite sheet, phase 10, then crowd.py)
     python tools/art/generate.py arcade-juno | arcade-juno turn <v> | arcade-juno raise <v | turn-v>   (Juno drawn into the arcade; crowd.py cuts her)
     python tools/art/generate.py counter | counter-sheet | counter final <v> | counter-sheet final <v> | counter-her [draft v] | counter-blink <v> | flat-menu | flat-card   (phase 13)
+    python tools/art/generate.py counter2 refs | counter2 [dir...]   (phase 21: the counter scene again, one draft per framing)
+    python tools/art/generate.py counter3 refs | counter3 [name...]   (phase 21: the close-ups' pieces, then closeup.py)
     python tools/art/generate.py glasses | glasses final | glasses-fill   (phase 13, the project glasses)
     python tools/art/generate.py walk-cycle(the passer-by's four walking frames, then slice.py --sheet and crowd.py)
     python tools/art/generate.py bar-sheets [bottles|tools|showpieces...] | bar-sheets final <sheet>=<v>...   (phase 11a sprite sheets, then slice.py --sheet)
@@ -97,6 +99,41 @@ def edit(refs, prompt, name, size="1024x1536", quality="high", background="trans
                      f'Content-Type: image/png\r\n\r\n'.encode() + ref.read_bytes() + b"\r\n")
     parts.append(f"--{boundary}--\r\n".encode())
     return _save(_post(f"{API}/edits", b"".join(parts), f"multipart/form-data; boundary={boundary}"), name)
+
+
+def counter2_refs():
+    """The bar as it is now (her in it) and her up close, from the committed art, scaled up without smoothing."""
+    from PIL import Image
+    art = ART.parent.parent / "public" / "art"
+    wall = Image.open(ART / "layers" / "bar-back.png").convert("RGBA")
+    her = Image.open(art / "bartender" / "talk.png").convert("RGBA")
+    counter = Image.open(art / "bar-counter.png").convert("RGBA")
+    # as on the site: 66% of the wall's height, her foot 16% above the bottom, centred at 34.5%
+    tall = round(wall.height * 0.66)
+    body = her.resize((round(her.width * tall / her.height), tall), Image.Resampling.NEAREST)
+    wall.alpha_composite(body, (round(wall.width * 0.345 - body.width / 2), round(wall.height * 0.84) - tall))
+    wall.alpha_composite(counter, (0, wall.height - counter.height))
+    close = Image.new("RGBA", her.size, (26, 11, 34, 255))
+    close.alpha_composite(her)
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, img, k in (("ref-bar", wall, 3), ("ref-vesper", close, 3)):
+        img.resize((img.width * k, img.height * k), Image.Resampling.NEAREST).convert("RGB").save(OUT / f"{name}.png")
+        print("saved", OUT / f"{name}.png")
+
+
+def counter3_refs():
+    """Her leaning, small and to the left on flat green, so a redrawn arm has room to its right and below."""
+    from PIL import Image
+    from pixelate import key_out
+    her = key_out(Image.open(ART / "sheets" / "closeup" / "her-lean.png"))
+    her = her.crop(her.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox())
+    tall = 600
+    her = her.resize((round(her.width * tall / her.height), tall), Image.Resampling.LANCZOS)
+    canvas = Image.new("RGBA", (1536, 1024), (0, 255, 0, 255))
+    canvas.alpha_composite(her, (560 - her.width // 2, 660 - tall))
+    OUT.mkdir(parents=True, exist_ok=True)
+    canvas.save(OUT / "ref-lean-wide.png")
+    print("saved", OUT / "ref-lean-wide.png")
 
 
 def main(argv):
@@ -237,6 +274,31 @@ def main(argv):
                 list(pool.map(lambda n: edit([ref], prompts.ARCADE + prompts.ARCADE_DIRS[n], f"draft-arcade-{n}",
                                              size="1536x1024", quality=DRAFT_QUALITY, model=DRAFT_MODEL,
                                              background="opaque"), names))
+    elif cmd == "counter2":
+        # Phase 21: the counter scene again, one cheap draft per framing (draft-counter2-<dir>.png).
+        if args[:1] == ["refs"]:
+            return counter2_refs()
+        refs = [OUT / "ref-bar.png", OUT / "ref-vesper.png"]
+        names = args or list(prompts.COUNTER2_DIRS)
+        with ThreadPoolExecutor(len(names)) as pool:
+            list(pool.map(lambda n: edit(refs, prompts.COUNTER2 + prompts.COUNTER2_DIRS[n], f"draft-counter2-{n}",
+                                         size="1536x1024", quality=DRAFT_QUALITY, model=DRAFT_MODEL,
+                                         background="opaque"), names))
+    elif cmd == "counter3":
+        # Phase 21: the close-ups' pieces on flat green (draft-counter3-<name>.png).
+        if args[:1] == ["refs"]:
+            return counter3_refs()
+
+        def one(n):
+            refs, prompt, size = prompts.COUNTER3[n]
+            final = n.endswith("-final")
+            twice = n in ("her-take", "her-slide-near", "her-slide-far")
+            edit([OUT / r for r in refs], prompt, f"draft-counter3-{n}", size=size,
+                 quality="high" if final else DRAFT_QUALITY, model=MODEL if final else DRAFT_MODEL,
+                 background="opaque", n=2 if final or twice else 1)
+        names = args or list(prompts.COUNTER3)
+        with ThreadPoolExecutor(len(names)) as pool:
+            list(pool.map(one, names))
     elif cmd == "arcade-shelf":
         # the full-width recess over the sofa: scene-arcade-shelf-<light>.png, edits of scene-arcade-niche.png
         names = args or list(prompts.ARCADE_SHELF_LIGHT)
