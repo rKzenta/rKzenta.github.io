@@ -1,0 +1,158 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { useReducedMotion } from "../../bar/useScrollProgress";
+import counterArt from "./art/counter-front.png";
+import meta from "./art/poses.json";
+import { between, clamp01, G, HER_X, lerp, part, Reflections, ROOM_HEAD, standing, WallSpace, type Camera, type StageView } from "./stage";
+
+/*
+ * Dev only (roadmap phase 21): what the card and the menu share. One clock brings the room into a close-up: the camera
+ * pushes in, the bar's counter grows a little, the one you lean on is laid under it and falls into place, and she leans
+ * down on it. Leaving has its own clock and takes each of them back.
+ */
+
+/** Her frames, all on one canvas: leaning, reaching to the holder, pressing something down near her, pushing it to you. */
+const FRAMES = import.meta.glob<string>("./art/her-{lean,take,near,far}.png", { eager: true, import: "default" });
+export type Pose = "lean" | "take" | "near" | "far";
+const frame = (pose: Pose) => FRAMES[`./art/her-${pose}.png`];
+
+/** Her head in the idle pose, sprite px: the close-up frames of height 340 have it as big. */
+const HEAD = 175;
+/** The row of the counter's edge on the bar wall. */
+export const EDGE_ROW = 261;
+const FRONT_H = 97;
+/** How much the bar's counter grows before it falls: its top corners, cut 19 px in, then stand off the screen. */
+const BAR_GROWTH = 1.13;
+
+/** A move that starts at once and settles: things in a hand don't wait for it. */
+export const quick = (ms: number, a: number, b: number) => 1 - (1 - clamp01((ms - a) / (b - a))) ** 3;
+
+/** Where the pointer is, -1..1 from the middle of the screen, for the parallax. */
+export function usePointer() {
+  const reduced = useReducedMotion();
+  const [at, setAt] = useState<[number, number]>([0, 0]);
+  useEffect(() => {
+    if (reduced) return;
+    const on = (e: PointerEvent) => setAt([(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1]);
+    addEventListener("pointermove", on);
+    return () => removeEventListener("pointermove", on);
+  }, [reduced]);
+  return at;
+}
+
+/** The close-up's final framing: the camera, the counter's edge on the screen, and her `k` screen px per sprite px. */
+export function framing(camera: Camera, edge: number, k: number) {
+  const her = meta.her;
+  const bottom = edge + 6 * camera.s;
+  const box = { left: camera.x + HER_X * camera.s - her.mid * k, top: bottom - her.base * k, w: her.w * k, h: her.h * k };
+  /** A point of her canvas on the screen. */
+  const tip = ([x, y]: number[]) => [box.left + x * k, box.top + y * k] as const;
+  return { camera, edge, k, box, tip };
+}
+export type Framing = ReturnType<typeof framing>;
+
+/** What the room does at `ms` of the way in and `u` of the way out. */
+export function room(ms: number, u: number) {
+  // the push in: the wall, the counter and she all move at their own rate; leaving takes each of them back
+  const p = part(ms, 80, 700) * (1 - part(u, 450, 1150));
+  // she leans in only once the counter has come up over her, and straightens while it still covers her. Poses cut,
+  // as in the room: a dissolve between two drawings of her reads as a ghost
+  const herIn = ms >= 790 && u < 425;
+  // the bar's counter grows a little first, just past both sides of the screen; only then is the one you lean on laid
+  // under it, so nothing of it shows round the bar's cut corners. Then the grown one falls away. Leaving runs the
+  // other way round
+  const grow = part(ms, 0, 260) * (1 - part(u, 800, 1180));
+  const drop = part(ms, 280, 700) * (1 - part(u, 450, 800));
+  const under = ms >= 280 && u < 800;
+  // the room dims only behind her: not before she is in front of it, and it is light again before she goes back
+  const dim = 0.28 * part(ms, 800, 1100) * (1 - part(u, 100, 420));
+  return { p, herIn, grow, drop, under, dim, moved: p > 0 || grow > 0 };
+}
+
+/** The camera on its way to `end`, and her head walking from the room's figure to the lean frames. */
+export function walk(W: number, H: number, end: Framing, p: number, [px, py]: [number, number], pan = 0) {
+  const stand = standing(W, H);
+  const her = meta.her;
+  const pushed = between(stand, end.camera, p);
+  // the wall behind her drifts against the pointer
+  const camera = { s: pushed.s, x: pushed.x - pan - Math.round(px * 6 * p), y: pushed.y - Math.round(py * 4 * p) };
+  // her head is where the room's figure walks to, and what the lean frames are placed by
+  const roomHead = [pushed.x + ROOM_HEAD.x * pushed.s, pushed.y + ROOM_HEAD.y * pushed.s];
+  const headX = lerp(roomHead[0], end.box.left + her.headX * end.k, p);
+  const headY = lerp(roomHead[1], end.box.top + her.headY * end.k, p);
+  const head = lerp(ROOM_HEAD.size * pushed.s, HEAD * (300 / 340) * end.k, p);
+  return { stand, pushed, camera, headX, headY, head, pan };
+}
+
+export type Moment = ReturnType<typeof room> & ReturnType<typeof walk>;
+
+/** How the lab's one wall stands under a close-up. */
+export function roomView(m: Moment): StageView {
+  return {
+    camera: m.camera,
+    gone: m.moved ? 1 : 0,
+    her: !m.herIn,
+    dim: m.dim,
+    head: m.p > 0 ? { x: m.headX - m.pan, y: m.headY, size: m.head } : undefined,
+  };
+}
+
+/** A thing of the bar's counter drawn again where the bar has it, by its box in percent of the wall. */
+export function BarThing({ rect, src }: { rect: { x: number; y: number; w: number; h: number }; src: string }) {
+  return <img src={src} alt="" draggable={false} className="pixelated absolute" style={{ left: `${rect.x}%`, top: `${rect.y}%`, width: `${rect.w}%`, height: `${rect.h}%` }} />;
+}
+
+/**
+ * The counter you lean on, the bar's own one falling away in front of it, and her. `children` lie on the counter, under
+ * her hands; `onBar` stands on the bar's counter and goes down with it. `wide` is how far the screen's content reaches
+ * past its right edge, for a camera that pans.
+ */
+export function CloseRoom({ W, H, m, end, pose, wide = 0, onBar, children }: { W: number; H: number; m: Moment; end: Framing; pose: Pose; wide?: number; onBar?: ReactNode; children?: ReactNode }) {
+  const { p, herIn, grow, drop, under, moved, stand, pushed, camera, headX, headY, head, pan } = m;
+  const her = meta.her;
+  const edge = lerp(stand.y + EDGE_ROW * stand.s, end.edge, p);
+  const lk = head / (HEAD * (300 / 340));
+  const herBox = { left: headX - her.headX * lk, top: headY - her.headY * lk, width: her.w * lk, height: her.h * lk };
+  const newS = end.camera.s * lerp(1.15, 1, p);
+  const herAt = pushed.x + HER_X * pushed.s;
+
+  // the bar's own counter once more, pixel for pixel over itself, so it can fall away above the new one
+  const scale = lerp(1, BAR_GROWTH, grow);
+  const sink = drop * (H - edge + 91 * camera.s);
+  const counterRows = `inset(${(EDGE_ROW / G.h) * 100}% 0 0 0)`;
+
+  return (
+    <div className="absolute inset-0" style={{ translate: `${-pan}px 0` }}>
+      {/* mounted all along, so nothing is decoded on the frame it is first shown */}
+      <div className="absolute inset-0" style={{ visibility: under ? "visible" : "hidden" }}>
+        {/* under the rail, where a tall screen runs on */}
+        <div className="absolute bottom-0 bg-[#12061c]" style={{ left: 0, right: -wide, top: edge + (FRONT_H - 1) * newS }} />
+        <div className="absolute top-0 left-0 origin-top-left" style={{ width: G.w, height: FRONT_H, transform: `translate(${herAt - HER_X * newS}px, ${edge}px) scale(${newS})` }}>
+          <img src={counterArt} alt="" draggable={false} className="pixelated absolute top-0 left-0 max-w-none" style={{ width: G.w, height: FRONT_H }} />
+          <Reflections edge={262} h={58} style={{ top: 3 }} />
+        </div>
+      </div>
+      <div className="absolute inset-0" style={{ visibility: moved && drop < 1 ? "visible" : "hidden", translate: `0 ${sink}px` }}>
+        <WallSpace W={W} H={H} camera={pushed}>
+          <div
+            className="absolute inset-0"
+            style={{ transform: scale > 1 ? `scale(${scale})` : undefined, transformOrigin: `${(HER_X / G.w) * 100}% ${(EDGE_ROW / G.h) * 100}%` }}
+          >
+            <img src="/art/bar-counter.png" alt="" draggable={false} className="pixelated absolute bottom-0 left-0 w-full" />
+            {onBar}
+            {/* the room's scanlines, over the counter only */}
+            <div className="absolute inset-0 bg-[repeating-linear-gradient(to_bottom,rgb(255_255_255/0.035)_0_1px,transparent_1px_3px)]" style={{ clipPath: counterRows }} />
+          </div>
+        </WallSpace>
+      </div>
+
+      <div
+        className="absolute rounded-[50%] bg-black/55 blur-md"
+        style={{ visibility: herIn ? "visible" : "hidden", left: headX - (her.leanW / 2) * lk * 0.9, width: her.leanW * lk * 0.9, top: herBox.top + her.base * lk - 8 * pushed.s, height: 14 * pushed.s }}
+      />
+      {children}
+      {(["lean", "take", "near", "far"] as const).map((name) => (
+        <img key={name} src={frame(name)} alt="" draggable={false} className="pixelated absolute max-w-none" style={{ ...herBox, visibility: herIn && pose === name ? "visible" : "hidden" }} />
+      ))}
+    </div>
+  );
+}

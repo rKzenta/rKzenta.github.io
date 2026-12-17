@@ -1,16 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { quadMatrix } from "../../bar/perspective";
-import { useReducedMotion } from "../../bar/useScrollProgress";
 import { contacts, profile } from "../../data/profile";
 import { barBack } from "../../data/scenes";
 import { counterArt as bar } from "../../data/counterArt";
 import cardArt from "./art/card.png";
 import holderArt from "./art/card-holder.png";
-import counterArt from "./art/counter-front.png";
 import gloveHold from "./art/glove-hold.png";
 import gloveReach from "./art/glove-reach.png";
 import meta from "./art/poses.json";
-import { between, G, HER_X, clamp01, lerp, lying, mix, OnQuad, part, Reflections, ROOM_HEAD, standing, upright, WallSpace, type Camera, type Quad, type StageView } from "./stage";
+import { BarThing, CloseRoom, framing, quick, room, roomView, walk, type Pose } from "./closeup";
+import { G, HER_X, lerp, lying, mix, OnQuad, part, upright, type Camera, type Quad, type StageView } from "./stage";
 
 /*
  * The business card on one clock (ms): the camera pushes in on the counter while she leans down on it; she reaches to
@@ -27,22 +26,9 @@ export const EXIT_MS = 1200;
 /** The holder sprite: the bar's own one up close, its front card written on. */
 const HOLDER = { w: 102, h: 72 };
 
-/** Her frames, all on one canvas: leaning, reaching to the holder, the card pressed near her, and pushed to you. */
-const FRAMES = import.meta.glob<string>("./art/her-{lean,take,near,far}.png", { eager: true, import: "default" });
-type Pose = "lean" | "take" | "near" | "far";
-const frame = (pose: Pose) => FRAMES[`./art/her-${pose}.png`];
 /** When each pose starts, ms. */
 const POSES: [number, Pose][] = [[0, "lean"], [1130, "take"], [1630, "near"], [2030, "far"], [2530, "lean"]];
-/** A move that starts at once and settles: things in a hand don't wait for it. */
-const quick = (ms: number, a: number, b: number) => 1 - (1 - clamp01((ms - a) / (b - a))) ** 3;
 
-/** Her head in the idle pose, sprite px: the close-up frames of height 340 have it as big. */
-const HEAD = 175;
-/** The row of the counter's edge on the bar wall. */
-const EDGE_ROW = 261;
-const FRONT_H = 97;
-/** How much the bar's counter grows before it falls: its top corners, cut 19 px in, then stand off the screen. */
-const BAR_GROWTH = 1.13;
 const CARD = { w: 380, h: 220 };
 
 const at = (c: Camera, x: number, y: number) => [c.x + x * c.s, c.y + y * c.s] as const;
@@ -55,32 +41,17 @@ function layout(W: number, H: number) {
   const x = Math.min(-8, Math.max(W - G.w * s + 8, W * (narrow ? 0.38 : 0.39) - HER_X * s));
   const camera: Camera = { s, x, y: edge - 262 * s };
   const her = meta.her;
-  const bottom = edge + 6 * s;
   const cx = x + HER_X * s;
   const reach = her.take[0] - her.mid;
   // she fits under the top of the screen; on a narrow one she is smaller and the camera follows her hand instead
-  const k = Math.min(s * 0.5, (bottom - H * 0.03) / her.base, narrow ? (W * 0.88) / reach : (W * 0.96 - cx) / reach);
-  const box = { left: cx - her.mid * k, top: bottom - her.base * k, w: her.w * k, h: her.h * k };
-  const tip = ([tx, ty]: number[]) => [box.left + tx * k, box.top + ty * k] as const;
+  const k = Math.min(s * 0.5, (edge + 6 * s - H * 0.03) / her.base, narrow ? (W * 0.88) / reach : (W * 0.96 - cx) / reach);
+  const framed = framing(camera, edge, k);
   const hw = (HOLDER.w / 2) * s * (narrow ? 0.8 : 1);
   const hh = (hw * HOLDER.h) / HOLDER.w;
-  const take = tip(her.take);
+  const take = framed.tip(her.take);
   const holder = { cx: take[0] + hw * 0.12, bottom: Math.max(edge + 22 * s, take[1] + hh * 0.8), w: hw };
   const pan = Math.max(0, holder.cx + hw / 2 + 6 - W);
-  return { narrow, edge, camera, k, box, take, near: tip(her.near), far: tip(her.far), holder, pan };
-}
-
-/** Where the pointer is, -1..1 from the middle of the screen, for the parallax. */
-export function usePointer() {
-  const reduced = useReducedMotion();
-  const [at, setAt] = useState<[number, number]>([0, 0]);
-  useEffect(() => {
-    if (reduced) return;
-    const on = (e: PointerEvent) => setAt([(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1]);
-    addEventListener("pointermove", on);
-    return () => removeEventListener("pointermove", on);
-  }, [reduced]);
-  return at;
+  return { ...framed, narrow, take, near: framed.tip(her.near), far: framed.tip(her.far), holder, pan };
 }
 
 /** The card's back: the owner's emblem, a neon glass, in pixels. */
@@ -130,61 +101,26 @@ function CardText() {
 const face = { background: `url(${cardArt}) center / 100% 100% no-repeat` };
 
 /** The moment of the scene, worked out once for the wall under it and for what lies over it. */
-function moment(W: number, H: number, t: number, out: number, [px, py]: [number, number]) {
+function moment(W: number, H: number, t: number, out: number, pointer: [number, number]) {
   const ms = t * CARD_MS;
   const u = out * EXIT_MS;
   const end = layout(W, H);
-  const stand = standing(W, H);
-  const her = meta.her;
-  // the push in: the wall, the counter and she all move at their own rate; leaving takes each of them back
-  const p = part(ms, 80, 700) * (1 - part(u, 450, 1150));
-  const pushed = between(stand, end.camera, p);
   // where the screen is too narrow for her reach, the camera follows her hand to the holder and back
   const pan = end.pan * (part(ms, 980, 1230) - part(ms, 1630, 1930)) * (1 - part(u, 0, 300));
-  // the wall behind her drifts against the pointer
-  const camera = { s: pushed.s, x: pushed.x - pan - Math.round(px * 6 * p), y: pushed.y - Math.round(py * 4 * p) };
-  // she leans in only once the counter has come up over her, and straightens while it still covers her. Poses cut,
-  // as in the room: a dissolve between two drawings of her reads as a ghost
-  const herIn = ms >= 790 && u < 425;
-  // the bar's counter grows a little first, just past both sides of the screen; only then is the one you lean on laid
-  // under it, so nothing of it shows round the bar's cut corners. Then the grown one falls away. Leaving runs the
-  // other way round
-  const grow = part(ms, 0, 260) * (1 - part(u, 800, 1180));
-  const drop = part(ms, 280, 700) * (1 - part(u, 450, 800));
-  const under = ms >= 280 && u < 800;
-  const moved = p > 0 || grow > 0;
-  // her head is where the room's figure walks to, and what the lean frames are placed by
-  const roomHead = [pushed.x + ROOM_HEAD.x * pushed.s, pushed.y + ROOM_HEAD.y * pushed.s];
-  const headX = lerp(roomHead[0], end.box.left + her.headX * end.k, p);
-  const headY = lerp(roomHead[1], end.box.top + her.headY * end.k, p);
-  const head = lerp(ROOM_HEAD.size * pushed.s, HEAD * (300 / 340) * end.k, p);
-  return { ms, u, end, stand, p, pushed, pan, camera, herIn, headX, headY, head, grow, drop, under, moved };
+  const r = room(ms, u);
+  return { ms, u, end, ...r, ...walk(W, H, end, r.p, pointer, pan) };
 }
 
 export function cardStage(W: number, H: number, t: number, out: number, pointer: [number, number]): StageView {
-  const m = moment(W, H, t, out, pointer);
-  return {
-    camera: m.camera,
-    gone: m.moved ? 1 : 0,
-    her: !m.herIn,
-    // the room dims only behind her: not before she is in front of it, and it is light again before she goes back
-    dim: 0.28 * part(m.ms, 800, 1100) * (1 - part(m.u, 100, 420)),
-    head: m.p > 0 ? { x: m.headX - m.pan, y: m.headY, size: m.head } : undefined,
-  };
+  return roomView(moment(W, H, t, out, pointer));
 }
 
 export function CardScene({ W, H, t, out, pointer }: { W: number; H: number; t: number; out: number; pointer: [number, number] }) {
   const back = useBack();
   const [px, py] = pointer;
-  const { ms, u, end, stand, p, pushed, pan, camera, herIn, headX, headY, head, grow, drop, under, moved } = moment(W, H, t, out, pointer);
-  const her = meta.her;
+  const m = moment(W, H, t, out, pointer);
+  const { ms, u, end, p, pushed, moved } = m;
   const k = end.k;
-
-  const edge = lerp(stand.y + EDGE_ROW * stand.s, end.edge, p);
-  const lk = head / (HEAD * (300 / 340));
-  const herBox = { left: headX - her.headX * lk, top: headY - her.headY * lk, width: her.w * lk, height: her.h * lk };
-  const newS = end.camera.s * lerp(1.15, 1, p);
-  const herAt = pushed.x + HER_X * pushed.s;
 
   // the holder is the small one on the bar until the middle of the push, then the big one, on its way
   const [smallX, smallFoot] = at(pushed, 429, 271);
@@ -244,44 +180,9 @@ export function CardScene({ W, H, t, out, pointer }: { W: number; H: number; t: 
   // the parallax of what you hold, nearest of all
   const drift = `${Math.round(px * 14) * rise}px ${Math.round(py * 9) * rise}px`;
 
-  // the bar's own counter once more, pixel for pixel over itself, so it can fall away above the new one
-  const scale = lerp(1, BAR_GROWTH, grow);
-  const sink = drop * (H - edge + 91 * camera.s);
-  const barThing = (rect: { x: number; y: number; w: number; h: number }, src: string) => (
-    <img src={src} alt="" draggable={false} className="pixelated absolute" style={{ left: `${rect.x}%`, top: `${rect.y}%`, width: `${rect.w}%`, height: `${rect.h}%` }} />
-  );
-  const counterRows = `inset(${(EDGE_ROW / G.h) * 100}% 0 0 0)`;
-
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div className="absolute inset-0" style={{ translate: `${-pan}px 0` }}>
-        {/* mounted all along, so nothing is decoded on the frame it is first shown */}
-        <div className="absolute inset-0" style={{ visibility: under ? "visible" : "hidden" }}>
-          {/* under the rail, where a tall screen runs on */}
-          <div className="absolute bottom-0 bg-[#12061c]" style={{ left: 0, right: -end.pan, top: edge + (FRONT_H - 1) * newS }} />
-          <div className="absolute top-0 left-0 origin-top-left" style={{ width: G.w, height: FRONT_H, transform: `translate(${herAt - HER_X * newS}px, ${edge}px) scale(${newS})` }}>
-            <img src={counterArt} alt="" draggable={false} className="pixelated absolute top-0 left-0 max-w-none" style={{ width: G.w, height: FRONT_H }} />
-            <Reflections edge={262} h={58} style={{ top: 3 }} />
-          </div>
-        </div>
-        <div className="absolute inset-0" style={{ visibility: moved && drop < 1 ? "visible" : "hidden", translate: `0 ${sink}px` }}>
-          <WallSpace W={W} H={H} camera={pushed}>
-            <div
-              className="absolute inset-0"
-              style={{ transform: scale > 1 ? `scale(${scale})` : undefined, transformOrigin: `${(HER_X / G.w) * 100}% ${(EDGE_ROW / G.h) * 100}%` }}
-            >
-              <img src="/art/bar-counter.png" alt="" draggable={false} className="pixelated absolute bottom-0 left-0 w-full" />
-              {barThing(barBack.booklet, bar.barBooklet.src)}
-              {/* the room's scanlines, over the counter only */}
-              <div className="absolute inset-0 bg-[repeating-linear-gradient(to_bottom,rgb(255_255_255/0.035)_0_1px,transparent_1px_3px)]" style={{ clipPath: counterRows }} />
-            </div>
-          </WallSpace>
-        </div>
-
-        <div
-          className="absolute rounded-[50%] bg-black/55 blur-md"
-          style={{ visibility: herIn ? "visible" : "hidden", left: headX - (her.leanW / 2) * lk * 0.9, width: her.leanW * lk * 0.9, top: herBox.top + her.base * lk - 8 * pushed.s, height: 14 * pushed.s }}
-        />
+      <CloseRoom W={W} H={H} m={m} end={end} pose={POSES[now][1]} wide={end.pan} onBar={<BarThing rect={barBack.booklet} src={bar.barBooklet.src} />}>
         <img
           src={bigHolder ? holderArt : bar.barCardHolder.src}
           alt=""
@@ -297,10 +198,7 @@ export function CardScene({ W, H, t, out, pointer }: { W: number; H: number; t: 
             </OnQuad>
           </div>
         )}
-        {(["lean", "take", "near", "far"] as const).map((pose) => (
-          <img key={pose} src={frame(pose)} alt="" draggable={false} className="pixelated absolute max-w-none" style={{ ...herBox, visibility: herIn && POSES[now][1] === pose ? "visible" : "hidden" }} />
-        ))}
-      </div>
+      </CloseRoom>
 
       {/* your hand and the card in it: they drift after the pointer, and sway a little once you hold it */}
       <div
