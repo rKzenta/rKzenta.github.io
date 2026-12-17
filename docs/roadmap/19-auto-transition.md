@@ -16,8 +16,15 @@ starts it.
 - `#inside`, the panel hashes and the blackout's "go back in" still land in the bar.
 - Reduced motion: unchanged, two static screens.
 
+## Decisions (2026-12-17)
+- Started by the scroll past the door pause and by a click on the door; coming out also plays by itself.
+- The dissolve and the HUD play by time; the camera pan stays on the scroll.
+- A camera push-in on the door before the dissolve was tried and dropped; the transition was made quicker instead
+  (500 ms each way).
+
 ## Checklist
-- [ ] Trigger and direction agreed
-- [ ] The transition plays by time, forward and back
-- [ ] Snaps and the section height adjusted to the new timeline
-- [ ] Desktop, phone and reduced motion checked
+- [x] Trigger and direction agreed
+- [x] The transition plays by time, forward and back
+- [x] Snaps and the section height adjusted to the new timeline
+- [x] Push-in decided and the trial code cleaned up
+- [x] Desktop, phone width and reduced motion checked (a real phone's swipe inertia and address bar are still to try)

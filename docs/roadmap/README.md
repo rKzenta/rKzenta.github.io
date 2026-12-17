@@ -32,7 +32,7 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 10 | [10-crowd-ambience.md](10-crowd-ambience.md) | #10 NPCs, crowd sound (bar and arcade; the right room's crowd with 09c) | 09b | done |
 | 11 | [11-ux-readability.md](11-ux-readability.md) | name plates, bottle, bar tool and cocktail redesign | all | done |
 | 13 | [13-counter-art.md](13-counter-art.md) | rendered counter close-ups (glasses, shakers, menu, her over the counter) | 11 (glasses match) | done |
-| 19 | [19-auto-transition.md](19-auto-transition.md) | the transition from the street into the bar plays by itself | — | todo |
+| 19 | [19-auto-transition.md](19-auto-transition.md) | the transition from the street into the bar plays by itself | — | done |
 | 20 | [20-loading-performance.md](20-loading-performance.md) | first load, caching, asset compression, performance, light mode | — | todo |
 | 21 | [21-counter-scenes-rethink.md](21-counter-scenes-rethink.md) | menu, business card and shot scenes, second look (discuss first) | 13 | todo |
 | 22 | [22-card-animation.md](22-card-animation.md) | taking a business card, animated | 21 | todo |

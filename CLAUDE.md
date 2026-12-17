@@ -162,12 +162,19 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   - `Jukebox` (play/pause, next tune, pixel faders styled by `.pixel-range` in `bar.css`) and `SoundButton` (fixed `♪`
     top-right, opens the jukebox as a popover, both `data-hud`; mounted in `App` outside `<main>`).
 - `src/sections/`: page scenes in order:
-  - `Story`: one sticky stage (420vh) on a single scroll timeline (`T` marks at the top of the file); the page ends there:
-    - the street: three layers pan at 0.15 / 0.45 / 1x of the camera (railing pose → door pose), then a pause at the
-      door ("come in");
-    - a dither dissolve straight into the full-screen bar, then the bar with the HUD (dialog; drawer with time,
-      weather, your tab (drinks, tier and a meter, the signature effect's seconds left, sober mode) and `Jukebox`)
-      from `T.hold` to the end of the page. The bar is a point-and-click hub (`BarHub`
+  - `Story`: one sticky stage (355vh; `T` marks at the top of the file, in `vh` of scroll); the page ends there:
+    - the street, walked by scrolling: three layers pan at 0.15 / 0.45 / 1x of the camera (railing pose → door pose),
+      then a pause at the door (`T.door`; the door is a "come in" `Hotspot`, the hint under it a button);
+    - into the bar and back out, played on their own clock (`useEntrance`, the `IN` / `OUT` times in ms): a dither
+      dissolve straight into the full-screen bar, then the HUD (the dialog mounts with it, so her greeting types from
+      the start). The scroll only starts it: down from the door pause (4vh, or 30vh past the door without pausing) or a
+      click on the door; up from the bar (`T.bar`, the end of the page) goes back to the door. The page is moved to
+      where it ends as it begins and is locked (`overflow: hidden`) until it is over and the wheel is quiet, so it
+      can't be left halfway; a jump straight to the bar (a link, a restored scroll) is there at once; an open panel,
+      or a wheel or swipe over the drawer, never takes you out. A scroll going down that stops short of the door snaps
+      to it;
+    - the bar with the HUD (dialog; drawer with time, weather, your tab (drinks, tier and a meter, the signature
+      effect's seconds left, sober mode) and `Jukebox`). The bar is a point-and-click hub (`BarHub`
       context: served glass or taken bottle, the order in the making, her pose, blinds, hide UI, the dialog box's `talk` mode
       (`open` / `low` / `closed`, `GameFrame`'s `dialogMode`; `say(node)` and a blackout put it back `open`, the
       dialog's number keys work only while open), `say(node)`, the open panel, the menu page (`card`) and label card,
@@ -227,9 +234,7 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       (`street.floorY`) on a canvas at 2x the wall's grid, 12 fps only while crossing; waits while the window is off screen or the tab hidden; nothing under reduced
       motion. The bar itself has no guests (its only seats are the foreground
       stools): the crowd there is sound.
-      A scroll that stops just short of the door or in the dissolve, while going down, snaps to the door
-      pause or to the bar hold (`useSnaps`, `SNAPS`), and `#inside` points at the bar hold. The rain is muffled inside
-      (`setMuffle`). Scrolling up reverses to the street. Both scenes are wrapped in `TipsyScene`; the dialog,
+      `#inside` points at `T.bar`. The rain is muffled inside (`setMuffle`, following the dissolve). Both scenes are wrapped in `TipsyScene`; the dialog,
       drawer and panels are not, so the drinks never touch them.
 
     Under reduced motion: two static screens, the street and the bar with its HUD.
