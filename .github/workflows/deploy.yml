@@ -31,7 +31,7 @@ jobs:
       - uses: actions/cache@v5
         with:
           path: node_modules/.cache/art
-          key: art-${{ hashFiles('public/art/**') }}
+          key: art-${{ hashFiles('public/art/**', 'tools/vite-art.ts', 'package-lock.json') }}
           restore-keys: art-
       # GitHub stars and downloads for the menu; on failure the committed numbers are kept
       - run: node tools/stats.ts

@@ -15,6 +15,9 @@ import type { Plugin } from "vite";
 /** Kept as PNG under its own name: the social preview links to it from outside. */
 const KEEP = new Set(["/art/avatar.png"]);
 const ID = "virtual:art";
+const WEBP = { lossless: true, quality: 100, effort: 6, exact: true };
+/** Changes with anything besides the picture that changes the bytes, so a cached WebP is never a stale one. */
+const ENCODER = JSON.stringify([WEBP, sharp.versions]);
 
 const walk = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
@@ -55,12 +58,12 @@ export function art(): Plugin {
             return;
           }
           const png = readFileSync(file);
-          const hash = createHash("sha256").update(png).digest("hex").slice(0, 10);
+          const hash = createHash("sha256").update(ENCODER).update(png).digest("hex").slice(0, 10);
           const cached = join(cache, `${hash}.webp`);
           let data: Buffer;
           if (existsSync(cached)) data = readFileSync(cached);
           else {
-            data = await sharp(png).webp({ lossless: true, quality: 100, effort: 6, exact: true }).toBuffer();
+            data = await sharp(png).webp(WEBP).toBuffer();
             if (!(await pixels(png)).equals(await pixels(data))) this.error(`${url}: the WebP changed pixels`);
             writeFileSync(cached, data);
           }
