@@ -3,6 +3,7 @@ import { cocktailGrid } from "./Cocktail";
 import { quadMatrix, unitToQuad, type Pt } from "./perspective";
 import { drawText, textWidth } from "./pixelFont";
 import { seeded } from "./random";
+import { ticker } from "./ticker";
 import { useReducedMotion } from "./useScrollProgress";
 
 /*
@@ -17,6 +18,8 @@ const H = 60;
 /** Overscan in canvas pixels on each side: the visible screen is (W - 2*OS) x (H - 2*OS). */
 const OS = 1;
 const FPS = 10;
+/** How often the loop wakes, ms: enough for the static between channels. */
+const TICK_MS = 40;
 const NOISE_MS = 280;
 const CHANNEL_MS = 6500;
 /** Tick used for the still frame of every channel under reduced motion (blinking things are on). */
@@ -296,7 +299,7 @@ export const Tv = memo(function Tv({
       render();
     };
 
-    let raf = 0;
+    let running = false;
     let last = 0;
     const frame = (now: number) => {
       // pauses reset `last`, so the cap only guards against a long stall, not slow (throttled) frames
@@ -305,20 +308,18 @@ export const Tv = memo(function Tv({
       if (noiseStart >= 0 && clock - noiseStart >= NOISE_MS) advance();
       else if (noiseStart < 0 && clock - chStart >= CHANNEL_MS) switchChannel.current();
       render();
-      raf = requestAnimationFrame(frame);
     };
+    const loop = ticker(TICK_MS, frame);
 
     // run only while on screen and while the tab is visible
     let onScreen = false;
     const update = () => {
       const on = onScreen && document.visibilityState === "visible";
-      if (on && !raf) {
+      if (on && !running) {
         last = performance.now();
-        raf = requestAnimationFrame(frame);
-      } else if (!on && raf) {
-        cancelAnimationFrame(raf);
-        raf = 0;
-      }
+        loop.start();
+      } else if (!on && running) loop.stop();
+      running = on;
     };
     const io = new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;
@@ -330,7 +331,7 @@ export const Tv = memo(function Tv({
     return () => {
       io.disconnect();
       document.removeEventListener("visibilitychange", update);
-      cancelAnimationFrame(raf);
+      loop.stop();
     };
   }, [reduced]);
 

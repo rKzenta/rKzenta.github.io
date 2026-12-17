@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef } from "react";
+import { ticker } from "./ticker";
 import { useReducedMotion } from "./useScrollProgress";
 
 const STEP_MS = 1000 / 30;
@@ -21,8 +22,6 @@ export const LensRain = memo(function LensRain({ pixel = 4, count = 26, classNam
     let w = 1;
     let h = 1;
     let drops: Drop[] = [];
-    let frame = 0;
-    let last = 0;
 
     const spawn = (anywhere: boolean): Drop => ({
       x: Math.floor(Math.random() * w),
@@ -60,10 +59,7 @@ export const LensRain = memo(function LensRain({ pixel = 4, count = 26, classNam
       }
     };
 
-    const step = (now: number) => {
-      frame = document.hidden ? 0 : requestAnimationFrame(step);
-      if (now - last < STEP_MS - 2) return;
-      last = now;
+    const step = () => {
       for (let i = 0; i < drops.length; i++) {
         const d = drops[i];
         if (d.wait > 0) {
@@ -77,6 +73,8 @@ export const LensRain = memo(function LensRain({ pixel = 4, count = 26, classNam
       }
       draw();
     };
+    const loop = ticker(STEP_MS, step);
+    const update = () => (!document.hidden && !reduced ? loop.start() : loop.stop());
 
     resize();
     draw();
@@ -85,15 +83,12 @@ export const LensRain = memo(function LensRain({ pixel = 4, count = 26, classNam
       draw();
     });
     ro.observe(canvas);
-    const onVis = () => {
-      if (!document.hidden && !frame && !reduced) frame = requestAnimationFrame(step);
-    };
-    document.addEventListener("visibilitychange", onVis);
-    if (!reduced) frame = requestAnimationFrame(step);
+    document.addEventListener("visibilitychange", update);
+    update();
     return () => {
-      cancelAnimationFrame(frame);
+      loop.stop();
       ro.disconnect();
-      document.removeEventListener("visibilitychange", onVis);
+      document.removeEventListener("visibilitychange", update);
     };
   }, [pixel, count, reduced]);
 

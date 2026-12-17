@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef } from "react";
+import { ticker } from "./ticker";
 import { useReducedMotion } from "./useScrollProgress";
 
 type Props = {
@@ -36,9 +37,7 @@ export const PixelRain = memo(function PixelRain({ pixel = 3, density = 2.2, flo
     let h = 0;
     let drops: Drop[] = [];
     const splashes: Splash[] = [];
-    let frame = 0;
     let visible = true;
-    let last = 0;
 
     const spawn = (anywhere: boolean): Drop => ({
       x: Math.random() * (w + 20) - 10,
@@ -73,10 +72,7 @@ export const PixelRain = memo(function PixelRain({ pixel = 3, density = 2.2, flo
       ctx.globalAlpha = 1;
     };
 
-    const step = (now: number) => {
-      frame = visible && !document.hidden ? requestAnimationFrame(step) : 0;
-      if (now - last < STEP_MS - 2) return;
-      last = now;
+    const step = () => {
       const floorY = floor === undefined ? h + 10 : Math.round(h * floor);
       for (let i = 0; i < drops.length; i++) {
         const d = drops[i];
@@ -91,6 +87,8 @@ export const PixelRain = memo(function PixelRain({ pixel = 3, density = 2.2, flo
       for (let i = splashes.length - 1; i >= 0; i--) if ((splashes[i].life -= 2) <= 0) splashes.splice(i, 1);
       draw();
     };
+    const loop = ticker(STEP_MS, step);
+    const update = () => (visible && !document.hidden && !reduced ? loop.start() : loop.stop());
 
     resize();
     draw();
@@ -101,19 +99,16 @@ export const PixelRain = memo(function PixelRain({ pixel = 3, density = 2.2, flo
     ro.observe(canvas);
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
-      if (visible && !frame && !reduced) frame = requestAnimationFrame(step);
+      update();
     });
     io.observe(canvas);
-    const onVis = () => {
-      if (!document.hidden && visible && !frame && !reduced) frame = requestAnimationFrame(step);
-    };
-    document.addEventListener("visibilitychange", onVis);
-    if (!reduced) frame = requestAnimationFrame(step);
+    document.addEventListener("visibilitychange", update);
+    update();
     return () => {
-      cancelAnimationFrame(frame);
+      loop.stop();
       ro.disconnect();
       io.disconnect();
-      document.removeEventListener("visibilitychange", onVis);
+      document.removeEventListener("visibilitychange", update);
     };
   }, [pixel, density, floor, color, wind, reduced]);
 
