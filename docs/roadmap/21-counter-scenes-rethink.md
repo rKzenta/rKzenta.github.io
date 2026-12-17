@@ -22,7 +22,11 @@ scenes are done one at a time: card, menu, shots; they are ported to the site to
 - **Business card (accepted):** the bar's counter grows a little, the near counter is laid under it and it falls away;
   she leans in, reaches to the holder on her right, slides the card to you; your gloved hand takes it, turns it face up
   and you keep it. Art: `tools/art/sheets/closeup/`, cut by `tools/art/closeup.py`.
-- **Menu (next):** wide screens a spread of two pages, phones one sheet on a clipboard; hands in the card's gloves.
+- **Menu (layout picked, motion under review):** the bar's own booklet comes to lie in front of her, she pushes it to
+  you, your gloves bring it up and open it. Wide screens a book (title and list first, then a drink per spread: its
+  recipe on the left, the text and Order on the right; picked over a fixed list with a card in the other page), narrow
+  ones one sheet on a clipboard. Pages bend like paper as they turn, the cover stays stiff. The booklet on the bar's
+  counter lost its "MENU" lettering.
 - **Shots:** other layouts than a straight row (half circle, revolver drum, tray).
 
 ## Checklist
