@@ -79,3 +79,14 @@ Left open: the repeat visit got slower on the local server because there are now
 (they are all preloaded). GitHub Pages serves over HTTP/2 and trusts them for 10 minutes; if a repeat visit on the live
 site is slow, build the service worker: cache first for the hashed files, network first for the page, only `/`,
 `/assets/` and `/art/` (other projects' pages share the origin), old files dropped once every old tab is closed.
+
+Live site (2026-12-17, GitHub Pages, HTTP/2, one run per profile), a repeat visit 11 minutes after the first:
+
+| | First visit | Repeat visit |
+|---|---|---|
+| desktop | 1.42 s | 1.96 s, 91 requests, about 10 kB |
+| phone | 10.29 s | 2.82 s, 90 requests, about 10 kB |
+
+The revalidations cost more than expected, so the service worker is worth building (recommended, not yet decided by the
+user). Measure the same way afterwards.
+
