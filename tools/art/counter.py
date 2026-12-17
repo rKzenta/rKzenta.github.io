@@ -53,7 +53,6 @@ BAR_HOLDER_H, BAR_BOOKLET_W = 17, 30  # the card holder and the closed booklet o
 FLAT = 4  # the flat menu pages and card are snapped to a quarter of the source
 PAPER = 0.6  # the open booklet's dark paper and leather is dimmed by this, so the page text reads on it
 VIOLET = 272  # the booklets' leather is turned to this hue (the model painted it wine red); the gold stays
-MENU_LETTERS = ["#...#.###.#..#.#..#", "##.##.#...##.#.#..#", "#.#.#.##..#.##.#..#", "#...#.#...#..#.#..#", "#...#.###.#..#..##."]
 
 
 def boxes(img):
@@ -172,12 +171,6 @@ def view(preview):
     bar_holder = thing(low[1], h=BAR_HOLDER_H)
     bar_holder.save(VIEW / "bar-card-holder.png", optimize=True)
     booklet = violet(thing(low[2], w=BAR_BOOKLET_W))
-    # the word on its cover, so it reads as the menu at this size
-    x0, y0 = (booklet.width - len(MENU_LETTERS[0])) // 2 + 1, (booklet.height - len(MENU_LETTERS)) // 2 - 1
-    for y, line in enumerate(MENU_LETTERS):
-        for x, c in enumerate(line):
-            if c == "#":
-                booklet.putpixel((x0 + x, y0 + y), (255, 122, 200, 255))
     booklet.save(VIEW / "bar-booklet.png", optimize=True)
 
     # the flat pieces the panels lay their text on: the open booklet split down its spine (nine-slice), and a blank card
