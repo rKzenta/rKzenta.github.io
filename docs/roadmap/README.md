@@ -32,7 +32,12 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 10 | [10-crowd-ambience.md](10-crowd-ambience.md) | #10 NPCs, crowd sound (bar and arcade; the right room's crowd with 09c) | 09b | done |
 | 11 | [11-ux-readability.md](11-ux-readability.md) | name plates, bottle, bar tool and cocktail redesign | all | done |
 | 13 | [13-counter-art.md](13-counter-art.md) | rendered counter close-ups (glasses, shakers, menu, her over the counter) | 11 (glasses match) | done |
-| 14 | [14-last-call-v2.md](14-last-call-v2.md) | the shot game on the counter view | 13 | todo |
+| 19 | [19-auto-transition.md](19-auto-transition.md) | the transition from the street into the bar plays by itself | — | todo |
+| 20 | [20-loading-performance.md](20-loading-performance.md) | first load, caching, asset compression, performance, light mode | — | todo |
+| 21 | [21-counter-scenes-rethink.md](21-counter-scenes-rethink.md) | menu, business card and shot scenes, second look (discuss first) | 13 | todo |
+| 22 | [22-card-animation.md](22-card-animation.md) | taking a business card, animated | 21 | todo |
+| 23 | [23-snake-swipes.md](23-snake-swipes.md) | swipe controls in Memory Leak | — | todo |
+| 14 | [14-last-call-v2.md](14-last-call-v2.md) | the shot game on the counter view | 13, 21 | todo |
 | 11b | [11b-ux-pass.md](11b-ux-pass.md) | #13 (principles apply from phase 03 on; final pass here) | 11, 14 | todo |
 | 16 | [16-train.md](16-train.md) | a train on the viaduct, in the street and the bar window, with sound (low priority) | 10 | todo |
 | 17 | [17-arcade-review.md](17-arcade-review.md) | why the arcade feels wrong next to the bar (discuss first) | 10 | done |
@@ -42,7 +47,8 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 15 | [15-drinking-v3.md](15-drinking-v3.md) | consequences of drinking: morning, warnings, outside, mini-games (discuss first) | 08 (idea 4 after 14) | todo |
 
 The rows are in the order of work, not by number (user decision, 2026-12-15): after 11 come 13, 14, 11b, 16, 17, 18,
-09c, 12; 15 was not placed yet and stands last until the user decides.
+09c, 12; 15 was not placed yet and stands last until the user decides. Phases 19-23 were added before 14 (user
+decision, 2026-12-17).
 
 Phases 06 and 07 can run in parallel with 04/05 (different files). Phase 09c (the right room) is deferred until after 18
 (user decision, 2026-12-14): a whole new room costs more image API calls than the budget allows for now. Phase 15 starts with a discussion that compares
