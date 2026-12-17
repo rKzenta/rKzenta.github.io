@@ -364,6 +364,8 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   `sprites.py`: `BOTTLES_ART` by skill id, `TOOLS_ART`, `SHOWPIECES_ART`; never edit).
 - `src/dev/SpritePreview.tsx`: dev only, `?sprites`: every sprite bottle, tool and show cocktail next to the procedural
   bottles and glasses.
+- `src/dev/CounterLab.tsx` + `lab/`: dev only, `?counter`: the phase 21 close-ups (card, menu, shots) over the live bar,
+  one `Stage` for all of them; keys 1-3, a slider through each scene. A prototype: nothing in it ships.
 - `public/art/`: processed art.
   - Counter view: `counter/scene.png` (1024x683, Vesper drawn in), `counter/blink.png`, `counter/card-holder.png`; the
     bar scene's `bar-booklet.png` ("MENU" added by `counter.py`) and `bar-card-holder.png`; the nine-slice
@@ -513,6 +515,10 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   - Glassware: `generate.py glasses` (empty glasses and garnishes), `glasses-fill` (the same sheet with liquid poured
     in, which gives the masks), then `counter.py`. A new glass type: add it to both sheets and to `GLASSES`.
   - `tools/art/out/old-bar/` holds pictures of earlier bar walls; never use them as references.
+  - Business card close-up (phase 21): `generate.py counter3` (her leaning frames, the guest's gloves on the precision
+    model after photographs, the holder, the near counter), then `python tools/art/closeup.py`, which cuts the accepted
+    pictures in `tools/art/sheets/closeup/` into `src/dev/lab/art/` with `poses.json` (her head, her fingertips, the
+    glove's grip).
 - `generate.py railing <ref>` made the railing pose.
   - `generate.py avatar [look|glass]` makes GitHub avatar variants (`prompts.AVATAR`, the relit bar pose as reference);
     `avatar-cutout` cuts the character out, and `avatar2x.py <full> <cut> <out>` composites the background on a 128

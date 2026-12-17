@@ -10,7 +10,11 @@ Part of the roadmap, see [README](README.md) for the decisions and the phase ord
 - Short, and it never delays reading the contacts for long; `#contact` links open the card too.
 - Reduced motion: the card appears at once.
 
+**Where it is (2026-12-17):** built and accepted in the phase 21 lab (`src/dev/lab/CardScene.tsx`): she takes the card
+from the holder and slides it over, your hand picks it up. It reaches the site with the port of the three scenes; `#contact`
+links, the site's `ContactsPanel` and the reduced motion check are still to do.
+
 ## Checklist
-- [ ] The motion and its art agreed
+- [x] The motion and its art agreed
 - [ ] Animation from the holder into the card view, and back on close
 - [ ] Desktop, phone and reduced motion checked

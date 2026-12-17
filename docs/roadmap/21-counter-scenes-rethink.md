@@ -11,8 +11,22 @@ picked.
 
 The outcome may change phase 14 (the shot game) and [phase 22](22-card-animation.md) (the card).
 
+## Decided so far (2026-12-17)
+
+The close-ups are tried in a dev lab first (`?counter` in `npm run dev`, `src/dev/`), nothing on the site yet. The three
+scenes are done one at a time: card, menu, shots; they are ported to the site together.
+
+- **All scenes:** the background is the live bar itself, only moved by the camera; her figure, the near counter and the
+  things are drawn apart, so a change to the bar changes all three. Sprite poses cut, never dither. Leaving is its own
+  motion, not the way in wound back.
+- **Business card (accepted):** the bar's counter grows a little, the near counter is laid under it and it falls away;
+  she leans in, reaches to the holder on her right, slides the card to you; your gloved hand takes it, turns it face up
+  and you keep it. Art: `tools/art/sheets/closeup/`, cut by `tools/art/closeup.py`.
+- **Menu (next):** wide screens a spread of two pages, phones one sheet on a clipboard; hands in the card's gloves.
+- **Shots:** other layouts than a straight row (half circle, revolver drum, tray).
+
 ## Checklist
 - [ ] Menu: problems listed, variants compared, one picked
-- [ ] Business card: the same
+- [x] Business card: the same
 - [ ] Shots: the same
 - [ ] Phases 14 and 22 updated to match
