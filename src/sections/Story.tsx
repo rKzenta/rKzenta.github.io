@@ -217,7 +217,7 @@ const WINDOW_STYLE = {
  * The bar's back wall: the gallery in its window, TV, bartender, counter, and the clickable things on the wall
  * (`BackBar`), filling its room's box on the strip (`Rooms`). `live`: the HUD is up and the room can be clicked.
  */
-const BarWall = memo(function BarWall({ live }: { live: boolean }) {
+export const BarWall = memo(function BarWall({ live }: { live: boolean }) {
   const win = barBack.window;
   return (
     <>
