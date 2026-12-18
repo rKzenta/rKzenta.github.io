@@ -58,6 +58,10 @@ export const FIRST: string[] = [
   "/art/street-far.png",
   "/art/street-mid.png",
   "/art/street-near.png",
+  // the train on the viaduct (the loading screen draws it too)
+  "/art/train.png",
+  "/art/train-dark.png",
+  "/art/viaduct-tile.png",
   "/art/bartender-railing.png",
   "/art/bartender-street.png",
   // the bar

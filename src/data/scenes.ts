@@ -3,6 +3,7 @@ import type { GlowSpot } from "../bar/Glow";
 import type { SceneLayers, SceneProp } from "../bar/SceneLayer";
 import { ARCADE_ATLAS, ARCADE_PLATE, ARCADE_PROPS } from "./arcadeLayers";
 import { BAR_ATLAS, BAR_PLATE, BAR_PROPS } from "./barLayers";
+import { RAILING_X } from "./trainPlace";
 
 /*
  * Overlay coordinates for the generated scenes, in percent of each layer (measured on public/art/*.png).
@@ -23,7 +24,7 @@ export const street = {
    * Pose at the railing: 200 scene px tall, hands at 32.5% from the top rest on the top rail. Sprites are snapped at
    * 2x the scene grid (bartender-railing.png is 400 px tall), so her pixels are half the size of the walls'.
    */
-  railing: { x: 30, feetY: 316, height: 200 },
+  railing: { x: RAILING_X, feetY: 316, height: 200 },
   /** Pose at the bar door: 185 scene px (the door is about 210); bartender-street.png is 370 px. */
   door: { x: 79.5, feetY: 313, height: 185 },
   /** The bar's door itself with its frame (percent of the near layer): the way back in after a blackout. */
@@ -42,7 +43,7 @@ export const street = {
     { x: 25.6, y: 37, w: 5, h: 20, color: "#22d3ee", mode: "blink", delay: 1, strength: 0.35 },
     { x: 37.7, y: 38, w: 3, h: 20, color: "#ff5fb8", mode: "flicker", delay: 2, strength: 0.4 },
     { x: 52.5, y: 35, w: 5, h: 26, color: "#c084fc", mode: "pulse", delay: 3.1, strength: 0.4 },
-    { x: 17, y: 56, w: 30, h: 8, color: "#fbbf24", mode: "pulse", delay: 0.6, strength: 0.25 },
+    // (the amber glow of the painted train's windows went with it: the train is a moving sprite now, phase 16)
   ] satisfies GlowSpot[],
 };
 

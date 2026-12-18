@@ -20,6 +20,9 @@ import { barReady } from "../ready";
 import { bartender, profile } from "../data/profile";
 import { POSE_SIZE, poseArt, type PoseName } from "../data/poseArt";
 import { barBack, barWall, street } from "../data/scenes";
+import { MID_DROP, PARALLAX, STREET_ZOOM } from "../data/trainPlace";
+import { CityFog, DarkMid, DarkSkyline, OpeningFade, OpeningShift, OpeningZoom, useEdgeMask, useOpening } from "./Opening";
+import { Train, useTrainSound } from "./Train";
 import { BackBar, CardHolder, MenuBooklet, WallLights } from "./BackBar";
 import { BarHub, poseSprite, useHub } from "./BarHub";
 import { BarPanels } from "./BarPanels";
@@ -56,7 +59,8 @@ const IN = { dissolve: [0, 400], hud: [300, 500] } as const;
 const OUT = { hud: [0, 150], dissolve: [100, 500] } as const;
 
 // Street stage: three 3:1 layers, a little taller than the screen (the sky top is cropped), bottom-aligned.
-const ZOOM = 1.12;
+// (the loading screen works the train's place out from the same numbers, `trainPlace.ts`)
+const ZOOM = STREET_ZOOM;
 const SW = `max(${3 * ZOOM * 100}vh, 100vw)`;
 const SH = `calc(${SW} / 3)`;
 const G = street.grid;
@@ -69,10 +73,10 @@ function camera(t: number) {
   return `clamp(0px, ${from} + (${to} - ${from}) * ${t.toFixed(4)}, ${SW} - 100vw)`;
 }
 
-function Layer({ src, x, y = "0px", alt = "", children }: { src: string; x: string; y?: string; alt?: string; children?: ReactNode }) {
+function Layer({ src, x, y = "0px", alt = "", mask, children }: { src: string; x: string; y?: string; alt?: string; mask?: CSSProperties; children?: ReactNode }) {
   return (
     <div className="absolute bottom-0 left-0" style={{ width: SW, height: SH, transform: `translate3d(${x}, ${y}, 0)`, willChange: "transform" }}>
-      <img src={src} alt={alt} className="pixelated absolute inset-0 h-full w-full" draggable={false} />
+      <img src={src} alt={alt} className="pixelated absolute inset-0 h-full w-full" style={mask} draggable={false} />
       {children}
     </div>
   );
@@ -103,15 +107,41 @@ const StreetScene = memo(function StreetScene({ q, standalone = false, onIn, chi
   const sh = Math.max(3 * ZOOM * vh, vw) / 3;
   const floor = 1 - ((G.h - street.floorY) / G.h) * (sh / vh);
   const come = span(q, T.pan[1] - 6, T.pan[1] + 13);
+  // the opening move out of the dark along the viaduct (`Opening.tsx`): the layers' left edges fade while it runs
+  const midMask = useEdgeMask("mid");
+  const nearMask = useEdgeMask("near");
+  const dark = useOpening() !== null && !standalone;
   return (
-    <div className="absolute inset-0 overflow-hidden bg-[linear-gradient(#05030c,#140a26_60%,#1d0f33)]">
-      <Layer src="/art/street-far.png" x={`calc(-0.15 * ${cam})`} />
-      <Layer src="/art/street-mid.png" x={`calc(-0.45 * ${cam})`} y="5%">
-        <Glow spots={street.midGlows} />
-      </Layer>
+    <div data-street={standalone ? undefined : ""} className="absolute inset-0 overflow-hidden bg-[linear-gradient(#05030c,#140a26_60%,#1d0f33)]">
+      <OpeningZoom>
+      <OpeningShift layer="far">
+        <OpeningFade when="slowing">
+          <Layer src="/art/street-far.png" x={`calc(-${PARALLAX.far} * ${cam})`} />
+        </OpeningFade>
+      </OpeningShift>
+      {dark && (
+        <>
+          <DarkSkyline layer="far" cam={cam} sw={SW} sh={SH} />
+          <DarkSkyline layer="near" cam={cam} sw={SW} sh={SH} />
+        </>
+      )}
+      <OpeningShift layer="mid">
+        <Layer src="/art/street-mid.png" x={`calc(-${PARALLAX.mid} * ${cam})`} y={`${MID_DROP * 100}%`} mask={midMask}>
+          {dark && (
+            <>
+              <DarkMid />
+              <CityFog />
+            </>
+          )}
+          <Train view="street" />
+          <Glow spots={street.midGlows} />
+        </Layer>
+      </OpeningShift>
+      <OpeningShift layer="near">
       <Layer
         src="/art/street-near.png"
-        x={`calc(-1 * ${cam})`}
+        x={`calc(-${PARALLAX.near} * ${cam})`}
+        mask={nearMask}
         alt="A rainy second-floor gallery over a canal in a big city at night; on the right the door of a small bar"
       >
         <Glow spots={street.nearGlows} />
@@ -134,9 +164,13 @@ const StreetScene = memo(function StreetScene({ q, standalone = false, onIn, chi
         )}
         {children}
       </Layer>
-      <PixelRain pixel={3} density={2.4} floor={Math.min(0.98, Math.max(0.5, floor))} />
+      </OpeningShift>
+      </OpeningZoom>
+      <OpeningFade when="rain" className="pointer-events-none absolute inset-0">
+        <PixelRain pixel={3} density={2.4} floor={Math.min(0.98, Math.max(0.5, floor))} />
+      </OpeningFade>
       {standalone || (
-        <>
+        <OpeningFade when="end" className="pointer-events-none absolute inset-0">
           <div
             className="pointer-events-none absolute inset-x-0 top-0 bg-[linear-gradient(#05030ce6,#05030c99_60%,transparent)] px-6 pt-6 pb-16 sm:px-12 sm:pt-10"
             style={{ opacity: 1 - span(q, 0, 32) }}
@@ -160,13 +194,13 @@ const StreetScene = memo(function StreetScene({ q, standalone = false, onIn, chi
               tabIndex={-1}
               aria-hidden
               onClick={onIn}
-              className={`absolute bottom-6 left-1/2 -translate-x-1/2 cursor-pointer font-pixel text-xs text-amber animate-bob [text-shadow:0_1px_0_#000] ${come > 0.5 ? "" : "pointer-events-none"}`}
+              className={`absolute bottom-6 left-1/2 -translate-x-1/2 cursor-pointer font-pixel text-xs text-amber animate-bob [text-shadow:0_1px_0_#000] ${come > 0.5 ? "pointer-events-auto" : "pointer-events-none"}`}
               style={{ opacity: come }}
             >
               ▸ come in ↓
             </button>
           )}
-        </>
+        </OpeningFade>
       )}
     </div>
   );
@@ -250,7 +284,10 @@ export const BarWall = memo(function BarWall({ live }: { live: boolean }) {
         style={{ left: `${win.left}%`, top: `${win.top}%`, width: `${win.right - win.left}%`, height: `${win.bottom - win.top}%`, background: barBack.windowView.sky }}
       >
         {WINDOW_LAYERS.map((src) => (
-          <img key={src} draggable={false} src={src} alt="" className="pixelated absolute w-auto max-w-none" style={WINDOW_STYLE} />
+          <div key={src} className="absolute aspect-[3/1]" style={WINDOW_STYLE}>
+            <img draggable={false} src={src} alt="" className="pixelated absolute inset-0 h-full w-full" />
+            {src === "/art/street-mid.png" && <Train view="window" />}
+          </div>
         ))}
         <Passerby />
         <PixelRain pixel={3} density={3} />
@@ -438,6 +475,7 @@ function StoryStage() {
   const ref = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const { setMuffle, setPlace } = useMixer();
+  useTrainSound();
   const { uiHidden, setUiHidden, talk, setTalk, blinds, room, goRoom, panel: open, label } = useHub();
   const { out, setOutside } = useTipsy();
   const { phase, ms, y, enter } = useEntrance(ref, {
