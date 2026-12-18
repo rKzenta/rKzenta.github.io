@@ -27,7 +27,10 @@ scenes are done one at a time: card, menu, shots; they are ported to the site to
   recipe on the left, the text and Order on the right; picked over a fixed list with a card in the other page), narrow
   ones one sheet on a clipboard. Pages bend like paper as they turn, the cover stays stiff. The booklet on the bar's
   counter lost its "MENU" lettering.
-- **Shots:** other layouts than a straight row (half circle, revolver drum, tray).
+- **Shots (under review):** the same way in, seen from in front with the camera lower over the counter, so she keeps her
+  face. She brings a round tray of six and spins it like a revolver's drum; your glove takes a glass to your mouth (first
+  person) and sets it down upside down; she reacts in three resting poses. Picked over the view from above and over
+  other layouts than the drum. Phase 14 (the site's shot game) follows this.
 
 ## Checklist
 - [ ] Menu: problems listed, variants compared, one picked

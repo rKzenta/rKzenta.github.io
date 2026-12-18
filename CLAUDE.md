@@ -158,12 +158,12 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     crackle, tape wow; look-ahead scheduler; `next()` reseeds). `rain.ts`: rain + drips with `setMuffle(0..1)`
     (lowpass for "heard from inside"). `room.ts`: neon hum/buzz on `neon`; on `room` the crowd (the guests' murmur,
     a laugh every 15-45 s, a chair creaking every 20-60 s, each about the murmur's level while it sounds) on its own gain and panner, glass clinks (`clink(vel, pan)`),
-    the shaker's ice `rattle`, and the arcade cabinets' bloops (blips, a coin, a lost life) through a lowpass and a
+    the shaker's ice `rattle`, a revolver drum's click `ratchet(vel)`, a gunshot `bang()` (overdriven, with an echo), a glass slammed on the wood `slam(vel)` a tray pushed over it `slide(seconds, vel)`, a shot swallowed `gulp()` and ringing ears `ring(seconds)` (the shot game's lab), and the arcade cabinets' bloops (blips, a coin, a lost life) through a lowpass and a
     panner; `setPlace(street | bar | arcade)` glides them (`PLACES`): outside the crowd is faint and the bloops off, at
     the bar the bloops are faint and on the left, in the arcade they are near and the bar's crowd comes from the right. `sample(kind)`
     plays one of them now (in dev `window.__barAudio.room.sample("laugh")`), to hear or measure it.
     `useMixer.ts`: `MixerProvider` (in `App`) + `useMixer()` = `{on, toggle, volumes, setVolume, next, tune, setMuffle,
-    jukeboxOpen, setJukeboxOpen, clink, setPlace, rattle, spectrum}` (the `SoundButton` popover state, so a scene object
+    jukeboxOpen, setJukeboxOpen, clink, setPlace, rattle, ratchet, bang, slam, slide, gulp, ring, spectrum}` (the `SoundButton` popover state, so a scene object
     can open it; `clink({vel, pan}?)` sets a glass down on the `room` bus, `setPlace` is set by `StoryStage` from the
     street / the hub's room, `rattle(seconds)` shakes ice; `spectrum(into)` reads the music's
     spectrum, false while off; `setMuffle` goes to 1.25 for "blinds down"),
@@ -365,8 +365,13 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
 - `src/dev/SpritePreview.tsx`: dev only, `?sprites`: every sprite bottle, tool and show cocktail next to the procedural
   bottles and glasses.
 - `src/dev/CounterLab.tsx` + `lab/`: dev only, `?counter`: the phase 21 close-ups (card, menu, shots) over the live bar,
-  one `Stage` for all of them; keys 1-3, a slider through the card and the menu. `closeup.tsx` is what those two share
-  (the push in, the counter, her frames). The menu is a book (title and list, then a drink per spread), a clipboard on
+  one `Stage` for all of them; keys 1-3, a slider through the way in and out. `closeup.tsx` is what they share (the push
+  in, the counter, her frames). The shots: the table is its own picture (`counter-table.png`, the wood in perspective) and she leans on it in her own frames (`her-shots-*.png`, drawn leaning on a counter, so her body ends at its far
+  edge and her forearms lie whole on the wood; that edge goes on the table's far edge);
+  an empty tray flies in from the right and is loaded like a revolver's drum, a shot dropped on the place at the back and
+  the tray turning one place after each, then spun; your glove takes a glass, tips it
+  to you and sets it down upside down; one of the six is spiked (`?spike=1..6` names it), keys 1-6 pick; her resting
+  poses have buttons on the panel while they are being tried. The menu is a book (title and list, then a drink per spread), a clipboard on
   narrow screens (under 1100 px); its pages and sheets bend as they turn (`leaf.tsx`: one canvas with its own clock,
   drawing pictures of the two faces cut into strips of two flat triangles; `pageShot.ts` paints those pictures from the
   laid-out pages, which stay mounted and hidden, so a turn mounts nothing and no page flashes). A prototype: nothing in
@@ -520,10 +525,14 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   - Glassware: `generate.py glasses` (empty glasses and garnishes), `glasses-fill` (the same sheet with liquid poured
     in, which gives the masks), then `counter.py`. A new glass type: add it to both sheets and to `GLASSES`.
   - `tools/art/out/old-bar/` holds pictures of earlier bar walls; never use them as references.
-  - Card and menu close-ups (phase 21): `generate.py counter3` (her leaning frames, the guest's gloves on the precision
-    model after photographs, the holder, the near counter, the menu open, closed and on a clipboard), then
-    `python tools/art/closeup.py`, which cuts the accepted pictures in `tools/art/sheets/closeup/` into
-    `src/dev/lab/art/` with `poses.json` (her head, her fingertips, each glove's grip, the menu's pages).
+  - Counter close-ups (phase 21): `generate.py counter3` (her frames at the counter, the guest's gloves on the precision
+    model after photographs, the holder, the near counter, the menu open, closed and on a clipboard, the shot tray, the
+    glove with a glass, her frames for the shot game `her-shots-<pose>` on a counter top drawn flat blue), then
+    `python tools/art/closeup.py` (`closeup.py shots-her` redoes only those frames: the blue's top row is the counter's
+    edge), which cuts the accepted pictures in
+    `tools/art/sheets/closeup/` into `src/dev/lab/art/` with `poses.json` (her head, her fingertips and where the resting
+    poses sit, each glove's grip or glass, the menu's pages). The drink is drawn green on a blue backdrop and recoloured
+    there for the six shots.
 - `generate.py railing <ref>` made the railing pose.
   - `generate.py avatar [look|glass]` makes GitHub avatar variants (`prompts.AVATAR`, the relit bar pose as reference);
     `avatar-cutout` cuts the character out, and `avatar2x.py <full> <cut> <out>` composites the background on a 128
