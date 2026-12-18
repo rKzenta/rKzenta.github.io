@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { useReducedMotion } from "../../bar/useScrollProgress";
+import deepArt from "./art/counter-table.png";
 import counterArt from "./art/counter-front.png";
 import meta from "./art/poses.json";
-import { between, clamp01, G, HER_X, lerp, part, Reflections, ROOM_HEAD, standing, WallSpace, type Camera, type StageView } from "./stage";
+import { between, clamp01, G, HER_X, lerp, part, Reflections, ROOM_HEAD, standing, useReducedMotion, WallSpace, type Camera, type StageView } from "./stage"; // TEMP-MOTION
 
 /*
  * Dev only (roadmap phase 21): what the card and the menu share. One clock brings the room into a close-up: the camera
@@ -10,16 +10,27 @@ import { between, clamp01, G, HER_X, lerp, part, Reflections, ROOM_HEAD, standin
  * down on it. Leaving has its own clock and takes each of them back.
  */
 
-/** Her frames, all on one canvas: leaning, reaching to the holder, pressing something down near her, pushing it to you. */
+/**
+ * Her frames. On one canvas: leaning, reaching to her side, pressing something down near her, pushing it to you.
+ */
 const FRAMES = import.meta.glob<string>("./art/her-{lean,take,near,far}.png", { eager: true, import: "default" });
-export type Pose = "lean" | "take" | "near" | "far";
-const frame = (pose: Pose) => FRAMES[`./art/her-${pose}.png`];
+/**
+ * The shot game's own frames (`meta.shots.her`): drawn leaning on a counter, so her body ends at its far edge and her
+ * forearms lie whole on it. Each is placed with that edge on her canvas's base row.
+ */
+const SHOTS_FRAMES = import.meta.glob<string>("./art/her-shots-*.png", { eager: true, import: "default" });
+const SHOTS_HER = meta.shots.her as Record<string, number[]>;
+export type Pose = "lean" | "take" | "near" | "far" | "arms" | "chin" | "cheek";
+const frame = (pose: Pose, deep: boolean) => (deep && SHOTS_HER[pose] ? SHOTS_FRAMES[`./art/her-shots-${pose}.png`] : FRAMES[`./art/her-${pose}.png`]);
+const CARD_POSES: Pose[] = ["lean", "take", "near", "far"];
 
 /** Her head in the idle pose, sprite px: the close-up frames of height 340 have it as big. */
 const HEAD = 175;
 /** The row of the counter's edge on the bar wall. */
 export const EDGE_ROW = 261;
 const FRONT_H = 97;
+/** The shot game's table: its wood in perspective and the lip, for a camera tilted down at it. */
+const DEEP_H = meta.shots.table.h;
 /** How much the bar's counter grows before it falls: its top corners, cut 19 px in, then stand off the screen. */
 const BAR_GROWTH = 1.13;
 
@@ -39,10 +50,10 @@ export function usePointer() {
   return at;
 }
 
-/** The close-up's final framing: the camera, the counter's edge on the screen, and her `k` screen px per sprite px. */
-export function framing(camera: Camera, edge: number, k: number) {
+/** The close-up's final framing: the camera, the counter's edge on the screen, and her `k` screen px per sprite px. She stands `sink` wall px in on the counter. */
+export function framing(camera: Camera, edge: number, k: number, sink = 6) {
   const her = meta.her;
-  const bottom = edge + 6 * camera.s;
+  const bottom = edge + sink * camera.s;
   const box = { left: camera.x + HER_X * camera.s - her.mid * k, top: bottom - her.base * k, w: her.w * k, h: her.h * k };
   /** A point of her canvas on the screen. */
   const tip = ([x, y]: number[]) => [box.left + x * k, box.top + y * k] as const;
@@ -104,15 +115,22 @@ export function BarThing({ rect, src }: { rect: { x: number; y: number; w: numbe
 /**
  * The counter you lean on, the bar's own one falling away in front of it, and her. `children` lie on the counter, under
  * her hands; `onBar` stands on the bar's counter and goes down with it. `wide` is how far the screen's content reaches
- * past its right edge, for a camera that pans.
+ * past its right edge, for a camera that pans. `deep` lays the counter with all its wood; `poses` are the frames of her
+ * the scene uses.
  */
-export function CloseRoom({ W, H, m, end, pose, wide = 0, onBar, children }: { W: number; H: number; m: Moment; end: Framing; pose: Pose; wide?: number; onBar?: ReactNode; children?: ReactNode }) {
+export function CloseRoom({ W, H, m, end, pose, wide = 0, deep = false, poses = CARD_POSES, onBar, children }: { W: number; H: number; m: Moment; end: Framing; pose: Pose; wide?: number; deep?: boolean; poses?: Pose[]; onBar?: ReactNode; children?: ReactNode }) {
   const { p, herIn, grow, drop, under, moved, stand, pushed, camera, headX, headY, head, pan } = m;
   const her = meta.her;
   const edge = lerp(stand.y + EDGE_ROW * stand.s, end.edge, p);
   const lk = head / (HEAD * (300 / 340));
   const herBox = { left: headX - her.headX * lk, top: headY - her.headY * lk, width: her.w * lk, height: her.h * lk };
   const newS = end.camera.s * lerp(1.15, 1, p);
+  const frontH = deep ? DEEP_H : FRONT_H;
+  /** A frame's box on the screen: the card's share one canvas, the others sit on it. */
+  const boxOf = (name: Pose) => {
+    const own = deep ? SHOTS_HER[name] : undefined;
+    return own ? { left: herBox.left + own[0] * lk, top: herBox.top + own[1] * lk, width: own[2] * lk, height: own[3] * lk } : herBox;
+  };
   const herAt = pushed.x + HER_X * pushed.s;
 
   // the bar's own counter once more, pixel for pixel over itself, so it can fall away above the new one
@@ -125,9 +143,9 @@ export function CloseRoom({ W, H, m, end, pose, wide = 0, onBar, children }: { W
       {/* mounted all along, so nothing is decoded on the frame it is first shown */}
       <div className="absolute inset-0" style={{ visibility: under ? "visible" : "hidden" }}>
         {/* under the rail, where a tall screen runs on */}
-        <div className="absolute bottom-0 bg-[#12061c]" style={{ left: 0, right: -wide, top: edge + (FRONT_H - 1) * newS }} />
-        <div className="absolute top-0 left-0 origin-top-left" style={{ width: G.w, height: FRONT_H, transform: `translate(${herAt - HER_X * newS}px, ${edge}px) scale(${newS})` }}>
-          <img src={counterArt} alt="" draggable={false} className="pixelated absolute top-0 left-0 max-w-none" style={{ width: G.w, height: FRONT_H }} />
+        <div className="absolute bottom-0 bg-[#12061c]" style={{ left: 0, right: -wide, top: edge + (frontH - 1) * newS }} />
+        <div className="absolute top-0 left-0 origin-top-left" style={{ width: G.w, height: frontH, transform: `translate(${herAt - HER_X * newS}px, ${edge}px) scale(${newS})` }}>
+          <img src={deep ? deepArt : counterArt} alt="" draggable={false} className="pixelated absolute top-0 left-0 max-w-none" style={{ width: G.w, height: frontH }} />
           <Reflections edge={262} h={58} style={{ top: 3 }} />
         </div>
       </div>
@@ -149,10 +167,10 @@ export function CloseRoom({ W, H, m, end, pose, wide = 0, onBar, children }: { W
         className="absolute rounded-[50%] bg-black/55 blur-md"
         style={{ visibility: herIn ? "visible" : "hidden", left: headX - (her.leanW / 2) * lk * 0.9, width: her.leanW * lk * 0.9, top: herBox.top + her.base * lk - 8 * pushed.s, height: 14 * pushed.s }}
       />
-      {children}
-      {(["lean", "take", "near", "far"] as const).map((name) => (
-        <img key={name} src={frame(name)} alt="" draggable={false} className="pixelated absolute max-w-none" style={{ ...herBox, visibility: herIn && pose === name ? "visible" : "hidden" }} />
+      {poses.map((name) => (
+        <img key={name} src={frame(name, deep)} alt="" draggable={false} className="pixelated pointer-events-none absolute max-w-none" style={{ ...boxOf(name), visibility: herIn && pose === name ? "visible" : "hidden" }} />
       ))}
+      {children}
     </div>
   );
 }

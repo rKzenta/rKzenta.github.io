@@ -1,172 +1,448 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useMixer } from "../../bar/audio/useMixer";
-import { ditherStyle } from "../../bar/DitherDissolve";
-import clasp from "./art/hands-clasp.png";
-import push from "./art/hands-push.png";
-import rest from "./art/hands-rest.png";
-import top from "./art/counter-top.png";
-import empty from "./art/shot-empty.png";
+import coasterArt from "./art/coaster.png";
+import gloveDown from "./art/glass-down.png";
+import gloveReach from "./art/glove-reach.png";
+import meta from "./art/poses.json";
+import emptyShot from "./art/shot-empty.png";
 import shot0 from "./art/shot-0.png";
 import shot1 from "./art/shot-1.png";
 import shot2 from "./art/shot-2.png";
 import shot3 from "./art/shot-3.png";
 import shot4 from "./art/shot-4.png";
 import shot5 from "./art/shot-5.png";
-import { close, lerp, part, standing, between, type StageView } from "./stage";
+import trayArt from "./art/tray.png";
+import { CloseRoom, framing, quick, room, roomView, walk, type Pose } from "./closeup";
+import { clamp01, G, HER_X, lerp, part, useReducedMotion, type Camera, type StageView } from "./stage"; // TEMP-MOTION
 
-/* The shot game seen from above: the camera tips down to the counter, the lamp comes on, her hands deal six glasses. */
+/*
+ * The shot game on one clock (ms), then on the game's own: the same way in as the card, the counter closer under your
+ * eyes; an empty tray flies in from the right and is loaded like a revolver's drum, a shot at a time, the tray turning
+ * one place after each; then she spins it. You pick one: your glove takes it up to you, tips it, and sets it down
+ * upside down. One of the six is spiked.
+ */
 
+export const SHOTS_MS = 3800;
+export const SHOTS_TIME = SHOTS_MS * 0.85;
+/** When each pose starts on the way in, ms. */
+const POSES: [number, Pose][] = [[0, "lean"]];
+const ALL: Pose[] = ["lean", "arms", "chin", "cheek"];
+const N = 6;
+/** The tray flies in, then is loaded: a glass every `STEP` ms, dropped on the place nearest her, the tray turning on. */
+const FLY = { from: 900, to: 1500 };
+const LOAD = { from: 1550, step: 360 };
+/** The angle the tray rests at: glass 0 on the place at the back. */
+const BASE = -Math.PI / 2;
 const SHOTS = [shot0, shot1, shot2, shot3, shot4, shot5];
-const HANDS = { w: 561, h: 351 };
-/** Wall row that becomes the counter's far edge, and where that edge sits on the screen. */
-const EDGE_ROW = 262;
-const EDGE_AT = 0.22;
+const HOLD = Object.values(import.meta.glob<string>("./art/glass-hold-*.png", { eager: true, import: "default" }));
+const TIP = Object.values(import.meta.glob<string>("./art/glass-tip-*.png", { eager: true, import: "default" }));
+/** The tray sprite: the middle of its top and the ring the glasses stand on, sprite px. */
+const TRAY = { ...meta.shots.tray, cx: 212, cy: 122, rx: 142, ry: 70 };
+const GLASS = { w: 55, h: 72 };
+/** Her frames stand with the counter edge they were drawn on at the table's far edge. */
+const SINK = 0;
+/** How far her forearms lie on the table, wall px: the tray starts past them. */
+const REACH = 14;
+/** The spin: how long, and the pause before it while she pushes the tray. */
+const SPIN_MS = 2400;
+const PUSH_MS = 350;
+/** A drink, ms: reach, lift, tip, set down, draw back. */
+const D = { take: 260, up: 640, tip: 720, down: 1150, put: 1550, end: 1800 };
+const CRASH_MS = 1100;
 
-function moment(W: number, H: number, t: number) {
-  const tip = part(t, 0, 0.55);
-  const down = close(W, H, 1.06, 0.5);
-  down.y = H * EDGE_AT - EDGE_ROW * down.s;
-  return { tip, camera: between(standing(W, H), down, tip) };
+function layout(W: number, H: number) {
+  const narrow = 1.5 * H > 1.2 * W;
+  // closer over the counter than for the card: its edge is half way down
+  const edge = H * (narrow ? 0.46 : 0.5);
+  const s = (Math.max(W, 1.5 * H) / G.w) * 1.04;
+  const x = Math.min(-8, Math.max(W - G.w * s + 8, W * (narrow ? 0.5 : 0.44) - HER_X * s));
+  const camera: Camera = { s, x, y: edge - 262 * s };
+  const her = meta.her;
+  // she leans on the far edge of the table, her arms just on its wood
+  const k = Math.min(s * 0.5, (edge + SINK * s - H * 0.03) / her.base);
+  const framed = framing(camera, edge, k, SINK);
+  // the tray: all of it on the wood, between the far edge and the lip, with room under it for the line of text
+  const depth = Math.min(meta.shots.table.wood * s, H - edge - 64) - REACH * s;
+  const S = Math.min(k * 1.1, (W * 0.94) / TRAY.w, (depth * 0.9) / TRAY.h);
+  const herAt = x + HER_X * s;
+  const tray = { x: narrow ? W / 2 : herAt + (W * 0.5 - herAt) * 0.35, y: edge + REACH * s + depth * 0.5, S };
+  return { ...framed, narrow, tray, take: framed.tip(her.take), near: framed.tip(her.near) };
 }
 
-export function shotsStage(W: number, H: number, t: number): StageView {
-  const { tip, camera } = moment(W, H, t);
-  // the tip of the head smears the room for a moment
-  return { camera, gone: tip, her: t < 0.3, filter: tip > 0.15 && tip < 0.85 ? "url(#tip-smear)" : undefined };
+function moment(W: number, H: number, t: number, out: number, pointer: [number, number]) {
+  const ms = t * SHOTS_MS;
+  const u = out * 1200;
+  const end = layout(W, H);
+  const r = room(ms, u);
+  return { ms, u, end, ...r, ...walk(W, H, end, r.p, pointer) };
 }
 
-export function ShotsScene({ W, H, narrow, t, slow }: { W: number; H: number; narrow: boolean; t: number; slow: number }) {
-  const { clink } = useMixer();
-  const { tip, camera } = moment(W, H, t);
-  const edge = camera.y + EDGE_ROW * camera.s;
-  const s = standing(W, H).s;
-  const k = Math.min(s / 2, W / 640);
-  const hands = part(t, 0.45, 0.72);
-  const dark = part(t, 0.65, 1);
+export function shotsStage(W: number, H: number, t: number, out: number, pointer: [number, number]): StageView {
+  return roomView(moment(W, H, t, out, pointer));
+}
 
-  const [dealt, setDealt] = useState(0);
-  const [round, setRound] = useState(0);
+/** Milliseconds since `key` last changed, up to `length`; null key: not running. */
+function useRun(key: string | number | null, length: number) {
+  const [state, setState] = useState<{ key: typeof key; ms: number }>({ key: null, ms: 0 });
+  useEffect(() => {
+    if (key === null || !length) return setState({ key, ms: 0 });
+    const start = performance.now();
+    let raf = requestAnimationFrame(function frame(now) {
+      const ms = Math.min(length, Math.max(0, now - start));
+      setState({ key, ms });
+      if (ms < length) raf = requestAnimationFrame(frame);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [key, length]);
+  return key === null || state.key !== key ? 0 : state.ms;
+}
+
+type Box = { x: number; y: number; h: number };
+const move = (a: Box, b: Box, f: number): Box => ({ x: lerp(a.x, b.x, f), y: lerp(a.y, b.y, f), h: lerp(a.h, b.h, f) });
+/** A glove picture placed so that its glass fills `box`. */
+function holding(art: { w: number; h: number; glass: number[] }, box: Box): CSSProperties {
+  const [gx, gy, gw, gh] = art.glass;
+  const g = box.h / gh;
+  return { left: box.x - (gx + gw / 2) * g, top: box.y - (gy + gh / 2) * g, width: art.w * g, height: art.h * g };
+}
+
+export function ShotsScene({ W, H, t, out, pointer, slow, pose: forced }: { W: number; H: number; t: number; out: number; pointer: [number, number]; slow: number; pose: Pose | null }) {
+  const m = moment(W, H, t, out, pointer);
+  const { ms, u, end } = m;
+  const { rattle, ratchet, bang, slam, slide, gulp, ring } = useMixer();
+  const reduced = useReducedMotion();
+  const ready = t >= 1 && out === 0;
+
+  const [round, setRound] = useState(1);
+  const [spun, setSpun] = useState(false);
   const [gone, setGone] = useState<number[]>([]);
   const [drinking, setDrinking] = useState<number | null>(null);
-  const [crash, setCrash] = useState(false);
-  const spiked = useMemo(() => Math.floor(Math.random() * SHOTS.length), [round]);
-  const timer = useRef(0);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const [crashed, setCrashed] = useState(false);
+  const [cheek, setCheek] = useState(false);
+  // where the tray stands after the spin and the steps since, radians
+  const [rest, setRest] = useState({ from: BASE, to: BASE, id: 0 });
+  const spiked = useRef(0);
+  // two presses in one tick both see no drink yet: the lock takes only the first
+  const lock = useRef(false);
 
-  // one glass at a time once her hands are on the counter
+  // the spin: she pushes, the tray goes round twice and more and settles with a glass in each place
+  const spinKey = ready && !spun ? round : null;
+  const spinTime = reduced ? 0 : (PUSH_MS + SPIN_MS) * slow;
+  const spin = useRun(spinKey, spinTime);
+  const turns = useRef(0);
   useEffect(() => {
-    if (t < 1 || dealt >= SHOTS.length) return;
-    const id = window.setTimeout(() => {
-      setDealt(dealt + 1);
-      clink({ vel: 0.6, pan: (dealt - 2.5) / 6 });
-    }, 230 * slow);
+    if (spinKey === null) return;
+    // the lab can name the spiked glass: ?spike=1..6
+    const named = Number(new URLSearchParams(location.search).get("spike"));
+    spiked.current = named >= 1 && named <= N ? named - 1 : Math.floor(Math.random() * N);
+    turns.current = 2 * Math.PI * 2 + (Math.floor(Math.random() * N) * Math.PI * 2) / N;
+    const done = window.setTimeout(() => {
+      setRest({ from: BASE + turns.current, to: BASE + turns.current, id: 0 });
+      setSpun(true);
+    }, spinTime);
+    const push = window.setTimeout(() => !reduced && rattle(1.2 * slow), PUSH_MS * slow);
+    return () => {
+      clearTimeout(done);
+      clearTimeout(push);
+    };
+  }, [spinKey, spinTime, reduced, slow, rattle]);
+  const spinPart = spinTime ? clamp01((spin - PUSH_MS * slow) / (SPIN_MS * slow)) : 1;
+  const spinAngle = BASE + turns.current * (1 - (1 - spinPart) ** 3);
+  // a soft click as each glass passes
+  const notch = Math.floor((spinAngle - BASE) / ((Math.PI * 2) / N));
+  useEffect(() => {
+    if (spinKey !== null && notch > 0) ratchet(0.45);
+  }, [notch, spinKey, ratchet]);
+
+  // after a clean shot the tray steps on by one glass
+  const stepTime = reduced ? 0 : 360 * slow;
+  const step = useRun(rest.id || null, stepTime);
+  const stepped = rest.id && stepTime ? lerp(rest.from, rest.to, part(step, 0, stepTime)) : rest.to;
+
+  // one drink on its own clock
+  const drinkKey = drinking === null ? null : `${round}:${drinking}`;
+  const run = useRun(drinkKey, reduced ? 0 : D.end * slow);
+  const d = run / slow;
+  useEffect(() => {
+    if (drinking === null) return;
+    const after = (at: number, fn: () => void) => window.setTimeout(fn, reduced ? 0 : at * slow);
+    const timers =
+      drinking === spiked.current
+        ? [
+            after(D.tip, gulp),
+            after(D.down - 150, () => {
+              bang();
+              setCrashed(true);
+            }),
+            after(D.down + 100, () => ring(4)),
+          ]
+        : [
+            after(D.tip, gulp),
+            after(D.put, () => slam(1)),
+            after(D.end - 200, () => ratchet(0.9)),
+            after(D.end, () => {
+              lock.current = false;
+              setGone((g) => [...g, drinking]);
+              setDrinking(null);
+              setCheek(true);
+              setRest((r) => ({ from: r.to, to: r.to + (Math.PI * 2) / N, id: r.id + 1 }));
+            }),
+          ];
+    return () => timers.forEach(clearTimeout);
+  }, [drinkKey]);
+  useEffect(() => {
+    if (!cheek) return;
+    const id = window.setTimeout(() => setCheek(false), 1400 * slow);
     return () => clearTimeout(id);
-  }, [t, dealt, slow, clink]);
+  }, [cheek, slow]);
+
+  const survived = gone.length === N - 1 && !crashed;
+  // the last one she takes for herself
+  const takeTime = reduced ? 0 : 900 * slow;
+  const taking = useRun(survived ? round : null, takeTime);
+  const took = survived ? (takeTime ? quick(taking / slow, 250, 800) : 1) : 0;
 
   const take = (i: number) => {
-    if (drinking !== null || crash || gone.includes(i) || dealt < SHOTS.length) return;
+    if (!ready || !spun || lock.current || crashed || survived || gone.includes(i)) return;
+    lock.current = true;
+    setCheek(false);
     setDrinking(i);
-    timer.current = window.setTimeout(() => {
-      setDrinking(null);
-      setGone((g) => [...g, i]);
-      clink({ vel: 0.8 });
-      if (i === spiked) setCrash(true);
-    }, 750 * slow);
   };
   const again = () => {
+    lock.current = false;
     setRound(round + 1);
     setGone([]);
-    setCrash(false);
-    setDealt(0);
+    setCrashed(false);
+    setDrinking(null);
+    setSpun(false);
+    setRest({ from: BASE, to: BASE, id: 0 });
   };
-  const survived = gone.length === SHOTS.length - 1 && !crash;
-  const pose = t >= 1 && dealt < SHOTS.length ? push : SHOTS.length - gone.length <= 2 && !survived ? clasp : rest;
+  const keys = useRef<(e: KeyboardEvent) => void>(() => {});
+  keys.current = (e) => {
+    const n = Number(e.key);
+    if (n >= 1 && n <= N) take(n - 1);
+  };
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => keys.current(e);
+    addEventListener("keydown", on);
+    return () => removeEventListener("keydown", on);
+  }, []);
 
-  // glasses: one row, or two of three on a narrow screen, in perspective on the top
-  const gk = narrow ? Math.min(W / 300, s / 2) : (s / 2) * 0.95;
-  const spot = (i: number) =>
-    narrow
-      ? { x: W / 2 + ((i % 3) - 1) * W * 0.26, y: H * (i < 3 ? 0.64 : 0.78) }
-      : { x: W / 2 + (i - 2.5) * Math.min(W * 0.1, 80 * gk), y: H * 0.72 + Math.abs(i - 2.5) * -H * 0.012 };
+  // the look goes up to the bar as the glass tips
+  const look = drinking === null || reduced ? 0 : Math.round(Math.sin(Math.PI * clamp01((d - D.tip + 80) / (D.down - D.tip))) * H * 0.09);
+  useEffect(() => {
+    document.documentElement.style.setProperty("--look", `${look}px`);
+  }, [look]);
+  useEffect(() => () => void document.documentElement.style.removeProperty("--look"), []);
+  // where the table begins, for the lab: a click above it leaves, a click on the table does not
+  useEffect(() => {
+    document.documentElement.style.setProperty("--table-top", `${Math.round(end.edge)}px`);
+    return () => void document.documentElement.style.removeProperty("--table-top");
+  }, [end.edge]);
+
+  // her: the way in, then the game
+  const entry = POSES.reduce((n, [from], i) => (ms >= from ? i : n), 0);
+  // she does not move for the spin: the tray goes round by itself
+  const playing: Pose = !spun
+    ? "chin"
+    : survived
+      ? took < 1
+        ? "far"
+        : "cheek"
+      : crashed || drinking === spiked.current || N - gone.length <= 2
+        ? "arms"
+        : cheek
+          ? "cheek"
+          : "chin";
+  const pose = forced ?? (ready ? playing : POSES[entry][1]);
+
+  // the tray: it flies in from the right, empty; leaving, it goes back the way it came
+  const { tray } = end;
+  const fly = quick(ms, FLY.from, FLY.to);
+  const off = W + TRAY.w * tray.S * 0.6;
+  const at = { x: lerp(off, tray.x, fly) + part(u, 0, 430) * (off - tray.x), y: tray.y, S: tray.S };
+  const shown = ms >= FLY.from && u < 425;
+
+  // loading: glass j drops on the place at the back, then the tray turns on by one place
+  const x = (ms - LOAD.from) / LOAD.step;
+  const loading = x >= 0 && x < N;
+  const j = Math.min(N - 1, Math.max(0, Math.floor(x)));
+  const f = x - Math.floor(x);
+  const fall = x < 0 ? 0 : x >= N ? 1 : quick(f, 0, 0.4);
+  const turned = x < 0 ? 0 : x >= N ? N : j + part(f, 0.45, 1);
+  const landed = x < 0 ? 0 : x >= N ? N : j + (f >= 0.4 ? 1 : 0);
+  const sounded = useRef(0);
+  useEffect(() => {
+    // the click and the knock of each glass as it lands; a jump to the end sounds once
+    if (landed > sounded.current && !reduced && out === 0) {
+      ratchet(0.9);
+      slam(0.35);
+    }
+    sounded.current = landed;
+  }, [landed, reduced, out, ratchet, slam]);
+  const flown = useRef(false);
+  useEffect(() => {
+    if (shown && !flown.current && !reduced) slide(0.6 * slow, 0.9);
+    flown.current = shown;
+  }, [shown, reduced, slide, slow]);
+  const left = useRef(false);
+  useEffect(() => {
+    // the tray goes out the way it came
+    if (out > 0 && !left.current && !reduced) slide(0.43, 0.8);
+    left.current = out > 0;
+  }, [out, reduced, slide]);
+  const angle = x < N ? BASE - turned * ((Math.PI * 2) / N) : spun ? stepped : spinAngle;
+
+  /** The place of glass `i` on the tray, sprite px, and its size by how near it is. */
+  const spot = (i: number) => {
+    const a = (i * Math.PI * 2) / N + angle;
+    const depth = Math.sin(a);
+    return { x: TRAY.cx + Math.cos(a) * TRAY.rx, y: TRAY.cy + depth * TRAY.ry, size: 1.3 + depth * 0.2, z: Math.round(100 + depth * 90) };
+  };
+  /** The box of glass `i` on the screen: its middle and height. */
+  const glassAt = (i: number): Box => {
+    const p = spot(i);
+    return { x: at.x + (p.x - TRAY.w / 2) * at.S, y: at.y + (p.y + 8 - (GLASS.h * p.size) / 2 - TRAY.h / 2) * at.S, h: GLASS.h * p.size * at.S };
+  };
+
+  // your glove
+  let holdStyle: CSSProperties | null = null;
+  let tipStyle: CSSProperties | null = null;
+  let downStyle: CSSProperties | null = null;
+  let reachStyle: CSSProperties | null = null;
+  // the glass on the tray: gone while it is in your hand, upside down once it is back
+  let inAir = false;
+  let emptied = false;
+  // leaving mid-drink, your hand is simply gone
+  if (drinking !== null && !reduced && out === 0) {
+    const home = glassAt(drinking);
+    const lifted = { x: W * (end.narrow ? 0.5 : 0.52), y: H * 0.56, h: H * 0.2 };
+    const g = at.S * 0.9;
+    const reachAt = (rise: number): CSSProperties => ({
+      left: home.x - meta.reach.tip[0] * g,
+      top: home.y - meta.reach.tip[1] * g + (1 - rise) * H * 0.7,
+      width: meta.reach.w * g,
+      height: meta.reach.h * g,
+    });
+    if (d < D.take) reachStyle = reachAt(quick(d, 0, D.take));
+    else if (d < D.tip) {
+      inAir = true;
+      holdStyle = holding(meta.shots.hold, move(home, lifted, quick(d, D.take, D.up)));
+    } else if (d < D.down) {
+      inAir = true;
+      const closer = part(d, D.tip, D.down);
+      const mouth = Math.min(H * 0.56, W * 0.86);
+      tipStyle = holding(meta.shots.tip, { x: W * 0.5, y: H * (0.45 - 0.05 * closer), h: mouth * (1 + 0.14 * closer) });
+    } else if (d < D.put) {
+      inAir = true;
+      downStyle = holding(meta.shots.down, move(lifted, home, quick(d, D.down, D.put - 60)));
+    } else {
+      emptied = true;
+      reachStyle = reachAt(1 - part(d, D.put, D.end));
+    }
+  }
+
+  const message = crashed
+    ? "Segmentation fault (core dumped). The lights go out…"
+    : survived
+      ? "You found every clean shot. Respect. The spiked one stays with me."
+      : !spun
+        ? "Six shots. One of them is spiked."
+        : gone.length
+          ? "Clean. Another?"
+          : "Six shots. One of them is spiked. Pick one.";
+  const crashTime = reduced ? 0 : CRASH_MS * slow;
+  const dark = useRun(crashed ? round : null, crashTime);
+  // leaving a blackout, your eyes open again on the way out
+  const lids = crashed ? (crashTime ? part(dark / slow, 350, CRASH_MS) : 1) * (1 - part(u, 0, 400)) : 0;
+  const busy = drinking !== null && !crashed;
+  const glove = "pixelated absolute max-w-none";
 
   return (
-    <div className="absolute inset-0 overflow-hidden">
-      <svg width="0" height="0" className="absolute" aria-hidden>
-        <filter id="tip-smear" y="-5%" height="110%">
-          <feGaussianBlur stdDeviation="0 7" />
-        </filter>
-      </svg>
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" data-busy={busy || undefined}>
+      <div className="absolute inset-0" style={{ translate: crashed && lids < 0.4 ? `${Math.round(Math.sin(dark / 23) * 9)}px ${Math.round(Math.cos(dark / 17) * 5)}px` : undefined }}>
+        <CloseRoom W={W} H={H} m={m} end={end} pose={pose} poses={ALL} deep>
+          <div
+            data-menu
+            className="absolute"
+            style={{ visibility: shown ? "visible" : "hidden", left: at.x - (TRAY.w / 2) * at.S, top: at.y - (TRAY.h / 2) * at.S, width: TRAY.w, height: TRAY.h, transform: `scale(${at.S})`, transformOrigin: "0 0" }}
+          >
+            <img src={trayArt} alt="" draggable={false} className="pixelated absolute inset-0" style={{ filter: "drop-shadow(0 10px 6px rgba(0,0,0,.6))" }} />
+            {SHOTS.map((src, i) => {
+              const p = spot(i);
+              const drunk = gone.includes(i) || (emptied && drinking === i);
+              const last = survived && !drunk;
+              const lift = last ? took : 0;
+              const can = ready && spun && drinking === null && !drunk && !crashed && !survived;
+              // not yet put on the tray, or on its way down onto it
+              const loadedIn = x >= N || i < landed || (loading && i === j);
+              const dropping = loading && i === j ? (1 - fall) * 150 : 0;
+              return (
+                <div key={i} className="absolute" style={{ left: p.x, top: p.y, zIndex: p.z }}>
+                  <img src={coasterArt} alt="" draggable={false} className="pixelated absolute max-w-none" hidden={!loadedIn} style={{ width: 70 * p.size, height: 49 * p.size, left: -35 * p.size, top: -22 * p.size }} />
+                  <button
+                    type="button"
+                    disabled={!can}
+                    onClick={() => take(i)}
+                    aria-label={drunk ? `Shot ${i + 1}, empty` : `Drink shot ${i + 1}`}
+                    className={`group absolute ${can ? "pointer-events-auto cursor-pointer" : ""}`}
+                    style={{
+                      width: GLASS.w * p.size,
+                      height: GLASS.h * p.size,
+                      left: (-GLASS.w * p.size) / 2,
+                      top: 8 - GLASS.h * p.size - dropping,
+                      visibility: (drinking === i && inAir) || !loadedIn ? "hidden" : undefined,
+                      // the last one goes up to her hand
+                      translate: `${lift * (TRAY.cx - p.x)}px ${-lift * 150}px`,
+                      opacity: last ? 1 - clamp01((took - 0.8) * 5) : undefined,
+                    }}
+                  >
+                    <img
+                      src={drunk ? emptyShot : src}
+                      alt=""
+                      draggable={false}
+                      className={`pixelated block h-full w-full ${can ? "group-hover:-translate-y-3 group-hover:brightness-125 group-focus-visible:-translate-y-3 group-focus-visible:brightness-125" : ""}`}
+                    />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </CloseRoom>
+      </div>
 
-      {/* the top unfolds from its far edge */}
-      {tip > 0 && (
-        <div className="absolute left-0 w-full origin-top" style={{ top: edge, height: H, transform: `scaleY(${tip})` }}>
-          <div className="pixelated h-full w-full" style={{ backgroundImage: `url(${top})`, backgroundSize: `${512 * s}px ${341 * s}px` }} />
-          <div className="absolute inset-x-0 top-0 bg-[#ff5fb8]" style={{ height: s }} />
-          <div className="absolute inset-x-0 bg-[#4a1a48]" style={{ top: s, height: s * 2 }} />
+      {/* all your gloves are on the page from the start, so none appears blank */}
+      {HOLD.map((src, i) => (
+        <img key={src} src={src} alt="" draggable={false} className={glove} style={drinking === i && holdStyle ? holdStyle : { visibility: "hidden" }} />
+      ))}
+      {TIP.map((src, i) => (
+        <img key={src} src={src} alt="" draggable={false} className={glove} style={drinking === i && tipStyle ? tipStyle : { visibility: "hidden" }} />
+      ))}
+      <img src={gloveDown} alt="" draggable={false} className={glove} style={downStyle ?? { visibility: "hidden" }} />
+      <img src={gloveReach} alt="" draggable={false} className={glove} style={reachStyle ?? { visibility: "hidden" }} />
+
+      {crashed && (
+        <div aria-hidden className="absolute inset-0 overflow-hidden">
+          <div className="glitch absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(255,95,184,0.16)_0_2px,transparent_2px_7px)]" />
+          <p className="glitch absolute inset-x-0 text-center font-pixel text-4xl neon-text" style={{ top: H * 0.36 }}>
+            SIGSEGV
+          </p>
+          {/* your eyelids */}
+          <div className="absolute inset-x-0 top-0 bg-black" style={{ height: `${lids * 51}%` }} />
+          <div className="absolute inset-x-0 bottom-0 bg-black" style={{ height: `${lids * 51}%` }} />
         </div>
       )}
 
-      {hands > 0 && (
-        <img
-          src={pose}
-          alt=""
-          draggable={false}
-          className="pixelated pointer-events-none absolute max-w-none"
-          style={{ width: HANDS.w * k, height: HANDS.h * k, left: W / 2 - (HANDS.w * k) / 2, top: edge - HANDS.h * k * 0.52, ...(hands < 1 ? ditherStyle(Math.max(hands, 1 / 16), 4) : {}) }}
-        />
-      )}
-
-      {/* one lamp over the game */}
-      <div
-        className={`pointer-events-none absolute inset-0 ${crash ? "animate-blink" : ""}`}
-        style={{ opacity: dark, background: "radial-gradient(ellipse 62% 72% at 50% 48%, rgba(255,196,128,0.14), rgba(5,2,12,0.12) 55%, rgba(3,1,8,0.82) 100%)" }}
-      />
-
-      {SHOTS.map((src, i) => {
-        if (i >= dealt) return null;
-        const at = spot(i);
-        const up = drinking === i;
-        const isGone = gone.includes(i);
-        const style: CSSProperties = {
-          left: up ? W / 2 : at.x,
-          top: up ? H * 1.02 : at.y,
-          translate: "-50% -50%",
-          scale: up ? "3" : "1",
-          zIndex: up ? 5 : 1,
-          transition: `left ${520 * slow}ms ease-in, top ${620 * slow}ms cubic-bezier(.5,-0.9,.7,1), scale ${520 * slow}ms ease-in`,
-        };
-        return (
-          <button key={`${round}-${i}`} type="button" onClick={() => take(i)} aria-label={isGone ? `Shot ${i + 1}, empty` : `Drink shot ${i + 1}`} className="group absolute cursor-pointer" style={style}>
-            <span className="absolute -bottom-1 left-[5%] h-3 w-[90%] rounded-[50%] bg-black/60 blur-[3px]" />
-            <img src={isGone ? empty : src} alt="" draggable={false} className={`pixelated relative max-w-none ${isGone ? "" : "group-hover:-translate-y-2 group-hover:brightness-125"}`} style={{ height: 72 * gk }} />
-          </button>
-        );
-      })}
-
-      {t >= 1 && (
-        <p className="absolute inset-x-4 bottom-4 text-center font-mono text-sm text-text" aria-live="polite">
-          {crash ? (
-            <span className="text-pink">Segmentation fault (core dumped). On the site the lights go out here.</span>
-          ) : survived ? (
-            "You found every clean shot. The spiked one stays with me."
-          ) : gone.length ? (
-            "Clean. Another?"
-          ) : (
-            "Six shots. One of them is spiked."
-          )}
-          {(crash || survived) && (
-            <button type="button" onClick={again} className="ml-3 cursor-pointer rounded bg-pink px-3 py-1.5 font-pixel text-xs text-bg">
+      {ready && (
+        <div data-menu className="absolute inset-x-4 bottom-4 flex flex-col items-center gap-3 text-center">
+          <p className="rounded bg-bg/80 px-3 py-1 font-mono text-sm" aria-live="polite">
+            <span className={crashed ? "text-pink" : ""}>{message}</span>
+          </p>
+          {(lids >= 1 || took >= 1) && (
+            <button type="button" onClick={again} className="pointer-events-auto cursor-pointer rounded bg-pink px-4 py-2 font-pixel text-xs text-bg hover:bg-hot">
               another round
             </button>
           )}
-        </p>
-      )}
-      {crash && (
-        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-          <div className="glitch absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(255,95,184,0.14)_0_2px,transparent_2px_7px)]" />
-          <p className="glitch absolute inset-x-0 text-center font-pixel text-4xl neon-text" style={{ top: lerp(0, H, 0.4) }}>
-            SIGSEGV
-          </p>
         </div>
       )}
     </div>

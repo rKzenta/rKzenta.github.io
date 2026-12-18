@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent } from "react";
-import { useReducedMotion } from "../../bar/useScrollProgress";
 import { counterArt as bar } from "../../data/counterArt";
 import { barBack } from "../../data/scenes";
 import { LabelCard } from "../../sections/LabelCard";
@@ -18,7 +17,7 @@ import { Leaf, type LeafShape } from "./leaf";
 import { shoot } from "./pageShot";
 import { BarThing, CloseRoom, framing, quick, room, roomView, walk, type Pose } from "./closeup";
 import { DrinkCard, DRINKS, Foot, InfoPage, ListPage, RecipePage, TitlePage } from "./menuPages";
-import { G, HER_X, lerp, lying, mix, OnQuad, part, upright, type Camera, type Quad, type StageView } from "./stage";
+import { G, HER_X, lerp, lying, mix, OnQuad, part, upright, useReducedMotion, type Camera, type Quad, type StageView } from "./stage"; // TEMP-MOTION
 
 /*
  * The menu on one clock (ms): the same way in as the card, the bar's own booklet coming along to lie in front of her;

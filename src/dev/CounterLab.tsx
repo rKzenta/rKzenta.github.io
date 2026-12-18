@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { MixerProvider } from "../bar/audio/useMixer";
+import { MixerProvider, useMixer } from "../bar/audio/useMixer";
 import { TipsyProvider } from "../bar/tipsy";
-import { useReducedMotion } from "../bar/useScrollProgress";
 import { BarHub } from "../sections/BarHub";
 import { useViewport } from "../sections/Rooms";
 import { CARD_TIME, CardScene, cardStage, EXIT_MS } from "./lab/CardScene";
-import { usePointer } from "./lab/closeup";
+import { usePointer, type Pose } from "./lab/closeup";
 import { MENU_TIME, MenuScene, menuStage } from "./lab/MenuScene";
-import { ShotsScene, shotsStage } from "./lab/ShotsScene";
-import { Stage, standing, useTween } from "./lab/stage";
+import { SHOTS_TIME, ShotsScene, shotsStage } from "./lab/ShotsScene";
+import { Stage, standing, useReducedMotion, useTween } from "./lab/stage"; // TEMP-MOTION
 import "./lab/lab.css";
 
 /*
@@ -19,12 +18,11 @@ import "./lab/lab.css";
 
 type Scene = "card" | "menu" | "shots";
 /** How long each scene takes to arrive, in ms. */
-const MS: Record<Scene, number> = { card: CARD_TIME, menu: MENU_TIME, shots: 1000 };
+const MS: Record<Scene, number> = { card: CARD_TIME, menu: MENU_TIME, shots: SHOTS_TIME };
 const NAMES: Record<Scene, string> = { card: "визитка", menu: "меню", shots: "шоты" };
 
 function Lab() {
   const [W, H] = useViewport();
-  const narrow = 1.5 * H > 1.2 * W;
   const reduced = useReducedMotion();
   const [scene, setScene] = useState<Scene | null>(() => {
     const q = new URLSearchParams(location.search).get("counter");
@@ -34,9 +32,12 @@ function Lab() {
   const [slowly, setSlowly] = useState(false);
   const [panel, setPanel] = useState(true);
   const slow = slowly ? 4 : 1;
+  const mixer = useMixer();
+  // the shots' trial: hold her in one pose
+  const [pose, setPose] = useState<Pose | null>(null);
   const [skipped, setSkipped] = useState(false);
   const [held, setHeld] = useState<number | null>(null);
-  // the card and the menu are not wound back on leaving: its clock stops where it was, and a second one takes the scene out
+  // a scene is not wound back on leaving: its clock stops where it was, and a second one takes it out
   const [leftAt, setLeftAt] = useState<number | null>(null);
   const walked = useTween(open ? 1 : (leftAt ?? 0), reduced || skipped || !scene ? 0 : MS[scene] * slow);
   const gone = useTween(!open && leftAt !== null ? 1 : 0, reduced || !scene ? 0 : EXIT_MS * slow);
@@ -59,7 +60,7 @@ function Lab() {
 
   const leave = () => {
     if (!open) return;
-    if (scene !== "shots") setLeftAt(walked);
+    setLeftAt(walked);
     setOpen(false);
   };
   const leaveRef = useRef(leave);
@@ -82,32 +83,36 @@ function Lab() {
     return () => removeEventListener("keydown", on);
   }, [scene]);
 
-  const at = { W, H, narrow, t };
   const pointer = usePointer();
   // how the one wall of the lab stands for what is open over it
   const stage =
     scene === "card" ? cardStage(W, H, t, out, pointer)
     : scene === "menu" ? menuStage(W, H, t, out, pointer)
-    : scene === "shots" ? shotsStage(W, H, t)
+    : scene === "shots" ? shotsStage(W, H, t, out, pointer)
     : { camera: standing(W, H), gone: 0, her: true };
   return (
-    // beside the card or the menu: a click while it is on its way skips to it, and once you hold it takes you out
+    // beside what you hold: a click while it is on its way skips to it, and once it is there takes you out (not mid-drink)
     <div
-      className="fixed inset-0 overflow-hidden bg-bg text-text"
+      className="fixed inset-0 overflow-clip bg-bg text-text"
       onClick={(e) => {
-        if (scene === "shots" || !scene || !open || (e.target as Element).closest("[data-panel], [data-card], [data-menu]")) return;
+        if (!scene || !open || (e.target as Element).closest("[data-panel], [data-card], [data-menu]") || document.querySelector("[data-busy]")) return;
+        // the shots: only the bar above the table takes you out, the table and the tray do not
+        if (scene === "shots" && walked >= 1 && e.clientY > parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--table-top"))) return;
         if (walked < 1) setSkipped(true);
         else leave();
       }}
     >
+      {/* `--look`: the shots tilt your head up to the bar as you drink */}
+      <div className="absolute inset-0" style={{ translate: "0 var(--look, 0px)" }}>
       <Stage W={W} H={H} {...stage} />
       {scene === "card" ? (
-        <CardScene {...at} out={out} pointer={pointer} />
+        <CardScene W={W} H={H} t={t} out={out} pointer={pointer} />
       ) : scene === "menu" ? (
         <MenuScene W={W} H={H} t={t} out={out} pointer={pointer} slow={slow} order={leave} />
       ) : scene === "shots" ? (
-        <ShotsScene {...at} slow={slow} />
+        <ShotsScene W={W} H={H} t={t} out={out} pointer={pointer} slow={slow} pose={pose} />
       ) : null}
+      </div>
 
       {panel && (
         <div data-panel className="absolute top-3 left-3 z-20 flex max-w-[94vw] flex-wrap items-center gap-1 rounded border border-edge-2 bg-bg/85 p-2 font-mono text-xs">
@@ -122,7 +127,41 @@ function Lab() {
           <button type="button" aria-pressed={slowly} onClick={() => setSlowly(!slowly)} className={`cursor-pointer rounded border px-2 py-1 ${slowly ? "border-amber text-amber" : "border-edge-2 text-dim"}`}>
             медленно ×4
           </button>
-          {(scene === "card" || scene === "menu") && (
+          {scene === "shots" &&
+            ([null, "lean", "chin", "arms", "cheek"] as const).map((name) => (
+              <button key={name ?? "auto"} type="button" aria-pressed={pose === name} onClick={() => setPose(name)} className={`cursor-pointer rounded border px-2 py-1 ${pose === name ? "border-amber text-amber" : "border-edge-2 text-dim"}`}>
+                {name ?? "авто"}
+              </button>
+            ))}
+          <button type="button" data-sound-toggle aria-pressed={mixer.on} onClick={mixer.toggle} className={`cursor-pointer rounded border px-2 py-1 ${mixer.on ? "border-amber text-amber" : "border-edge-2 text-dim"}`}>
+            звук {mixer.on ? "вкл" : "выкл"}
+          </button>
+          {mixer.on && (
+            <>
+              <button type="button" onClick={() => mixer.ratchet(0.9)} className="cursor-pointer rounded border border-edge-2 px-2 py-1 text-dim hover:text-text">
+                щелчок
+              </button>
+              <button type="button" onClick={() => mixer.bang()} className="cursor-pointer rounded border border-edge-2 px-2 py-1 text-dim hover:text-text">
+                выстрел
+              </button>
+              <button type="button" onClick={() => mixer.clink({ vel: 0.8 })} className="cursor-pointer rounded border border-edge-2 px-2 py-1 text-dim hover:text-text">
+                звон
+              </button>
+              <button type="button" onClick={() => mixer.slam(1)} className="cursor-pointer rounded border border-edge-2 px-2 py-1 text-dim hover:text-text">
+                удар
+              </button>
+              <button type="button" onClick={() => mixer.slide(0.6)} className="cursor-pointer rounded border border-edge-2 px-2 py-1 text-dim hover:text-text">
+                поднос
+              </button>
+              <button type="button" onClick={() => mixer.gulp()} className="cursor-pointer rounded border border-edge-2 px-2 py-1 text-dim hover:text-text">
+                глоток
+              </button>
+              <button type="button" onClick={() => mixer.ring(4)} className="cursor-pointer rounded border border-edge-2 px-2 py-1 text-dim hover:text-text">
+                писк
+              </button>
+            </>
+          )}
+          {scene && (
             <>
               <span className="basis-full" />
               <input type="range" min={0} max={2} step={0.005} value={t + out} onChange={(e) => setHeld(Number(e.target.value))} aria-label="Кадр перехода" className="w-40" />

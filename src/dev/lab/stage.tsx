@@ -5,13 +5,20 @@ import { composeLayers } from "../../bar/SceneLayer";
 import { TipsyScene } from "../../bar/TipsyScene";
 import { barBack, barWall } from "../../data/scenes";
 import { BarWall } from "../../sections/Story";
-import counterFront from "./art/counter-front.png";
 
 /*
  * Dev only (roadmap phase 21): the parts the three close-ups share. The background is always the bar itself
  * (`BarWall`), only moved by the camera; what is added over it is drawn apart: the near counter, its reflections (from
  * the composed wall, so they follow any change to the room) and the scene's own things.
  */
+
+/**
+ * TEMPORARY: the lab ignores the system's reduced-motion setting (a remote desktop session turns animations off, and
+ * the scenes could not be watched). Delete this and import `useReducedMotion` from `bar/useScrollProgress` again in
+ * `CounterLab.tsx`, `closeup.tsx`, `MenuScene.tsx` and `ShotsScene.tsx` (search "TEMP-MOTION") before the scenes
+ * move to the site.
+ */
+export const useReducedMotion = () => false; // TEMP-MOTION
 
 export const G = barBack.grid;
 export const HER_X = (barBack.bartender.x / 100) * G.w;
@@ -60,19 +67,6 @@ export function OnQuad({ quad, w, h, children, style }: { quad: Quad; w: number;
     <div className="absolute top-0 left-0 origin-top-left" style={{ width: w, height: h, transform: quadMatrix(w, h, quad), ...style }}>
       {children}
     </div>
-  );
-}
-
-/** A sprite placed in wall px by its bottom center; `k` wall px per sprite px (0.5: the 2x sprite rule). */
-export function Sprite({ src, w, h, cx, bottom, k = 0.5, style }: { src: string; w: number; h: number; cx: number; bottom: number; k?: number; style?: CSSProperties }) {
-  return (
-    <img
-      src={src}
-      alt=""
-      draggable={false}
-      className="pixelated pointer-events-none absolute max-w-none"
-      style={{ left: cx - (w * k) / 2, top: bottom - h * k, width: w * k, height: h * k, ...style }}
-    />
   );
 }
 
@@ -145,25 +139,7 @@ export function standing(W: number, H: number): Camera {
   return { s: bw / G.w, x: (W - bw) / 2, y: (H - bw / 1.5) / 2 };
 }
 
-/** The camera `zoom` closer, her at `focus` of the screen's width, the wall still covering the sides. */
-export function close(W: number, H: number, zoom: number, focus: number): Camera {
-  const s = standing(W, H).s * zoom;
-  return { s, x: Math.min(0, Math.max(W - G.w * s, W * focus - HER_X * s)), y: (H - G.h * s) / 2 };
-}
-
 export const between = (a: Camera, b: Camera, t: number): Camera => ({ s: lerp(a.s, b.s, t), x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
-
-/** The near counter coming up from under the screen to `edge` (wall px), with the room mirrored in it. */
-export function NearCounter({ edge, up }: { edge: number; up: number }) {
-  if (up <= 0) return null;
-  const top = Math.round(lerp(G.h + 4, edge, up));
-  return (
-    <>
-      <img src={counterFront} alt="" draggable={false} className="pixelated pointer-events-none absolute left-0 max-w-none" style={{ top, width: G.w, height: 97 }} />
-      <Reflections edge={edge} h={62} style={{ top: top + 3 }} />
-    </>
-  );
-}
 
 /** The wall's own css box (as the bar shows it standing) put under the camera: what is drawn in it lines up with it. */
 export function WallSpace({ W, H, camera, className = "", style, children }: { W: number; H: number; camera: Camera; className?: string; style?: CSSProperties; children?: ReactNode }) {
