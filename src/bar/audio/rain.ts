@@ -5,6 +5,8 @@ export interface Rain {
   stop(): void;
   /** 0 = out in the street, 1 = heard through the bar's window: lowers a lowpass and the level a little. */
   setMuffle(amount: number): void;
+  /** Into the muffle: other sounds of the street (the train) are heard from inside like the rain. */
+  outside: AudioNode;
 }
 
 /** Rain on the `rain` bus: band-passed pink noise with a slow swell, plus the odd drip, all behind a muffle lowpass. */
@@ -40,6 +42,7 @@ export function createRain(engine: Engine): Rain {
   };
 
   return {
+    outside: muffle,
     start() {
       if (running) return;
       running = true;

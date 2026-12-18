@@ -3,6 +3,7 @@ import { CHANNELS, closeEngine, getEngine, glide, peekEngine, taper, type Channe
 import { createLofi, type Lofi } from "./lofi";
 import { createRain, type Rain } from "./rain";
 import { createRoom, type Place, type Room } from "./room";
+import { createTrain, type PassBy, type TrainSound } from "./train";
 
 export type Fader = Channel | "master";
 export type Volumes = Record<Fader, number>;
@@ -36,6 +37,8 @@ export interface Mixer {
   slide(seconds: number, vel?: number): void;
   gulp(): void;
   ring(seconds: number): void;
+  /** A train going by outside (on the `rain` bus, muffled inside), if the sound is on. */
+  passBy(p: PassBy): void;
   /**
    * The music's spectrum now (byte magnitudes, low to high, `into.length` of the 128 bins): false, and nothing
    * written, while the sound is off.
@@ -88,6 +91,7 @@ interface Rig {
   lofi: Lofi;
   rain: Rain;
   room: Room;
+  train: TrainSound;
 }
 let rig: Rig | null = null;
 let suspendTimer = 0;
@@ -95,7 +99,8 @@ let suspendTimer = 0;
 function getRig(volumes: Volumes, muffle: number, place: Place): Rig {
   if (rig) return rig;
   const engine = getEngine();
-  rig = { engine, lofi: createLofi(engine), rain: createRain(engine), room: createRoom(engine) };
+  const rain = createRain(engine);
+  rig = { engine, lofi: createLofi(engine), rain, room: createRoom(engine), train: createTrain(engine, rain.outside) };
   for (const f of FADERS) applyVolume(f, volumes[f]);
   rig.rain.setMuffle(muffle);
   rig.room.setPlace(place);
@@ -233,6 +238,10 @@ export function MixerProvider({ children }: { children: ReactNode }) {
     if (onRef.current) rig?.room.slide(seconds, vel);
   }, []);
 
+  const passBy = useCallback((p: PassBy) => {
+    if (onRef.current) rig?.train.passBy(p);
+  }, []);
+
   const spectrum = useCallback((into: Uint8Array<ArrayBuffer>) => {
     if (!onRef.current || !rig) return false;
     rig.engine.analyser.getByteFrequencyData(into);
@@ -252,8 +261,8 @@ export function MixerProvider({ children }: { children: ReactNode }) {
   }, [turn]);
 
   const value = useMemo<Mixer>(
-    () => ({ on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, setJukeboxOpen, clink, setPlace, rattle, ratchet, bang, slam, slide, gulp, ring, spectrum }),
-    [on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, clink, setPlace, rattle, ratchet, bang, slam, slide, gulp, ring, spectrum],
+    () => ({ on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, setJukeboxOpen, clink, setPlace, rattle, ratchet, bang, slam, slide, gulp, ring, passBy, spectrum }),
+    [on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, clink, setPlace, rattle, ratchet, bang, slam, slide, gulp, ring, passBy, spectrum],
   );
   return createElement(MixerContext.Provider, { value }, children);
 }
