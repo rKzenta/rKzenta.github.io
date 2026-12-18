@@ -71,9 +71,25 @@ function shadowImage() {
  * `blur`. A picture cut in nine, not a `drop-shadow` filter: a blur filter is worked out again on every frame the thing
  * moves or grows, which a phone can't keep up with. None in lite mode.
  */
-export function SoftShadow({ dy, blur, alpha = 0.6 }: { dy: number; blur: number; alpha?: number }) {
+export function SoftShadow({ dy, blur, alpha = 0.6, round = false }: { dy: number; blur: number; alpha?: number; round?: boolean }) {
   const b = blur * 1.6;
   const out = b * 0.55;
+  // a round thing (the tray) takes an ellipse that fades to its edge: a rectangle would show round it
+  if (round)
+    return (
+      <div
+        aria-hidden
+        data-shade
+        className="pointer-events-none absolute"
+        style={{
+          left: -out,
+          right: -out,
+          top: dy - out,
+          bottom: -dy - out,
+          background: `radial-gradient(closest-side, rgb(0 0 0 / ${alpha}) 72%, transparent)`,
+        }}
+      />
+    );
   return (
     <div
       aria-hidden

@@ -451,7 +451,7 @@ export function ShotsScene({ W, H, t, out, pointer }: { W: number; H: number; t:
             className="absolute"
             style={{ visibility: shown ? "visible" : "hidden", left: at.x - (TRAY.w / 2) * at.S, top: at.y - (TRAY.h / 2) * at.S, width: TRAY.w, height: TRAY.h, transform: `scale(${at.S})`, transformOrigin: "0 0" }}
           >
-            <SoftShadow dy={10} blur={6} />
+            <SoftShadow dy={10} blur={6} round />
             <img src={trayArt} alt="" draggable={false} className="pixelated absolute inset-0" />
             {SHOTS.map((src, i) => {
               const p = spot(i);
