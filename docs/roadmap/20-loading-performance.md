@@ -113,3 +113,6 @@ The bar was then moved from an idle moment on the street to the loading screen (
 scrolls at once never meets it: `boot.ts` mounts the app under the screen and waits for `whenBarReady` (3 s at most)
 before the sign lights. First scene 11.1-12.6 s phone (was 10.4-11.0), 1.64 s desktop (was 1.21); walk p95 17-33 ms,
 max 50-67 ms phone; the way in 0.54-0.58 s.
+
+The loading screen became the street's opening shot, the train on the viaduct in the dark (phase 16, 2026-12-18),
+taken away without a fade: first scene 1.60 s desktop, the way in 0.61 s (`perf.ts desktop entrance`).

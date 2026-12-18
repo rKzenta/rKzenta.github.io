@@ -45,12 +45,19 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
 
 ## Layout
 
-- `src/boot.ts`: the entry. Puts up `src/loader/screen.ts` (a canvas skyline lighting up, its windows the progress, the
-  sign last; no React, no stylesheet), loads and decodes (`img.decode()`) the app and `FIRST` (street and bar pictures, `src/data/preload.ts`),
-  mounts the app under it (`main.tsx` `mount`; the last 10% of the skyline stands for it) and waits for the bar to be up
+- `src/boot.ts`: the entry. Puts up `src/loader/screen.ts` (the street's opening shot: the dark left of the street
+  where only the viaduct goes on (its tile), the train standing on it in the middle of the screen (`trainPlace.ts`
+  `trainRect` / `tailRect`, then the street's own elements measured): its windows light up car by car as the progress,
+  a phone from the first one on screen, the destination board and headlights last, a 0.55 s beat lit; no React, no
+  stylesheet), loads
+  and decodes (`img.decode()`) the app and `FIRST` (street and bar pictures, `src/data/preload.ts`),
+  mounts the app under it (`main.tsx` `mount`; the last 10% stands for it) and waits for the bar to be up
   (`src/ready.ts` `whenBarReady`, called by `BarWall` two frames and an idle moment after it mounts, so the work its
-  pictures queue on load is done; 3 s at most), lights the sign, dithers the screen away, then loads `LATER` (arcade,
-  counter view).
+  pictures queue on load is done; 3 s at most). A page that opens on the street (no hash, no restored scroll) holds the
+  street in the opening shot under the screen (`holdTrain`), the screen is taken away (the same picture) and the
+  opening move starts (`departTrain`); otherwise the screen's train rolls off to the right and the screen dithers away.
+  Then it loads `LATER`
+  (arcade, counter view).
   15 s at most; nothing visible if it takes under 0.2 s; a reload restores the scroll (`bar.scroll`). `?loader` in dev
   slows it down to be seen. With `LATER` in, `probeLite` measures 2 s of frames to decide lite mode.
 - `src/bar/`: the shared neon bar kit. **Source of truth**; `NeoDock/site/src/bar/` is a copy, keep them in step.
@@ -170,8 +177,11 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     panner; `setPlace(street | bar | arcade)` glides them (`PLACES`): outside the crowd is faint and the bloops off, at
     the bar the bloops are faint and on the left, in the arcade they are near and the bar's crowd comes from the right. `sample(kind)`
     plays one of them now (in dev `window.__barAudio.room.sample("laugh")`), to hear or measure it.
+    `train.ts`: a train going by, `passBy({seconds, pan, level, clacks, horn})` (a rumble that follows its level, rail
+    joint clacks, a far two-tone horn), into the rain's muffle (`Rain.outside`), so it is on the rain fader and heard
+    muffled from inside.
     `useMixer.ts`: `MixerProvider` (in `App`) + `useMixer()` = `{on, toggle, volumes, setVolume, next, tune, setMuffle,
-    jukeboxOpen, setJukeboxOpen, clink, setPlace, rattle, ratchet, bang, slam, slide, gulp, ring, spectrum}` (the `SoundButton` popover state, so a scene object
+    jukeboxOpen, setJukeboxOpen, clink, setPlace, rattle, ratchet, bang, slam, slide, gulp, ring, passBy, spectrum}` (the `SoundButton` popover state, so a scene object
     can open it; `clink({vel, pan}?)` sets a glass down on the `room` bus, `setPlace` is set by `StoryStage` from the
     street / the hub's room, `rattle(seconds)` shakes ice; `spectrum(into)` reads the music's
     spectrum, false while off; `setMuffle` goes to 1.25 for "blinds down"),
@@ -182,7 +192,31 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
 - `src/sections/`: page scenes in order:
   - `Story`: one sticky stage (355vh; `T` marks at the top of the file, in `vh` of scroll); the page ends there:
     - the street, walked by scrolling: three layers pan at 0.15 / 0.45 / 1x of the camera (railing pose → door pose),
-      then a pause at the door (`T.door`; the door is a "come in" `Hotspot`, the hint under it a button);
+      then a pause at the door (`T.door`; the door is a "come in" `Hotspot`, the hint under it a button); the layout
+      numbers are in `src/data/trainPlace.ts`, which the loading screen shares. The train (`Train.tsx`) runs on the
+      mid layer's viaduct and in the bar window's copy of it: one canvas each (`trainDraw.ts`, the sprite at 2x the
+      street grid with its board "RKZENTA" low on the cab (only on the opening run; later trains have none), each window's light changing gently on its own, a red tail
+      lamp and a pink roof lamp blinking, and under it its windows mirrored as rippling streaks on the water of the
+      dark, fading out before the street's own canal (`REFLECT_FROM/TO`); a function of the time and its place, redrawn at
+      8 fps while on screen, not before the loading screen is gone (`ready.ts` `whenScreenGone`)) moved by a Web
+      Animation on one timetable
+      (`trainRuns.ts`: the opening run, then a run every 1-2 minutes at `SPEED` (140 street px/s), none started in a
+      hidden tab; under reduced motion it stays parked where the art had it, no runs; `__train.run()` in dev);
+      `useTrainSound` (in `StoryStage`) plays each run, panned across the street. The opening move (`Opening.tsx`,
+      numbers from `trainPlace.ts` `opening(vw, vh)`): the street's layers start shifted right (`OpeningShift`, each by
+      its parallax's share) so only the dark shows, the train standing mid-screen. The dark (`voidDraw.ts`, mounted
+      only while the opening is on, drawn alike by the loading screen; Bayer dither throughout): `DarkMid` in the mid
+      layer (the viaduct's tile repeated left of x=0 and dissolving into the fog behind the train, its pillars into the
+      low fog, catenary poles, the canal's line and glints; over it the drifting fog at 6 fps with the signals
+      blinking), `DarkSkyline` (two bands of silhouettes in the fog at 0.7 and 0.85 of the mid shift, denser toward
+      the city) and `CityFog` (the background's own colours dithered over the city's left edge, lifting while the
+      camera slows). Then the train speeds up (t²), the camera follows it, holds it, eases out (1-(1-t)²) to the railing
+      view, all as Web Animations on the train's start time, and the train goes on; the rain starts once it has its
+      speed, the far skyline comes in while the camera slows, the title at its end (`OpeningFade`); the layers' left
+      edges fade into the dark while it runs (`useEdgeMask`, never on screen once it stops); a screen too narrow for the
+      whole train (a phone) starts zoomed out around it (`opening().zoom`) and zooms in over the move (`OpeningZoom`
+      around the layers; the loading screen's rects include it); `__train.hold()` /
+      `__train.go()` in dev replay it;
     - into the bar and back out, played on their own clock (`useEntrance`, the `IN` / `OUT` times in ms): a dither
       dissolve straight into the full-screen bar, then the HUD (the dialog mounts with it, so her greeting types from
       the start). Its clock moves at most 50 ms a frame, so a stalled frame holds it back instead of skipping it. The bar
@@ -387,6 +421,8 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   regenerated); `arcadeWall` (the arcade's layers; its screen quads are given halved, `fine`), `arcadeRect(id)`, `arcadeBack` (the cabinets' screen quads, the
   corner TV's quad, the archway, glows), `barLayers.ts` and `arcadeLayers.ts` (generated by `slice.py`: the plate, the
   atlas and every prop's place; never edit), `rooms.ts` (`ROOMS`, `ROOM_VIEWS`, `ENTRY_VIEW`, `HOME_VIEW`),
+  `trainPlace.ts` (the street's layout numbers, the train's speed and the opening move's numbers and shot, no React),
+  `trainArt.ts` (generated by `train.py`; never edit),
   `poseArt.ts` (generated by `poses.py`: her bar poses, their shared size and blink layers; never edit), `crowdArt.ts`
   (generated by `crowd.py`: the guests' frames and canvas sizes; never edit), `spriteArt.ts` (generated by
   `sprites.py`: `BOTTLES_ART` by skill id, `TOOLS_ART`, `SHOWPIECES_ART`; never edit).
@@ -398,9 +434,10 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     `her-shots-<pose>` each its own), the gloves, the card and holder, the menu's cover, spread, sheet, clipboard and
     pages, the shot table, tray, coaster and glasses.
   - Glassware: `glasses/<glass>.png` + `<glass>-liquid.png`, and the garnishes, at the wall's grid.
-  - Street: `street-far.png` (opaque sky and skyline), `street-mid.png` (buildings across the canal, viaduct; transparent
-    sky) and `street-near.png` (the gallery; transparent above and through the railing). All three are 1152x384
-    (3:1), on one grid.
+  - Street: `street-far.png` (opaque sky and skyline), `street-mid.png` (buildings across the canal, the viaduct with
+    no train on it; transparent sky) and `street-near.png` (the gallery; transparent above and through the railing).
+    All three are 1152x384 (3:1), on one grid. `train.png` and `train-dark.png` (windows unlit): the train cut out of
+    the mid layer, at its grid; `viaduct-tile.png`, the viaduct going on into the dark left of the street.
   - Bar: the round 5 hub wall (512x341: window with a blinds headrail, jukebox radio, plain wall where she stands, a
     bottle cabinet with an empty lit display shelf, TV, blank chalkboard, neon martini and neon cat; the window is
     transparent) as layers from `slice.py`: `bar-plate.png` (the room with every prop cut out and the empty wall from
@@ -430,7 +467,7 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   close-ups, each way in and out, with frames over 34 ms and long animation frames; `entrance`: the first way into the
   bar on a fresh load, from the door straight in, with how long it took and the long frames over 100 ms and their
   scripts, readable after `npx vite build --minify false`): bytes, time to the first scene, frame times and main
-  thread load in a visible Chrome. Numbers in [`docs/roadmap/20-loading-performance.md`](docs/roadmap/20-loading-performance.md).
+  thread load in a visible Chrome, and the loading's steps (`boot.ts`'s `performance.mark("boot:…")`). Numbers in [`docs/roadmap/20-loading-performance.md`](docs/roadmap/20-loading-performance.md).
 
 ## Project stats (`tools/stats.ts`)
 
@@ -465,6 +502,14 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     `STREET3_STYLE`), and `scenes3 final <name>=<variant>` redraws the chosen ones with the precision model.
   - The near layer is drawn on flat `#00FF00` and keyed out, because the model fills "transparent" gaps between
     balusters with scenery.
+  - The train (phase 16): `train.py ref` keeps the original mid layer (`layers/street-mid-train.png`, the train's
+    source) and writes a 3x crop, `generate.py viaduct [VIADUCT_EMPTY2]` edits the train out of it (the second prompt,
+    in use, asks for no haze where the train was), `train.py plate <v>` (`1`, `2-0`…) snaps it back into the layer
+    under the train only (checked: nothing else changes; prints the patch's rows against the rest), and
+    `train.py cut [--preview]` cuts the train by its hand-traced silhouette (`BODY`) into `train.png`, `train-dark.png`,
+    the viaduct's tile `viaduct-tile.png` (`DECK` rows and one `PILLAR`, the period matched to the layer's column 0)
+    and `src/data/trainArt.ts` (generated: `TRAIN` windows, cab, headlights and board, `VIADUCT`; never edit). The mid layer's
+    objects are in `layers/street-mid-sprites/` (`STREET_MID_OBJECTS`).
   - Pixelate the street with:
     - `pixelate.py <in> <out> --width 1152 256 --tone=1.25`;
     - plus `--opaque` for far and `--key` for near.

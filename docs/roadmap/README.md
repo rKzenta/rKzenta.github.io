@@ -39,7 +39,7 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 23 | [23-snake-swipes.md](23-snake-swipes.md) | swipe controls in Memory Leak | — | todo |
 | 14 | [14-last-call-v2.md](14-last-call-v2.md) | the shot game on the counter view | 13, 21 | done (by 21) |
 | 11b | [11b-ux-pass.md](11b-ux-pass.md) | #13 (principles apply from phase 03 on; final pass here) | 11, 14 | todo |
-| 16 | [16-train.md](16-train.md) | a train on the viaduct, in the street and the bar window, with sound (low priority) | 10 | todo |
+| 16 | [16-train.md](16-train.md) | a train on the viaduct, in the street and the bar window, with sound; the loading screen is the train | 10 | done |
 | 17 | [17-arcade-review.md](17-arcade-review.md) | why the arcade feels wrong next to the bar (discuss first) | 10 | done |
 | 18 | [18-framed-screen.md](18-framed-screen.md) | idea: the scene in a framed window with panels around it (discuss first) | 11 | todo |
 | 09c | [09c-back-room.md](09c-back-room.md) | #10 right room (rest of the bar) | 09b | deferred |
@@ -128,6 +128,8 @@ touches the kit; remove it once copied. Planned: `PixelWeather` (12).
 - `lite.ts` (new): lite mode, `probeLite`, `useLite`, `setLite`; `TipsyScene.tsx` (`TipsyGhost` off), `LensRain.tsx`
   (still), `PixelRain.tsx` (half density) and `bar.css` (`Glow` steady) follow it (phase 21, phone pass).
 - `GameFrame.tsx`: `data-frame` on the bevel frame (phase 21, phone pass).
+- `audio/train.ts` (new): a train going by, `passBy({seconds, pan, level, clacks, horn})`; `audio/rain.ts`:
+  `Rain.outside`, the muffle's input for other street sounds; `audio/useMixer.ts`: `passBy` (phase 16).
 
 ## References to look at (Pinterest / games)
 VA-11 Hall-A, Coffee Talk (bar + VN dialog), Necrobarista, Kathy Rain / Gemini Rue / Blackwell (2D point-and-click room changes and hotspot reveal), Thimbleweed Park (verb-free hotspots, edge exits). Pinterest searches: "pixel art bar interior", "pixel art arcade corner", "pixel liquor shelf", "pixel art chalkboard menu", "cyberpunk bar pixel crowd silhouettes", "pixel art snow street night".
