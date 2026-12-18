@@ -14,6 +14,45 @@ import { BOTTLES_ART, SHOWPIECES_ART, TOOLS_ART } from "./spriteArt";
 
 const frames = (guest: keyof typeof crowdArt) => Object.values(crowdArt[guest].art).map((a) => a.src);
 
+/**
+ * The counter close-ups' pictures (card, menu, shots), all but the gloves with a glass: those only show once a shot is
+ * picked, and load with the scene.
+ */
+const CLOSEUP: string[] = [
+  "/art/closeup/her-lean.png",
+  "/art/closeup/her-take.png",
+  "/art/closeup/her-near.png",
+  "/art/closeup/her-far.png",
+  "/art/closeup/her-shots-lean.png",
+  "/art/closeup/her-shots-chin.png",
+  "/art/closeup/her-shots-arms.png",
+  "/art/closeup/her-shots-cheek.png",
+  "/art/closeup/counter-front.png",
+  "/art/closeup/counter-table.png",
+  "/art/closeup/glove-hold.png",
+  "/art/closeup/glove-reach.png",
+  "/art/closeup/card.png",
+  "/art/closeup/card-holder.png",
+  "/art/closeup/menu-cover.png",
+  "/art/closeup/menu-clipboard.png",
+  "/art/closeup/menu-glove-left.png",
+  "/art/closeup/menu-glove-one.png",
+  "/art/closeup/menu-glove-right.png",
+  "/art/closeup/menu-page-left.png",
+  "/art/closeup/menu-page-right.png",
+  "/art/closeup/menu-sheet.png",
+  "/art/closeup/menu-spread.png",
+  "/art/closeup/tray.png",
+  "/art/closeup/coaster.png",
+  "/art/closeup/shot-0.png",
+  "/art/closeup/shot-1.png",
+  "/art/closeup/shot-2.png",
+  "/art/closeup/shot-3.png",
+  "/art/closeup/shot-4.png",
+  "/art/closeup/shot-5.png",
+  "/art/closeup/shot-empty.png",
+];
+
 export const FIRST: string[] = [
   // the street, also seen through the bar's window
   "/art/street-far.png",
@@ -40,12 +79,7 @@ export const LATER: string[] = [
   ...frames("juno"),
   ...frames("stool"),
   "/art/arcade-cabinet.png",
-  counterArt.scene,
-  counterArt.blink.src,
-  counterArt.cardHolder.src,
-  counterArt.pages.left,
-  counterArt.pages.right,
-  counterArt.card,
+  ...CLOSEUP,
 ];
 
 // kept, so a decoded picture stays around until the page uses it

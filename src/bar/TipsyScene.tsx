@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSignatureEffect } from "./effects";
 import { composeLayers, type SceneLayers } from "./SceneLayer";
 import { useTipsy } from "./tipsy";
@@ -14,6 +14,12 @@ import { useReducedMotion } from "./useScrollProgress";
 export function TipsyScene({ children, className = "" }: { children: ReactNode; className?: string }) {
   const root = useRef<HTMLDivElement>(null);
   useSignatureEffect(root);
+  // every scene sways in the same phase: a close-up laid over the bar (or the bar again once it leaves) carries on from
+  // where the other one is, instead of starting from its middle
+  const { tier, sober } = useTipsy();
+  useLayoutEffect(() => {
+    for (const a of root.current?.getAnimations() ?? []) if ((a as CSSAnimation).animationName === "sway") a.startTime = 0;
+  }, [tier, sober]);
   return (
     <div ref={root} className={`tipsy-target absolute inset-0 ${className}`}>
       {children}

@@ -215,9 +215,10 @@ const WINDOW_STYLE = {
 
 /**
  * The bar's back wall: the gallery in its window, TV, bartender, counter, and the clickable things on the wall
- * (`BackBar`), filling its room's box on the strip (`Rooms`). `live`: the HUD is up and the room can be clicked.
+ * (`BackBar`), filling its room's box on the strip (`Rooms`). `live`: the HUD is up and the room can be clicked. `copy`:
+ * a second wall kept only as a picture behind the close-ups (it never puts the glass back or calls an order off).
  */
-export const BarWall = memo(function BarWall({ live }: { live: boolean }) {
+export const BarWall = memo(function BarWall({ live, copy = false }: { live: boolean; copy?: boolean }) {
   const win = barBack.window;
   return (
     <>
@@ -243,7 +244,7 @@ export const BarWall = memo(function BarWall({ live }: { live: boolean }) {
       {/* dim the room a little more; the lights below are blended on top, so they still read */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_55%_40%,transparent_35%,rgba(5,2,12,0.5))]" />
       <Glow spots={barBack.glows} />
-      <BackBar live={live} />
+      <BackBar live={live} copy={copy} />
       <Bartender live={live} />
       {/* the counter is the nearest thing: it runs a little ahead of the wall in a whip-pan */}
       <img draggable={false} src="/art/bar-counter.png" alt="" data-whip-lead className="pixelated pointer-events-none absolute bottom-0 left-0 w-full" />

@@ -14,9 +14,6 @@ export function mount() {
   if (import.meta.env.DEV && new URLSearchParams(location.search).has("sprites")) {
     // dev only: the bottles, glasses and plates side by side (src/dev/SpritePreview.tsx)
     import("./dev/SpritePreview").then(({ default: SpritePreview }) => root.render(<SpritePreview />));
-  } else if (import.meta.env.DEV && new URLSearchParams(location.search).has("counter")) {
-    // dev only: the counter close-up experiments (src/dev/CounterLab.tsx, roadmap phase 21)
-    import("./dev/CounterLab").then(({ default: CounterLab }) => root.render(<CounterLab />));
   } else {
     root.render(
       <StrictMode>

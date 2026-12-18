@@ -5,11 +5,9 @@ import { projects } from "../data/projects";
 import { useHub, type PanelKind } from "./BarHub";
 import { BarModal } from "./BarModal";
 import { ChalkboardPanel } from "./ChalkboardPanel";
-import { ContactsPanel } from "./ContactsPanel";
-import { CounterMenu } from "./CounterMenu";
+import { CloseUpModal } from "./closeup/CloseUpModal";
 import { LabelCard } from "./LabelCard";
 import { skillById } from "../data/skills";
-import { LastCall } from "./LastCall";
 import { SkillsPanel } from "./SkillsPanel";
 
 /*
@@ -90,21 +88,15 @@ export function BarPanels() {
 
   return (
     <>
-      <BarModal open={panel === "projects"} onClose={closePanel} labelledBy="menu-title" full arrive>
-        <CounterMenu />
-      </BarModal>
+      <CloseUpModal scene="menu" open={panel === "projects"} />
       <BarModal open={panel === "board"} onClose={closePanel} labelledBy="board-title" full>
         <ChalkboardPanel />
       </BarModal>
       <BarModal open={panel === "skills"} onClose={closePanel} labelledBy="skills-title" className="w-[min(94vw,860px)]">
         <SkillsPanel />
       </BarModal>
-      <BarModal open={panel === "contacts"} onClose={closePanel} labelledBy="contacts-title" full arrive>
-        <ContactsPanel />
-      </BarModal>
-      <BarModal open={panel === "lastcall"} onClose={closePanel} labelledBy="last-title" className="w-[min(94vw,640px)]">
-        <LastCall />
-      </BarModal>
+      <CloseUpModal scene="card" open={panel === "contacts"} />
+      <CloseUpModal scene="shots" open={panel === "lastcall"} />
       <BarModal open={panel === "arcade"} onClose={closePanel} labelledBy="arcade-title" full>
         <ArcadePanel />
       </BarModal>

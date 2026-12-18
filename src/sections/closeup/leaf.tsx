@@ -3,7 +3,7 @@ import type { Pt } from "../../bar/perspective";
 import { clamp01, type Quad } from "./stage";
 
 /*
- * Dev only (roadmap phase 21): a paper leaf turning round a hinge. It is cut into narrow strips along the hinge, each a
+ * A paper leaf turning round a hinge. It is cut into narrow strips along the hinge, each a
  * piece of the real page laid on its own quad; neighbours share an edge, so together they bend like paper. A strip is
  * drawn as two triangles, each flat: a flat map keeps every edge evenly spaced, so the writing runs on unbroken from
  * strip to strip (one perspective map per strip stretched the shared edge differently on either side). The two faces are

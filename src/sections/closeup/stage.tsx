@@ -2,23 +2,14 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { quadMatrix, type Pt } from "../../bar/perspective";
 import { seeded } from "../../bar/random";
 import { composeLayers } from "../../bar/SceneLayer";
-import { TipsyScene } from "../../bar/TipsyScene";
 import { barBack, barWall } from "../../data/scenes";
-import { BarWall } from "../../sections/Story";
+import { BarWall } from "../Story";
 
 /*
- * Dev only (roadmap phase 21): the parts the three close-ups share. The background is always the bar itself
+ * The parts the three close-ups share (roadmap phase 21). The background is always the bar itself
  * (`BarWall`), only moved by the camera; what is added over it is drawn apart: the near counter, its reflections (from
  * the composed wall, so they follow any change to the room) and the scene's own things.
  */
-
-/**
- * TEMPORARY: the lab ignores the system's reduced-motion setting (a remote desktop session turns animations off, and
- * the scenes could not be watched). Delete this and import `useReducedMotion` from `bar/useScrollProgress` again in
- * `CounterLab.tsx`, `closeup.tsx`, `MenuScene.tsx` and `ShotsScene.tsx` (search "TEMP-MOTION") before the scenes
- * move to the site.
- */
-export const useReducedMotion = () => false; // TEMP-MOTION
 
 export const G = barBack.grid;
 export const HER_X = (barBack.bartender.x / 100) * G.w;
@@ -133,10 +124,16 @@ export type Camera = {
   y: number;
 };
 
+/** The part of the bar's wall (percent of its width) the screen is centered on, as `Rooms` has it: a close-up starts from that view. */
+let focus = 50;
+export const lookAt = (percent: number) => void (focus = percent);
+
 /** The bar as `Rooms` shows it, standing at the counter. */
 export function standing(W: number, H: number): Camera {
   const bw = Math.max(W, 1.5 * H);
-  return { s: bw / G.w, x: (W - bw) / 2, y: (H - bw / 1.5) / 2 };
+  // the wall is centered, then slid so `focus` is, as far as the screen's width lets it
+  const look = Math.min((bw - W) / 2, Math.max((W - bw) / 2, bw * (0.5 - focus / 100)));
+  return { s: bw / G.w, x: (W - bw) / 2 + look, y: (H - bw / 1.5) / 2 };
 }
 
 export const between = (a: Camera, b: Camera, t: number): Camera => ({ s: lerp(a.s, b.s, t), x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
@@ -171,7 +168,7 @@ export type StageView = {
 export const ROOM_HEAD = { x: HER_X - 75 + 185 * 0.5, y: 61.4 + 90 * 0.5, size: 175 * 0.5 };
 
 /**
- * The bar itself under the camera. There is one of it for the whole lab, never remounted: its canvases would be blank
+ * The bar itself under the camera. There is one of it for all the close-ups, never remounted: its canvases would be blank
  * for a few frames. Its bartender is moved, not swapped for a copy.
  */
 export function Stage({ W, H, camera, gone, her, dim = 0, head, filter }: StageView & { W: number; H: number }) {
@@ -185,14 +182,12 @@ export function Stage({ W, H, camera, gone, her, dim = 0, head, filter }: StageV
   };
   return (
     <div className="absolute inset-0" style={{ filter }}>
-      <TipsyScene>
-        <WallSpace W={W} H={H} camera={camera} className={`lab-wall ${her ? "" : "lab-nobody"} ${head ? "lab-moving" : ""}`} style={{ "--gone": gone, ...move } as CSSProperties}>
-          <div className="contents" inert>
-            <BarWall live={false} />
-          </div>
-        </WallSpace>
-        <div className="pointer-events-none absolute inset-0 bg-[#05020c]" style={{ opacity: dim }} />
-      </TipsyScene>
+      <WallSpace W={W} H={H} camera={camera} className={`closeup-wall ${her ? "" : "closeup-nobody"} ${head ? "closeup-moving" : ""}`} style={{ "--gone": gone, ...move } as CSSProperties}>
+        <div className="contents" inert>
+          <BarWall live={false} copy />
+        </div>
+      </WallSpace>
+      <div className="pointer-events-none absolute inset-0 bg-[#05020c]" style={{ opacity: dim }} />
     </div>
   );
 }

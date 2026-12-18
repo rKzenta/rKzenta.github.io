@@ -1,23 +1,27 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent } from "react";
 import { counterArt as bar } from "../../data/counterArt";
 import { barBack } from "../../data/scenes";
-import { LabelCard } from "../../sections/LabelCard";
-import coverArt from "./art/menu-cover.png";
-import boardArt from "./art/menu-clipboard.png";
-import gloveLeft from "./art/menu-glove-left.png";
-import gloveOne from "./art/menu-glove-one.png";
-import gloveRight from "./art/menu-glove-right.png";
-import pageLeft from "./art/menu-page-left.png";
-import pageRight from "./art/menu-page-right.png";
-import sheetArt from "./art/menu-sheet.png";
-import spreadArt from "./art/menu-spread.png";
-import gloveReach from "./art/glove-reach.png";
-import meta from "./art/poses.json";
+import { sortProjects } from "../../data/popularity";
+import { useHub } from "../BarHub";
+import meta from "../../data/closeupArt.json";
 import { Leaf, type LeafShape } from "./leaf";
 import { shoot } from "./pageShot";
 import { BarThing, CloseRoom, framing, quick, room, roomView, walk, type Pose } from "./closeup";
-import { DrinkCard, DRINKS, Foot, InfoPage, ListPage, RecipePage, TitlePage } from "./menuPages";
-import { G, HER_X, lerp, lying, mix, OnQuad, part, upright, useReducedMotion, type Camera, type Quad, type StageView } from "./stage"; // TEMP-MOTION
+import { DrinkCard, Foot, InfoPage, ListPage, RecipePage, TitlePage } from "./menuPages";
+
+import { G, HER_X, lerp, lying, mix, OnQuad, part, upright, type Camera, type Quad, type StageView } from "./stage";
+import { useReducedMotion } from "../../bar/useScrollProgress";
+
+const coverArt = "/art/closeup/menu-cover.png";
+const boardArt = "/art/closeup/menu-clipboard.png";
+const gloveLeft = "/art/closeup/menu-glove-left.png";
+const gloveOne = "/art/closeup/menu-glove-one.png";
+const gloveRight = "/art/closeup/menu-glove-right.png";
+const pageLeft = "/art/closeup/menu-page-left.png";
+const pageRight = "/art/closeup/menu-page-right.png";
+const sheetArt = "/art/closeup/menu-sheet.png";
+const spreadArt = "/art/closeup/menu-spread.png";
+const gloveReach = "/art/closeup/glove-reach.png";
 
 /*
  * The menu on one clock (ms): the same way in as the card, the bar's own booklet coming along to lie in front of her;
@@ -183,7 +187,7 @@ function Half({ side, v, content, style, page, hidden }: { side: "left" | "right
   );
 }
 
-export function MenuScene({ W, H, t, out, pointer, slow, order }: { W: number; H: number; t: number; out: number; pointer: [number, number]; slow: number; order(): void }) {
+export function MenuScene({ W, H, t, out, pointer, order }: { W: number; H: number; t: number; out: number; pointer: [number, number]; order(slug: string): void }) {
   const m = moment(W, H, t, out, pointer);
   const { ms, u, end, p, pushed, reach, taken, rise, open, leaving } = m;
   const { narrow, k, cx, cy, u: v } = end;
@@ -191,8 +195,12 @@ export function MenuScene({ W, H, t, out, pointer, slow, order }: { W: number; H
   const reduced = useReducedMotion();
 
   // pages: a spread or a sheet each. A turn has the pictures of the leaf's two faces
-  const last = DRINKS.length;
-  const [nav, setNav] = useState<{ page: number; from: number; faces: [HTMLCanvasElement, HTMLCanvasElement] | null }>({ page: 0, from: 0, faces: null });
+  // the booklet's drinks, the most popular first; the page the hub names (`#drink/<slug>`) is the one it opens on
+  const drinks = useMemo(() => sortProjects("popular"), []);
+  const { card, turnTo } = useHub();
+  const last = drinks.length;
+  const named = (slug: string | null) => (slug ? drinks.findIndex((d) => d.slug === slug) + 1 : 0);
+  const [nav, setNav] = useState<{ page: number; from: number; faces: [HTMLCanvasElement, HTMLCanvasElement] | null }>(() => ({ page: named(card), from: 0, faces: null }));
   const [wanted, setWanted] = useState<number | null>(null);
   const turning = nav.faces !== null;
   const page = nav.page;
@@ -215,6 +223,14 @@ export function MenuScene({ W, H, t, out, pointer, slow, order }: { W: number; H
     addEventListener("keydown", on);
     return () => removeEventListener("keydown", on);
   }, []);
+  // the page that is open is the hub's `card`, so the address names it; a link to another drink turns to it
+  useEffect(() => {
+    turnTo(page === 0 ? null : (drinks[page - 1]?.slug ?? null));
+  }, [page]);
+  useEffect(() => {
+    const want = named(card);
+    if (ready && want !== page) go(want);
+  }, [card]);
   const touch = useRef<number | null>(null);
   const swipe = {
     onTouchStart: (e: TouchEvent) => (touch.current = e.touches[0].clientX),
@@ -237,15 +253,15 @@ export function MenuScene({ W, H, t, out, pointer, slow, order }: { W: number; H
         {i * 2 + side + 1}
       </Foot>
     );
-    const d = DRINKS[i - 1];
-    if (i === 0) return [{ body: <TitlePage open={(n) => go(n + 1)} />, foot: <Foot>1</Foot> }, { body: <ListPage pick={(n) => go(n + 1)} />, foot: foot(1) }];
+    const d = drinks[i - 1];
+    if (i === 0) return [{ body: <TitlePage drinks={drinks} open={(n) => go(n + 1)} />, foot: <Foot>1</Foot> }, { body: <ListPage drinks={drinks} pick={(n) => go(n + 1)} />, foot: foot(1) }];
     return [
       { body: <RecipePage p={d} />, foot: foot(0) },
-      { body: <InfoPage p={d} order={order} />, foot: foot(1) },
+      { body: <InfoPage p={d} order={() => order(d.slug)} />, foot: foot(1) },
     ];
   };
   const sheet = (i: number): Content => ({
-    body: i === 0 ? <ListPage title pick={(n) => go(n + 1)} /> : <DrinkCard p={DRINKS[i - 1]} order={order} />,
+    body: i === 0 ? <ListPage drinks={drinks} title pick={(n) => go(n + 1)} /> : <DrinkCard p={drinks[i - 1]} order={() => order(drinks[i - 1].slug)} />,
     // the glove holds the bottom right corner: the foot keeps to the left of it
     foot: (
       <Foot prev={i > 0 ? () => go(i - 1) : null} next={i < last ? () => go(i + 1) : null} className="justify-start pr-14">
@@ -377,7 +393,7 @@ export function MenuScene({ W, H, t, out, pointer, slow, order }: { W: number; H
       forward={page > nav.from}
       front={nav.faces[0]}
       back={nav.faces[1]}
-      ms={TURN_MS * slow}
+      ms={TURN_MS}
       steps={TURN_STEPS}
       done={() => {
         busy.current = false;
@@ -392,21 +408,32 @@ export function MenuScene({ W, H, t, out, pointer, slow, order }: { W: number; H
 
   return (
     <div ref={root} className="pointer-events-none absolute inset-0 overflow-hidden">
-      <CloseRoom W={W} H={H} m={m} end={end} pose={POSES[now][1]} onBar={<BarThing rect={barBack.cardHolder} src={bar.barCardHolder.src} />}>
-        {/* under her hand, until it is in yours */}
-        {rise === 0 &&
+      <h2 id="menu-title" className="sr-only">
+        Menu: every project, as a drink
+      </h2>
+      <CloseRoom
+        W={W}
+        H={H}
+        m={m}
+        end={end}
+        pose={POSES[now][1]}
+        onBar={<BarThing rect={barBack.cardHolder} src={bar.barCardHolder.src} />}
+        below={
+          // under her hand, until it is in yours
+          rise === 0 &&
           (p < 0.5 ? (
             <img src={bar.barBooklet.src} alt="" draggable={false} className="pixelated absolute max-w-none" style={{ visibility: m.moved ? "visible" : "hidden", left: smallX - smallW / 2, top: smallFoot - smallH, width: smallW, height: smallH }} />
           ) : (
             <OnQuad quad={lies} w={ART.cover.w} h={ART.cover.h} style={{ filter: "drop-shadow(0 5px 3px rgba(0,0,0,.6))" }}>
               {coverImg}
             </OnQuad>
-          ))}
-      </CloseRoom>
+          ))
+        }
+      />
 
       {/* what you hold drifts after the pointer, and sways a little once it is open */}
       <div className="absolute inset-0 transition-[translate] duration-300 ease-out" style={{ translate: drift }}>
-        <div className={`absolute inset-0 ${ready ? "lab-sway" : ""}`}>
+        <div className={`absolute inset-0 ${ready ? "closeup-sway" : ""}`}>
           {rise > 0 && !up && (
             <OnQuad quad={flying} w={ART.cover.w} h={ART.cover.h} style={{ filter: "drop-shadow(0 14px 14px rgba(0,0,0,.62))" }}>
               {coverImg}
@@ -494,9 +521,6 @@ export function MenuScene({ W, H, t, out, pointer, slow, order }: { W: number; H
         </div>
       </div>
 
-      <div data-menu className="pointer-events-auto">
-        <LabelCard />
-      </div>
     </div>
   );
 }

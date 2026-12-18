@@ -1,27 +1,20 @@
 import type { ReactNode } from "react";
 import { NeonSign } from "../../bar/NeonSign";
 import { localOrders, statsOf } from "../../data/popularity";
-import { projects, type Project } from "../../data/projects";
+import type { Project } from "../../data/projects";
 import { cocktailAbv, skillById, strength } from "../../data/skills";
 import { SHOWPIECES_ART } from "../../data/spriteArt";
-import { useHub } from "../../sections/BarHub";
-import { ProjectArt } from "../../sections/ProjectArt";
-import { ArtImg, BottleArt } from "../../sections/SpriteArt";
+import { useHub } from "../BarHub";
+import { ProjectArt } from "../ProjectArt";
+import { ArtImg, BottleArt } from "../SpriteArt";
 
 /*
- * Dev only (roadmap phase 21): what is written on the menu's pages, each at one base size; `MenuScene` scales a whole
+ * What is written on the menu's pages, each at one base size; `MenuScene` scales a whole
  * page to the screen, flat or turning.
  */
 
-/** Three made-up drinks beside the real one, to see the list with more than one on it. */
-export const DRINKS: Project[] = [
-  ...projects,
-  { ...projects[0], slug: "demo-1", name: "Demo: Sideboard", drink: "Night Shift", pinned: false, showpiece: undefined, tagline: "A made-up project for the mock-up.", ingredients: ["csharp", "avalonia"], flavor: ["quiet"], cocktail: { glass: "rocks", liquid: ["#22d3ee", "#0e7490"], garnish: "mint" } },
-  { ...projects[0], slug: "demo-2", name: "Demo: Ledger", drink: "Slow Burn", pinned: false, showpiece: undefined, tagline: "Another made-up one.", ingredients: ["win32", "csharp", "nativeaot"], flavor: ["dry"], cocktail: { glass: "coupe", liquid: ["#fde68a", "#fb923c"], garnish: "orange" } },
-  { ...projects[0], slug: "demo-3", name: "Demo: Relay", drink: "Cold Start", pinned: false, showpiece: undefined, tagline: "The last made-up one.", ingredients: ["nativeaot", "win32"], flavor: ["sharp"], cocktail: { glass: "highball", liquid: ["#4ade80", "#15803d"], garnish: "lime" } },
-];
 /** The drink the title page shows off. */
-export const SIGNATURE = Math.max(0, DRINKS.findIndex((p) => p.pinned));
+const signature = (drinks: Project[]) => Math.max(0, drinks.findIndex((p) => p.pinned));
 
 /** The show cocktail where a drink has one, else its glass; `px` screen px per pixel of the show cocktail's sprite. */
 function Cocktail({ p, px }: { p: Project; px: number }) {
@@ -31,15 +24,16 @@ function Cocktail({ p, px }: { p: Project; px: number }) {
 
 const heading = "font-pixel text-[10px] tracking-widest text-pink uppercase";
 
-export function TitlePage({ open }: { open(i: number): void }) {
-  const p = DRINKS[SIGNATURE];
+export function TitlePage({ drinks, open }: { drinks: Project[]; open(i: number): void }) {
+  const at = signature(drinks);
+  const p = drinks[at];
   return (
     <div className="flex h-full flex-col items-center text-center">
       <h2 className="mt-3 flex flex-col items-center gap-3">
         <NeonSign text="MENU" px={6} />
         <span className="font-mono text-xs text-dim">every drink is one of the owner's projects</span>
       </h2>
-      <button type="button" onClick={() => open(SIGNATURE)} className="group mt-auto mb-auto flex cursor-pointer flex-col items-center">
+      <button type="button" onClick={() => open(at)} className="group mt-auto mb-auto flex cursor-pointer flex-col items-center">
         <span data-halo="#6b1d6e" className="bg-[radial-gradient(ellipse_at_50%_55%,#6b1d6e,transparent_70%)] px-8 py-4 transition-[filter] group-hover:brightness-125">
           <Cocktail p={p} px={5} />
         </span>
@@ -52,7 +46,7 @@ export function TitlePage({ open }: { open(i: number): void }) {
   );
 }
 
-export function ListPage({ pick, title }: { pick(i: number): void; title?: boolean }) {
+export function ListPage({ drinks, pick, title }: { drinks: Project[]; pick(i: number): void; title?: boolean }) {
   return (
     <>
       {title ? (
@@ -64,7 +58,7 @@ export function ListPage({ pick, title }: { pick(i: number): void; title?: boole
         <h2 className={`${heading} text-center`}>the drinks</h2>
       )}
       <ol className="mt-4 space-y-1">
-        {DRINKS.map((p, i) => (
+        {drinks.map((p, i) => (
           <li key={p.slug}>
             <button
               type="button"

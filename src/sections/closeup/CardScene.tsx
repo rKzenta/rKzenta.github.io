@@ -3,13 +3,15 @@ import { quadMatrix } from "../../bar/perspective";
 import { contacts, profile } from "../../data/profile";
 import { barBack } from "../../data/scenes";
 import { counterArt as bar } from "../../data/counterArt";
-import cardArt from "./art/card.png";
-import holderArt from "./art/card-holder.png";
-import gloveHold from "./art/glove-hold.png";
-import gloveReach from "./art/glove-reach.png";
-import meta from "./art/poses.json";
+import meta from "../../data/closeupArt.json";
 import { BarThing, CloseRoom, framing, quick, room, roomView, walk, type Pose } from "./closeup";
 import { G, HER_X, lerp, lying, mix, OnQuad, part, upright, type Camera, type Quad, type StageView } from "./stage";
+
+const cardArt = "/art/closeup/card.png";
+const holderArt = "/art/closeup/card-holder.png";
+const gloveHold = "/art/closeup/glove-hold.png";
+const gloveReach = "/art/closeup/glove-reach.png";
+
 
 /*
  * The business card on one clock (ms): the camera pushes in on the counter while she leans down on it; she reaches to
@@ -81,7 +83,7 @@ function CardText() {
   return (
     <>
       <p className="font-pixel text-xs text-[#9d4edd]">{profile.handle} · owner</p>
-      <h2 className="selectable mt-2 font-pixel text-2xl leading-tight">{profile.name}</h2>
+      <h2 id="contacts-title" className="selectable mt-2 font-pixel text-2xl leading-tight">{profile.name}</h2>
       <p className="selectable mt-2 font-mono text-sm">{profile.role}</p>
       {/* printed like the rest of the card, from the left: your thumb holds the bottom right corner */}
       <ul className="mt-3 border-t-2 border-dashed border-[#c9b3d6] pt-2">
@@ -182,23 +184,34 @@ export function CardScene({ W, H, t, out, pointer }: { W: number; H: number; t: 
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      <CloseRoom W={W} H={H} m={m} end={end} pose={POSES[now][1]} wide={end.pan} onBar={<BarThing rect={barBack.booklet} src={bar.barBooklet.src} />}>
-        <img
-          src={bigHolder ? holderArt : bar.barCardHolder.src}
-          alt=""
-          draggable={false}
-          className="pixelated absolute max-w-none"
-          style={{ visibility: moved ? "visible" : "hidden", left: holderX - hw / 2, top: holderFoot - hh, width: hw, height: hh, filter: "drop-shadow(0 6px 4px rgba(0,0,0,.55))" }}
-        />
-        {/* under her fingers while it is hers */}
-        {ms >= 1290 && !rising && cardOpacity > 0 && (
-          <div style={{ opacity: cardOpacity }}>
-            <OnQuad quad={lies} w={144} h={80} style={{ filter: "drop-shadow(0 4px 3px rgba(0,0,0,.6))" }}>
-              <img src={back} alt="" draggable={false} className="pixelated h-full w-full" />
-            </OnQuad>
-          </div>
-        )}
-      </CloseRoom>
+      <CloseRoom
+        W={W}
+        H={H}
+        m={m}
+        end={end}
+        pose={POSES[now][1]}
+        wide={end.pan}
+        onBar={<BarThing rect={barBack.booklet} src={bar.barBooklet.src} />}
+        below={
+          <>
+            <img
+              src={bigHolder ? holderArt : bar.barCardHolder.src}
+              alt=""
+              draggable={false}
+              className="pixelated absolute max-w-none"
+              style={{ visibility: moved ? "visible" : "hidden", left: holderX - hw / 2, top: holderFoot - hh, width: hw, height: hh, filter: "drop-shadow(0 6px 4px rgba(0,0,0,.55))" }}
+            />
+            {/* under her fingers while it is hers */}
+            {ms >= 1290 && !rising && cardOpacity > 0 && (
+              <div style={{ opacity: cardOpacity }}>
+                <OnQuad quad={lies} w={144} h={80} style={{ filter: "drop-shadow(0 4px 3px rgba(0,0,0,.6))" }}>
+                  <img src={back} alt="" draggable={false} className="pixelated h-full w-full" />
+                </OnQuad>
+              </div>
+            )}
+          </>
+        }
+      />
 
       {/* your hand and the card in it: they drift after the pointer, and sway a little once you hold it */}
       <div
@@ -206,7 +219,7 @@ export function CardScene({ W, H, t, out, pointer }: { W: number; H: number; t: 
         style={{ visibility: gloveUp > 0 && pocket < 1 && cardOpacity > 0 ? "visible" : "hidden", opacity: cardOpacity, translate: `0 ${pocket * H * 0.9}px`, scale: `${1 + pocket * 0.15}`, transformOrigin: `${rx}px ${ry}px` }}
       >
         <div className="absolute inset-0 transition-[translate] duration-300 ease-out" style={{ translate: drift }}>
-          <div className={`absolute inset-0 ${done && !out ? "lab-sway" : ""}`}>
+          <div className={`absolute inset-0 ${done && !out ? "closeup-sway" : ""}`}>
             {/* one card all the way: its face is there as it turns over, and it only stops being warped at the end */}
             {rising && (
               <div

@@ -1,27 +1,27 @@
 /* The bar's own counter and what stands on it leave downward as a close-up brings its counter up. */
-.lab-wall img[data-whip-lead],
-.lab-wall img[src*="bar-card-holder"],
-.lab-wall img[src*="bar-booklet"] {
+.closeup-wall img[data-whip-lead],
+.closeup-wall img[src*="bar-card-holder"],
+.closeup-wall img[src*="bar-booklet"] {
   translate: 0 calc(var(--gone, 0) * 40%);
   opacity: calc(1 - var(--gone, 0));
 }
 
-.lab-moving canvas[aria-label*="bartender"] {
+.closeup-moving canvas[aria-label*="bartender"] {
   transform: translate(var(--hx), var(--hy)) scale(var(--hk));
   /* her head on the canvas of her poses */
   transform-origin: 61.67% 20%;
 }
 
-.lab-nobody canvas[aria-label*="bartender"] {
+.closeup-nobody canvas[aria-label*="bartender"] {
   opacity: 0;
 }
 
 /* A hand that holds something is never quite still: a slow round of whole pixels. */
-.lab-sway {
-  animation: lab-sway 4.2s steps(3) infinite;
+.closeup-sway {
+  animation: closeup-sway 4.2s steps(3) infinite;
 }
 
-@keyframes lab-sway {
+@keyframes closeup-sway {
   0%,
   100% {
     translate: 0 0;

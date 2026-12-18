@@ -9,7 +9,9 @@ export const ARRIVE_MS = 260;
  * A modal over the bar scene: a native `<dialog>` (focus trap, Esc closes it, the top layer keeps it out of the tipsy
  * sway), closed by its ✕, a click on the backdrop or Esc. Nothing in it animates, so it works the same under reduced
  * motion. The content is mounted only while it is open, so its state starts fresh each time. `full` makes it a whole
- * screen with no box of its own: the content draws its own room (the counter top, the chalkboard).
+ * screen with no box of its own: the content draws its own room (the counter top, the chalkboard). `clear` leaves it
+ * transparent, for a content that is the bar itself seen close up; `onLeave` takes the user's ways out (✕, Esc) in
+ * place of `onClose`, for a content that plays its own exit and closes the panel when it is done.
  */
 export function BarModal({
   open,
@@ -18,6 +20,8 @@ export function BarModal({
   className = "w-[min(92vw,560px)]",
   full = false,
   arrive = false,
+  clear = false,
+  onLeave,
   children,
 }: {
   open: boolean;
@@ -28,11 +32,14 @@ export function BarModal({
   full?: boolean;
   /** The panel is another view of the bar: the bar dissolves into it and back. */
   arrive?: boolean;
+  clear?: boolean;
+  onLeave?: () => void;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
+  const leave = onLeave ?? onClose;
 
   // how far the panel has arrived, 0..1; it stays mounted while it leaves
   const reduced = useReducedMotion();
@@ -68,25 +75,25 @@ export function BarModal({
       ref={ref}
       // fired by Esc and by `close()`; only report it while the owner still thinks the modal is open
       onClose={() => open && close.current()}
-      onClick={(e) => e.target === ref.current && onClose()}
+      onClick={(e) => e.target === ref.current && leave()}
       // Esc: let the owner close it, so it can leave with its transition
       onCancel={(e) => {
-        if (!arrive) return;
+        if (!arrive && !onLeave) return;
         e.preventDefault();
-        onClose();
+        leave();
       }}
       className={
         full
-          ? `m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden p-0 text-text ${arrive ? "bg-transparent backdrop:bg-transparent" : "bg-bg backdrop:bg-[#05030a]"}`
+          ? `m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden p-0 text-text ${arrive || clear ? "bg-transparent backdrop:bg-transparent" : "bg-bg backdrop:bg-[#05030a]"}`
           : `m-auto max-h-[92vh] overflow-visible bg-transparent p-0 text-text backdrop:bg-[#05030a]/80 backdrop:backdrop-blur-sm ${className}`
       }
       aria-labelledby={labelledBy}
     >
       {shown && (
-        <div className={full ? "relative h-full w-full bg-bg" : "neon-box scanlines relative max-h-[92vh] overflow-y-auto rounded-xl bg-bg"} style={style}>
+        <div className={full ? `relative h-full w-full ${clear ? "" : "bg-bg"}` : "neon-box scanlines relative max-h-[92vh] overflow-y-auto rounded-xl bg-bg"} style={style}>
           <button
             type="button"
-            onClick={onClose}
+            onClick={leave}
             className={`absolute z-10 grid cursor-pointer place-items-center border-edge-2 bg-bg/80 font-mono text-dim hover:text-pink ${
               full ? "pixel-bevel top-4 right-4 size-10 border-0 bg-cell text-text" : "top-3 right-3 size-8 rounded-full border"
             }`}

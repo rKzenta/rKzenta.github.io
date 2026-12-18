@@ -1,5 +1,5 @@
 /*
- * Dev only (roadmap phase 21): a laid-out menu page as a picture, for the leaf that turns (`leaf.tsx`). The page's own
+ * A laid-out menu page as a picture, for the leaf that turns (`leaf.tsx`). The page's own
  * elements are walked and drawn where the browser put them: boxes, borders, inset shadows, halos, images, the neon
  * sign's squares and the text word by word. Only what these pages use; not a general renderer. (An SVG `foreignObject`
  * would do it in one call, but Safari is unreliable with pictures inside one.)

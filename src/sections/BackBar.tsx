@@ -780,14 +780,15 @@ function TvSet({ live }: { live: boolean }) {
 }
 
 /** Everything clickable on the wall. `live`: the HUD is up and the room can be clicked. */
-export const BackBar = memo(function BackBar({ live }: { live: boolean }) {
+export const BackBar = memo(function BackBar({ live, copy = false }: { live: boolean; copy?: boolean }) {
   const { blinds, toggleBlinds, radio, say, served, making, putBack, bottle, shelveBottle, openPanel } = useHub();
   const { on } = useMixer();
   // Leaving the bar (scrolling back out), the glass or the bottle goes back on its shelf, and an order is called off.
   useEffect(() => {
-    if (!live && (served || making)) putBack();
-    if (!live && bottle) shelveBottle();
-  }, [live, served, making, putBack, bottle, shelveBottle]);
+    if (live || copy) return;
+    if (served || making) putBack();
+    if (bottle) shelveBottle();
+  }, [live, copy, served, making, putBack, bottle, shelveBottle]);
   const [cover, setCover] = useState(0);
   const next = { half: "close", down: "raise", up: "lower" }[blinds];
   const win = barBack.window;

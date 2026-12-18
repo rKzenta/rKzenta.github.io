@@ -1,19 +1,40 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useMixer } from "../../bar/audio/useMixer";
-import coasterArt from "./art/coaster.png";
-import gloveDown from "./art/glass-down.png";
-import gloveReach from "./art/glove-reach.png";
-import meta from "./art/poses.json";
-import emptyShot from "./art/shot-empty.png";
-import shot0 from "./art/shot-0.png";
-import shot1 from "./art/shot-1.png";
-import shot2 from "./art/shot-2.png";
-import shot3 from "./art/shot-3.png";
-import shot4 from "./art/shot-4.png";
-import shot5 from "./art/shot-5.png";
-import trayArt from "./art/tray.png";
+import { useTipsy } from "../../bar/tipsy";
+import { bartender } from "../../data/profile";
+import { SHOT } from "../../data/skills";
+import meta from "../../data/closeupArt.json";
 import { CloseRoom, framing, quick, room, roomView, walk, type Pose } from "./closeup";
-import { clamp01, G, HER_X, lerp, part, useReducedMotion, type Camera, type StageView } from "./stage"; // TEMP-MOTION
+import { clamp01, G, HER_X, lerp, part, type Camera, type StageView } from "./stage";
+import { useReducedMotion } from "../../bar/useScrollProgress";
+
+const coasterArt = "/art/closeup/coaster.png";
+const gloveDown = "/art/closeup/glass-down.png";
+const gloveReach = "/art/closeup/glove-reach.png";
+const emptyShot = "/art/closeup/shot-empty.png";
+const shot0 = "/art/closeup/shot-0.png";
+const shot1 = "/art/closeup/shot-1.png";
+const shot2 = "/art/closeup/shot-2.png";
+const shot3 = "/art/closeup/shot-3.png";
+const shot4 = "/art/closeup/shot-4.png";
+const shot5 = "/art/closeup/shot-5.png";
+const trayArt = "/art/closeup/tray.png";
+const HOLD = [
+  "/art/closeup/glass-hold-0.png",
+  "/art/closeup/glass-hold-1.png",
+  "/art/closeup/glass-hold-2.png",
+  "/art/closeup/glass-hold-3.png",
+  "/art/closeup/glass-hold-4.png",
+  "/art/closeup/glass-hold-5.png",
+];
+const TIP = [
+  "/art/closeup/glass-tip-0.png",
+  "/art/closeup/glass-tip-1.png",
+  "/art/closeup/glass-tip-2.png",
+  "/art/closeup/glass-tip-3.png",
+  "/art/closeup/glass-tip-4.png",
+  "/art/closeup/glass-tip-5.png",
+];
 
 /*
  * The shot game on one clock (ms), then on the game's own: the same way in as the card, the counter closer under your
@@ -26,7 +47,7 @@ export const SHOTS_MS = 3800;
 export const SHOTS_TIME = SHOTS_MS * 0.85;
 /** When each pose starts on the way in, ms. */
 const POSES: [number, Pose][] = [[0, "lean"]];
-const ALL: Pose[] = ["lean", "arms", "chin", "cheek"];
+const ALL: Pose[] = ["lean", "arms", "chin", "cheek", "far"];
 const N = 6;
 /** The tray flies in, then is loaded: a glass every `STEP` ms, dropped on the place nearest her, the tray turning on. */
 const FLY = { from: 900, to: 1500 };
@@ -34,8 +55,6 @@ const LOAD = { from: 1550, step: 360 };
 /** The angle the tray rests at: glass 0 on the place at the back. */
 const BASE = -Math.PI / 2;
 const SHOTS = [shot0, shot1, shot2, shot3, shot4, shot5];
-const HOLD = Object.values(import.meta.glob<string>("./art/glass-hold-*.png", { eager: true, import: "default" }));
-const TIP = Object.values(import.meta.glob<string>("./art/glass-tip-*.png", { eager: true, import: "default" }));
 /** The tray sprite: the middle of its top and the ring the glasses stand on, sprite px. */
 const TRAY = { ...meta.shots.tray, cx: 212, cy: 122, rx: 142, ry: 70 };
 const GLASS = { w: 55, h: 72 };
@@ -49,6 +68,8 @@ const PUSH_MS = 350;
 /** A drink, ms: reach, lift, tip, set down, draw back. */
 const D = { take: 260, up: 640, tip: 720, down: 1150, put: 1550, end: 1800 };
 const CRASH_MS = 1100;
+/** The spiked shot puts you out at least this drunk, so the door stays locked for a little while. */
+const SPIKED_BAC = 0.6;
 
 function layout(W: number, H: number) {
   const narrow = 1.5 * H > 1.2 * W;
@@ -106,11 +127,12 @@ function holding(art: { w: number; h: number; glass: number[] }, box: Box): CSSP
   return { left: box.x - (gx + gw / 2) * g, top: box.y - (gy + gh / 2) * g, width: art.w * g, height: art.h * g };
 }
 
-export function ShotsScene({ W, H, t, out, pointer, slow, pose: forced }: { W: number; H: number; t: number; out: number; pointer: [number, number]; slow: number; pose: Pose | null }) {
+export function ShotsScene({ W, H, t, out, pointer }: { W: number; H: number; t: number; out: number; pointer: [number, number] }) {
   const m = moment(W, H, t, out, pointer);
   const { ms, u, end } = m;
   const { rattle, ratchet, bang, slam, slide, gulp, ring } = useMixer();
   const reduced = useReducedMotion();
+  const { drink, blackout, sober } = useTipsy();
   const ready = t >= 1 && out === 0;
 
   const [round, setRound] = useState(1);
@@ -127,26 +149,24 @@ export function ShotsScene({ W, H, t, out, pointer, slow, pose: forced }: { W: n
 
   // the spin: she pushes, the tray goes round twice and more and settles with a glass in each place
   const spinKey = ready && !spun ? round : null;
-  const spinTime = reduced ? 0 : (PUSH_MS + SPIN_MS) * slow;
+  const spinTime = reduced ? 0 : PUSH_MS + SPIN_MS;
   const spin = useRun(spinKey, spinTime);
   const turns = useRef(0);
   useEffect(() => {
     if (spinKey === null) return;
-    // the lab can name the spiked glass: ?spike=1..6
-    const named = Number(new URLSearchParams(location.search).get("spike"));
-    spiked.current = named >= 1 && named <= N ? named - 1 : Math.floor(Math.random() * N);
+    spiked.current = Math.floor(Math.random() * N);
     turns.current = 2 * Math.PI * 2 + (Math.floor(Math.random() * N) * Math.PI * 2) / N;
     const done = window.setTimeout(() => {
       setRest({ from: BASE + turns.current, to: BASE + turns.current, id: 0 });
       setSpun(true);
     }, spinTime);
-    const push = window.setTimeout(() => !reduced && rattle(1.2 * slow), PUSH_MS * slow);
+    const push = window.setTimeout(() => !reduced && rattle(1.2), PUSH_MS);
     return () => {
       clearTimeout(done);
       clearTimeout(push);
     };
-  }, [spinKey, spinTime, reduced, slow, rattle]);
-  const spinPart = spinTime ? clamp01((spin - PUSH_MS * slow) / (SPIN_MS * slow)) : 1;
+  }, [spinKey, spinTime, reduced, rattle]);
+  const spinPart = spinTime ? clamp01((spin - PUSH_MS) / SPIN_MS) : 1;
   const spinAngle = BASE + turns.current * (1 - (1 - spinPart) ** 3);
   // a soft click as each glass passes
   const notch = Math.floor((spinAngle - BASE) / ((Math.PI * 2) / N));
@@ -155,17 +175,17 @@ export function ShotsScene({ W, H, t, out, pointer, slow, pose: forced }: { W: n
   }, [notch, spinKey, ratchet]);
 
   // after a clean shot the tray steps on by one glass
-  const stepTime = reduced ? 0 : 360 * slow;
+  const stepTime = reduced ? 0 : 360;
   const step = useRun(rest.id || null, stepTime);
   const stepped = rest.id && stepTime ? lerp(rest.from, rest.to, part(step, 0, stepTime)) : rest.to;
 
   // one drink on its own clock
   const drinkKey = drinking === null ? null : `${round}:${drinking}`;
-  const run = useRun(drinkKey, reduced ? 0 : D.end * slow);
-  const d = run / slow;
+  const run = useRun(drinkKey, reduced ? 0 : D.end);
+  const d = run;
   useEffect(() => {
     if (drinking === null) return;
-    const after = (at: number, fn: () => void) => window.setTimeout(fn, reduced ? 0 : at * slow);
+    const after = (at: number, fn: () => void) => window.setTimeout(fn, reduced ? 0 : at);
     const timers =
       drinking === spiked.current
         ? [
@@ -182,6 +202,7 @@ export function ShotsScene({ W, H, t, out, pointer, slow, pose: forced }: { W: n
             after(D.end - 200, () => ratchet(0.9)),
             after(D.end, () => {
               lock.current = false;
+              drink({ dose: SHOT });
               setGone((g) => [...g, drinking]);
               setDrinking(null);
               setCheek(true);
@@ -192,15 +213,15 @@ export function ShotsScene({ W, H, t, out, pointer, slow, pose: forced }: { W: n
   }, [drinkKey]);
   useEffect(() => {
     if (!cheek) return;
-    const id = window.setTimeout(() => setCheek(false), 1400 * slow);
+    const id = window.setTimeout(() => setCheek(false), 1400);
     return () => clearTimeout(id);
-  }, [cheek, slow]);
+  }, [cheek]);
 
   const survived = gone.length === N - 1 && !crashed;
   // the last one she takes for herself
-  const takeTime = reduced ? 0 : 900 * slow;
+  const takeTime = reduced ? 0 : 900;
   const taking = useRun(survived ? round : null, takeTime);
-  const took = survived ? (takeTime ? quick(taking / slow, 250, 800) : 1) : 0;
+  const took = survived ? (takeTime ? quick(taking, 250, 800) : 1) : 0;
 
   const take = (i: number) => {
     if (!ready || !spun || lock.current || crashed || survived || gone.includes(i)) return;
@@ -234,7 +255,7 @@ export function ShotsScene({ W, H, t, out, pointer, slow, pose: forced }: { W: n
     document.documentElement.style.setProperty("--look", `${look}px`);
   }, [look]);
   useEffect(() => () => void document.documentElement.style.removeProperty("--look"), []);
-  // where the table begins, for the lab: a click above it leaves, a click on the table does not
+  // where the table begins, for the panel: a click above it leaves, a click on the table does not
   useEffect(() => {
     document.documentElement.style.setProperty("--table-top", `${Math.round(end.edge)}px`);
     return () => void document.documentElement.style.removeProperty("--table-top");
@@ -254,7 +275,7 @@ export function ShotsScene({ W, H, t, out, pointer, slow, pose: forced }: { W: n
         : cheek
           ? "cheek"
           : "chin";
-  const pose = forced ?? (ready ? playing : POSES[entry][1]);
+  const pose = ready ? playing : POSES[entry][1];
 
   // the tray: it flies in from the right, empty; leaving, it goes back the way it came
   const { tray } = end;
@@ -282,9 +303,9 @@ export function ShotsScene({ W, H, t, out, pointer, slow, pose: forced }: { W: n
   }, [landed, reduced, out, ratchet, slam]);
   const flown = useRef(false);
   useEffect(() => {
-    if (shown && !flown.current && !reduced) slide(0.6 * slow, 0.9);
+    if (shown && !flown.current && !reduced) slide(0.6, 0.9);
     flown.current = shown;
-  }, [shown, reduced, slide, slow]);
+  }, [shown, reduced, slide]);
   const left = useRef(false);
   useEffect(() => {
     // the tray goes out the way it came
@@ -343,7 +364,7 @@ export function ShotsScene({ W, H, t, out, pointer, slow, pose: forced }: { W: n
   }
 
   const message = crashed
-    ? "Segmentation fault (core dumped). The lights go out…"
+    ? `Segmentation fault (core dumped). ${sober ? `${bartender.name} hands you water.` : "The lights go out…"}`
     : survived
       ? "You found every clean shot. Respect. The spiked one stays with me."
       : !spun
@@ -351,15 +372,24 @@ export function ShotsScene({ W, H, t, out, pointer, slow, pose: forced }: { W: n
         : gone.length
           ? "Clean. Another?"
           : "Six shots. One of them is spiked. Pick one.";
-  const crashTime = reduced ? 0 : CRASH_MS * slow;
+  const crashTime = reduced ? 0 : CRASH_MS;
   const dark = useRun(crashed ? round : null, crashTime);
   // leaving a blackout, your eyes open again on the way out
-  const lids = crashed ? (crashTime ? part(dark / slow, 350, CRASH_MS) : 1) * (1 - part(u, 0, 400)) : 0;
+  const lids = crashed && sober ? (crashTime ? part(dark, 350, CRASH_MS) : 1) * (1 - part(u, 0, 400)) : 0;
+  // the spiked shot puts you out: after a beat of the crash the bar blacks you out (nothing in sober mode)
+  useEffect(() => {
+    if (!crashed || sober) return;
+    const id = window.setTimeout(() => blackout(SPIKED_BAC), reduced ? 400 : 650);
+    return () => clearTimeout(id);
+  }, [crashed, sober, reduced, blackout]);
   const busy = drinking !== null && !crashed;
   const glove = "pixelated absolute max-w-none";
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" data-busy={busy || undefined}>
+      <h2 id="last-title" className="sr-only">
+        Last call: six shots, one of them spiked
+      </h2>
       <div className="absolute inset-0" style={{ translate: crashed && lids < 0.4 ? `${Math.round(Math.sin(dark / 23) * 9)}px ${Math.round(Math.cos(dark / 17) * 5)}px` : undefined }}>
         <CloseRoom W={W} H={H} m={m} end={end} pose={pose} poses={ALL} deep>
           <div
