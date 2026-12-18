@@ -29,6 +29,13 @@ export interface Mixer {
   setPlace(place: Place): void;
   /** Ice in a shaker for `seconds`, if the sound is on. */
   rattle(seconds: number): void;
+  /** A revolver drum's click (the shot tray turning), `vel` 0..1, and a gunshot (the spiked shot), if the sound is on. */
+  ratchet(vel?: number): void;
+  bang(): void;
+  slam(vel?: number): void;
+  slide(seconds: number, vel?: number): void;
+  gulp(): void;
+  ring(seconds: number): void;
   /**
    * The music's spectrum now (byte magnitudes, low to high, `into.length` of the 128 bins): false, and nothing
    * written, while the sound is off.
@@ -207,6 +214,24 @@ export function MixerProvider({ children }: { children: ReactNode }) {
   const rattle = useCallback((seconds: number) => {
     if (onRef.current) rig?.room.rattle(seconds);
   }, []);
+  const ratchet = useCallback((vel?: number) => {
+    if (onRef.current) rig?.room.ratchet(vel);
+  }, []);
+  const bang = useCallback(() => {
+    if (onRef.current) rig?.room.bang();
+  }, []);
+  const slam = useCallback((vel?: number) => {
+    if (onRef.current) rig?.room.slam(vel);
+  }, []);
+  const gulp = useCallback(() => {
+    if (onRef.current) rig?.room.gulp();
+  }, []);
+  const ring = useCallback((seconds: number) => {
+    if (onRef.current) rig?.room.ring(seconds);
+  }, []);
+  const slide = useCallback((seconds: number, vel?: number) => {
+    if (onRef.current) rig?.room.slide(seconds, vel);
+  }, []);
 
   const spectrum = useCallback((into: Uint8Array<ArrayBuffer>) => {
     if (!onRef.current || !rig) return false;
@@ -227,8 +252,8 @@ export function MixerProvider({ children }: { children: ReactNode }) {
   }, [turn]);
 
   const value = useMemo<Mixer>(
-    () => ({ on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, setJukeboxOpen, clink, setPlace, rattle, spectrum }),
-    [on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, clink, setPlace, rattle, spectrum],
+    () => ({ on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, setJukeboxOpen, clink, setPlace, rattle, ratchet, bang, slam, slide, gulp, ring, spectrum }),
+    [on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, clink, setPlace, rattle, ratchet, bang, slam, slide, gulp, ring, spectrum],
   );
   return createElement(MixerContext.Provider, { value }, children);
 }

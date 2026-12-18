@@ -10,10 +10,22 @@ export interface Room {
   clink(vel?: number, pan?: number): void;
   /** Ice rattling in a shaker for about `seconds`. */
   rattle(seconds: number): void;
+  /** A revolver drum's click, a notch of the shot tray turning; `vel` 0..1. */
+  ratchet(vel?: number): void;
+  /** A gunshot: the spiked shot of the shot game. */
+  bang(): void;
+  /** A glass slammed upside down on the wood; `vel` 0..1. */
+  slam(vel?: number): void;
+  /** A tray pushed over the table for about `seconds`; `vel` 0..1. */
+  slide(seconds: number, vel?: number): void;
+  /** A shot swallowed: two gulps and a breath out. */
+  gulp(): void;
+  /** Ringing ears for `seconds`, after the gunshot. */
+  ring(seconds: number): void;
   /** Move the listener: the crowd and the arcade's bloops change level and side. */
   setPlace(place: Place): void;
   /** One of the room's sounds right now, to hear or measure it (dev: `window.__barAudio.room.sample("laugh")`). */
-  sample(kind: "laugh" | "creak" | "bloop" | "clink"): void;
+  sample(kind: "laugh" | "creak" | "bloop" | "clink" | "ratchet" | "bang" | "slam" | "slide" | "gulp" | "ring"): void;
 }
 
 /**
@@ -129,6 +141,181 @@ export function createRoom(engine: Engine): Room {
       bp.disconnect();
       out.disconnect();
     }, (seconds + 0.5) * 1000);
+  };
+
+  // The shot game's sounds are played louder than the room's, so a level scales the next voices drawn.
+  let level = 1;
+  /** Where the next voices go: the room bus, or a distortion in front of it. */
+  let dest: AudioNode = buses.room;
+  /** A burst of the shared white noise through one filter, with its own envelope. */
+  const noise = (t: number, kind: BiquadFilterType, from: number, to: number, Q: number, peak: number, attack: number, decay: number) => {
+    const src = ctx.createBufferSource();
+    src.buffer = engine.white;
+    const f = filter(ctx, kind, from, Q);
+    f.frequency.setValueAtTime(from, t);
+    f.frequency.exponentialRampToValueAtTime(to, t + decay);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak * level, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    src.connect(f).connect(g).connect(dest);
+    src.start(t, Math.random() * 1.5);
+    src.stop(t + decay + 0.05);
+    src.onended = () => [src, f, g].forEach((x) => x.disconnect());
+  };
+  /** A pitched voice that glides from `from` to `to` Hz over `decay` seconds. */
+  const tone = (t: number, type: OscillatorType, from: number, to: number, peak: number, decay: number) => {
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(from, t);
+    o.frequency.exponentialRampToValueAtTime(to, t + decay);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak * level, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    o.connect(g).connect(dest);
+    o.start(t);
+    o.stop(t + decay + 0.02);
+    o.onended = () => [o, g].forEach((x) => x.disconnect());
+  };
+
+  // A revolver's notch: a dry click of the pawl (a short band of noise), a hard metal tick over it, a small knock under.
+  const ratchet = (t: number, vel: number) => {
+    level = 10;
+    noise(t, "bandpass", 3400, 2600, 3, 0.16 * vel, 0.002, 0.035);
+    tone(t, "square", 2100 + Math.random() * 300, 1500, 0.02 * vel, 0.03);
+    tone(t + 0.004, "triangle", 5200, 3900, 0.012 * vel, 0.05);
+    tone(t, "sine", 170, 90, 0.07 * vel, 0.05);
+    level = 1;
+  };
+
+  /** A tanh curve for a WaveShaper: the harder `amount`, the more a voice is clipped. */
+  const curve = (amount: number) => {
+    const c = new Float32Array(1024);
+    for (let i = 0; i < c.length; i++) c[i] = Math.tanh(((i / (c.length - 1)) * 2 - 1) * amount);
+    return c;
+  };
+
+  // A gunshot in a small room: an overdriven crack of noise falling from bright to dull, a long blast thump under it,
+  // an echo off the walls and a tail of harsh digital crackle (clipped sawtooth jumping between random pitches).
+  const bang = (t: number) => {
+    const shaper = ctx.createWaveShaper();
+    shaper.curve = curve(6);
+    shaper.oversample = "2x";
+    const out = gain(ctx, 1.5);
+    shaper.connect(out).connect(buses.room);
+    // the echo: a feedback delay through a lowpass
+    const delay = ctx.createDelay(0.5);
+    delay.delayTime.value = 0.11;
+    const back = gain(ctx, 0.35);
+    const dull = filter(ctx, "lowpass", 1800, 0.5);
+    out.connect(delay).connect(dull).connect(back).connect(delay);
+    dull.connect(buses.room);
+    dest = shaper;
+    level = 5;
+    noise(t, "lowpass", 9000, 260, 0.6, 0.14, 0.001, 0.6);
+    noise(t, "highpass", 2500, 2500, 0.7, 0.05, 0.001, 0.14);
+    tone(t, "sine", 130, 28, 0.26, 0.55);
+    tone(t, "square", 70, 40, 0.06, 0.25);
+    const o = ctx.createOscillator();
+    o.type = "sawtooth";
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.25, t + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+    for (let k = 0; k < 26; k++) o.frequency.setValueAtTime(90 + Math.random() * 1900, t + 0.05 + k * 0.03);
+    o.connect(g).connect(shaper);
+    o.start(t + 0.05);
+    o.stop(t + 0.85);
+    level = 1;
+    dest = buses.room;
+    window.setTimeout(() => {
+      [shaper, out, delay, back, dull].forEach((x) => x.disconnect());
+    }, 3500);
+    o.onended = () => [o, g].forEach((x) => x.disconnect());
+  };
+
+  // A glass slammed upside down on the wood: a dull knock of the wood, the hard ring of glass over it.
+  const slam = (t: number, vel: number) => {
+    level = 6 * vel;
+    tone(t, "sine", 110, 45, 0.18, 0.14);
+    noise(t, "lowpass", 400, 200, 0.8, 0.14, 0.001, 0.09);
+    noise(t, "bandpass", 5000, 4200, 4, 0.1, 0.001, 0.07);
+    for (const f of [2900, 4300, 6600]) tone(t, "sine", f, f * 0.98, 0.025, 0.12);
+    level = 1;
+  };
+
+  // A tray pushed over the wood: a band of rough noise that wavers, a soft fall, a knock where it stops.
+  const slide = (t: number, seconds: number, vel: number) => {
+    const src = ctx.createBufferSource();
+    src.buffer = engine.pink;
+    src.loop = true;
+    const f = filter(ctx, "bandpass", 600, 1.2);
+    f.frequency.setValueAtTime(600, t);
+    f.frequency.exponentialRampToValueAtTime(350, t + seconds);
+    const g = ctx.createGain();
+    const peak = 1.4 * vel;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.06);
+    for (let k = 1; k < 9; k++) g.gain.linearRampToValueAtTime(peak * (0.45 + Math.random() * 0.55) * (1 - (k / 9) * 0.6), t + 0.06 + (k / 9) * (seconds - 0.1));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+    src.connect(f).connect(g).connect(buses.room);
+    src.start(t, Math.random() * 3);
+    src.stop(t + seconds + 0.05);
+    src.onended = () => [src, f, g].forEach((x) => x.disconnect());
+    level = 4 * vel;
+    tone(t + seconds - 0.03, "sine", 120, 60, 0.1, 0.08);
+    noise(t + seconds - 0.03, "lowpass", 700, 300, 0.8, 0.1, 0.002, 0.06);
+    level = 1;
+  };
+
+  // A shot swallowed: two gulps, the second softer, then a short breath out.
+  const gulp = (t: number) => {
+    for (const [at, v] of [[0, 1], [0.18, 0.7]]) {
+      level = 5 * v;
+      tone(t + at, "sine", 320, 140, 0.12, 0.08);
+      noise(t + at, "lowpass", 500, 250, 0.8, 0.08, 0.004, 0.08);
+    }
+    level = 1;
+    const src = ctx.createBufferSource();
+    src.buffer = engine.pink;
+    const f = filter(ctx, "bandpass", 1200, 0.8);
+    const g = ctx.createGain();
+    const at = t + 0.38;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(0.35, at + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.35);
+    src.connect(f).connect(g).connect(buses.room);
+    src.start(at, Math.random() * 3);
+    src.stop(at + 0.4);
+    src.onended = () => [src, f, g].forEach((x) => x.disconnect());
+  };
+
+  // Ringing ears after the blast: a high whine with a slow waver and a fainter one over it, rising, held, fading.
+  const ring = (t: number, seconds: number) => {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.05, t + 0.4);
+    g.gain.setValueAtTime(0.05, t + seconds * 0.45);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+    g.connect(buses.room);
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.3;
+    const depth = gain(ctx, 15);
+    lfo.connect(depth);
+    const voices = [[6300, 1], [6900, 0.4]].map(([f, v]) => {
+      const o = ctx.createOscillator();
+      o.frequency.value = f;
+      depth.connect(o.frequency);
+      const vg = gain(ctx, v);
+      o.connect(vg).connect(g);
+      o.start(t);
+      o.stop(t + seconds + 0.05);
+      return [o, vg] as const;
+    });
+    lfo.start(t);
+    lfo.stop(t + seconds + 0.05);
+    lfo.onended = () => [lfo, depth, g, ...voices.flat()].forEach((x) => x.disconnect());
   };
 
   // A laugh: a few "ha"s, a buzzy voice through two vowel formants, each syllable a little lower and softer.
@@ -257,11 +444,35 @@ export function createRoom(engine: Engine): Room {
     rattle(seconds) {
       rattle(ctx.currentTime + 0.02, seconds);
     },
+    ratchet(vel = 0.8) {
+      ratchet(ctx.currentTime + 0.01, vel);
+    },
+    bang() {
+      bang(ctx.currentTime + 0.01);
+    },
+    slam(vel = 1) {
+      slam(ctx.currentTime + 0.01, vel);
+    },
+    slide(seconds, vel = 0.8) {
+      slide(ctx.currentTime + 0.01, seconds, vel);
+    },
+    gulp() {
+      gulp(ctx.currentTime + 0.01);
+    },
+    ring(seconds) {
+      ring(ctx.currentTime + 0.01, seconds);
+    },
     sample(kind) {
       const t = ctx.currentTime + 0.02;
       if (kind === "laugh") laugh(t);
       else if (kind === "creak") creak(t);
       else if (kind === "bloop") bloop(t);
+      else if (kind === "ratchet") ratchet(t, 0.9);
+      else if (kind === "bang") bang(t);
+      else if (kind === "slam") slam(t, 1);
+      else if (kind === "slide") slide(t, 0.6, 0.8);
+      else if (kind === "gulp") gulp(t);
+      else if (kind === "ring") ring(t, 4);
       else clink(t, 0.9);
     },
     setPlace(next) {
