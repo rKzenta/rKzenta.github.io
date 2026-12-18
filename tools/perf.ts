@@ -1,6 +1,7 @@
 /*
  * Load and frame-time measurements of the built site: `npm run build`, then `node tools/perf.ts [desktop|phone]
- * [closeup]` (`closeup`: only the counter close-ups, opened and left one after another).
+ * [closeup|entrance]` (`closeup`: only the counter close-ups, opened and left one after another; `entrance`: only the
+ * first way into the bar on a fresh load, from the door straight in).
  * It serves `dist/` with `vite preview` and drives an installed Chrome over the DevTools protocol (Node's own
  * WebSocket, no extra dependencies). The window is visible on purpose: headless Chrome paints in software, so its frame
  * times say nothing. Leave it in front while it runs. `CHROME` overrides the browser's path.
@@ -77,10 +78,16 @@ async function connect(ws: string) {
  * as it has nothing to note.
  */
 const PROBE = `
-  window.__perf = { frames: [], long: [], ready: 0, recording: false };
+  window.__perf = { frames: [], long: [], why: [], ready: 0, recording: false };
   try {
     new PerformanceObserver((list) => {
-      if (__perf.recording) for (const e of list.getEntries()) __perf.long.push(e.duration);
+      if (__perf.recording)
+        for (const e of list.getEntries()) {
+          __perf.long.push(e.duration);
+          __perf.why.push([Math.round(e.duration), "@" + Math.round(e.startTime), Math.round(e.renderStart ? e.startTime + e.duration - e.renderStart : 0), ...(e.scripts || [])
+            .filter((s) => s.duration > 20)
+            .map((s) => (s.sourceFunctionName || s.invoker) + ":" + Math.round(s.duration))].join(" "));
+        }
     }).observe({ type: "long-animation-frame" });
   } catch {}
   let last = 0, running = false;
@@ -98,7 +105,7 @@ const PROBE = `
   __perf.record = (on) => {
     __perf.recording = on;
     last = 0;
-    if (on) { __perf.frames = []; __perf.long = []; }
+    if (on) { __perf.frames = []; __perf.long = []; __perf.why = []; }
     if (on && !running) { running = true; requestAnimationFrame(tick); }
   };
   running = true;
@@ -207,6 +214,43 @@ async function run(profile: Profile, url: string, scenario?: string) {
 
   console.log(`${profile.name} (${profile.width}x${profile.height} @${profile.dpr}, CPU x${profile.cpu})`);
   await load("first", url);
+  if (scenario === "entrance") {
+    // the first way into the bar on a fresh load: to the door, then straight in, as a quick visitor does
+    await sleep(profile.net ? 20000 : 6000);
+    await js(`(() => {
+      const sec = document.querySelector("[data-story]");
+      window.__mark = (y) => scrollTo({ top: sec.getBoundingClientRect().top + scrollY + (y * sec.offsetHeight) / 355, behavior: "instant" });
+      window.__mark(150);
+    })()`);
+    await sleep(1500);
+    await measure("entrance", () =>
+      js(`new Promise((done) => {
+        const t0 = performance.now();
+        const bar = () => document.querySelector("[data-bar-wall]")?.closest("[inert]");
+        window.__mark(195);
+        setTimeout(() => {
+          const t1 = performance.now();
+          window.__t1 = Math.round(t1);
+          window.__mark(235);
+          const poll = () => {
+            if (document.querySelector("[data-bar-wall]") && !bar()) {
+              window.__entered = { at: window.__t1, scrolledIn: Math.round(t1 - t0), toBar: Math.round(performance.now() - t1) };
+              setTimeout(done, 1000);
+            } else requestAnimationFrame(poll);
+          };
+          poll();
+        }, 120);
+      })`),
+    );
+    console.log(`  entered  ${JSON.stringify(await js(`window.__entered`))} (the dissolve and HUD take 500 ms)`);
+    for (const w of await js<string[]>(`__perf.why.filter((w) => +w.split(" ")[0] > 100)`)) console.log(`    long   ${w}`);
+    await send("Browser.close").catch(() => {});
+    page.close();
+    chrome.kill();
+    await sleep(500);
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+    return;
+  }
   if (scenario === "closeup") {
     // the counter close-ups: each opened from its hash and left by Esc, the way in and the way out measured apart
     await js(`scrollTo({ top: innerHeight * 3, behavior: "instant" })`);
