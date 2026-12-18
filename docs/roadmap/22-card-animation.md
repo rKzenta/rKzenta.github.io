@@ -2,7 +2,10 @@
 
 Part of the roadmap, see [README](README.md) for the decisions and the phase order. Depends on phase 21.
 
-**Current:** a click on the card holder on the counter opens `ContactsPanel` with the card already there.
+**Done by [phase 21](21-counter-scenes-rethink.md) (2026-12-18):** the card is the `CardScene` close-up: she slides it
+to you and your hand takes it. What is below was the old plan.
+
+**Was:** a click on the card holder on the counter opened `ContactsPanel` with the card already there.
 
 **Goal:** an animation of the card being taken out of the holder (user request, 2026-12-17).
 

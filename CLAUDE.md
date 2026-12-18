@@ -64,7 +64,7 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     0.15 / tipsy 0.35 / drunk 0.55 / cut off 0.8 / out 1 (`blackout`, `comeBack`, the door opens under `DOOR_BAC`);
     `water()`, signature `effect {id, until}`, `drinks`; sober mode (localStorage `bar.sober`) turns every effect and
     the blackout off; sessionStorage `bar.tipsy`; `useBac(step)` for meters; `TIPSY_LINES` by tier),
-    `TipsyScene` (wrap a scene, never the HUD, in it: the sway, the vignette and the signature effect's root;
+    `TipsyScene` (wrap a scene, never the HUD, in it; every one's sway starts at the document timeline's zero, so scenes laid over each other sway as one: the sway, the vignette and the signature effect's root;
     `TipsyGhost` over a `SceneLayer`: red and cyan copies a scene pixel aside from tipsy on, a drifting double from
     drunk on, from `composeLayers`; nothing under reduced motion), `effects.ts` (signature effects: `EFFECTS` id →
     `{name, ms, line, start(root, reduced)}`, `useSignatureEffect`; `dock-flight` scales the things on the shelves, the
@@ -248,14 +248,37 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       drawer and panels are not, so the drinks never touch them.
 
     Under reduced motion: two static screens, the street and the bar with its HUD.
-  - `CounterScene`: the counter from the guest's stool with Vesper behind it (`counterArt`), shared by the close-up
-    panels: one picture covering the screen (1024x683 scene px; the files are saved 2x nearest and
-    drawn smoothed, not `pixelated`: plain nearest neighbour looked over-sharpened and plain smoothing too soft, user
-    2026-12-15), her closed eyes over it when she blinks, `items` set
-    on the counter in scene px, a camera at the `seat` or tilted down to the `counter` (starts at the seat and slides;
-    jumps under reduced motion); narrow screens keep her column (`FOCUS_X`). Its panels are `BarModal arrive`: the bar
-    dithers into the view and back (`ARRIVE_MS`, user picked the dissolve, 2026-12-15). The drinks act on the picture
-    (`TipsyScene`, `TipsyGhost`), not on the panel's text.
+  - `closeup/`: the counter close-ups (phase 21), each a panel over the bar that is the bar itself seen close up.
+    `CloseUpModal` (`scene` card / menu / shots) is a full-screen clear `BarModal` (`clear`: transparent; `onLeave`: ✕
+    and Esc ask the content to leave, which plays its exit and only then closes the panel, or goes on to an order) whose
+    content, `CloseUp`, keeps the clocks: the way in (`useTween`, a click skips it), the way out (`EXIT_MS`), the
+    pointer parallax; reduced motion makes both instant. It mounts hidden (the real bar shows through the clear panel) and goes on once its pictures are decoded and the bar's copy has drawn, 400 ms at most, so she never blinks as it starts; one `TipsyScene` wraps the whole room, so the drinks darken and sway it all, her and the counter too. `stage.tsx`: one `Stage` for all of them (a second copy of the
+    bar wall, `BarWall copy`, which never puts the glass back or calls an order off, under a camera: `standing(W, H)` is
+    the view the bar has on the screen, `lookAt` sets it from the hub's room view; the bar's own counter, stools and the
+    things on it go down as `gone` runs 0..1, her figure is hidden or walked toward her close-up head, `Reflections` is
+    the room's neon mirrored in a lacquered top). `closeup.tsx`: what the scenes share (the push in, `room()` its clock,
+    `CloseRoom` the counter you lean on laid under the bar's one (`below` is what lies on it under her hands and arms, the holder, a card or booklet she pushes; `children` are over her), her frames of `art/closeup/her-*.png` on one canvas,
+    `framing`, `walk`). Pictures are `public/art/closeup/` (plain string literals), their metadata
+    `src/data/closeupArt.json`, both cut by `tools/art/closeup.py`; the pictures the scenes need are in `LATER`.
+    - `CardScene`: she leans in, reaches to the holder on her right and slides the card to you; your gloved hand takes
+      it, turns it face up and you keep it (`contacts` from `profile.ts`, `.selectable`).
+    - `MenuScene` (`menuPages.tsx`, `leaf.tsx`, `pageShot.ts`): the bar's own booklet comes to lie in front of her, she
+      pushes it to you, your gloves bring it up and open it. A book on wide screens (title and list, then a drink per
+      spread: recipe left, text and Order right), a clipboard sheet under 1100 px; the drinks are
+      `sortProjects("popular")`; the page open is the hub's `card` (`#drink/<slug>`); pages and sheets bend as they turn
+      (`leaf.tsx`: one canvas with its own clock, drawing pictures of the two faces cut into strips of two flat
+      triangles; `pageShot.ts` paints those pictures from the laid-out pages, which stay mounted and hidden, so a turn
+      mounts nothing and no page flashes). Order leaves the scene and then calls `order(slug)`; a bottle opens its label
+      (`BarPanels` draws `LabelCard`).
+    - `ShotsScene` (the shot game): the table is its own picture (`counter-table.png`, the wood in perspective) and she
+      leans on it in her own frames (`her-shots-*.png`, drawn leaning on a counter, so her body ends at its far edge and
+      her forearms lie whole on the wood; that edge goes on the table's far edge); an empty tray flies in from the
+      right and is loaded like a revolver's drum, a shot dropped on the place at the back and the tray turning one place
+      after each, then spun; your glove takes a glass, tips it to you and sets it down upside down. One of the six is
+      spiked: a clean shot is a drink (`drink({dose: SHOT})`), the spiked one cracks and, after a beat, blacks you out at
+      bac 0.6 at least (`blackout`; in sober mode your eyelids close and she hands you water, another round). The sounds
+      are `room.ts`'s `ratchet`, `bang`, `slam`, `slide`, `gulp`, `ring`. Clicking the table or the tray does nothing
+      (`--table-top`), clicking the bar above leaves; `data-busy` while a drink is on its way.
   - `GlassSprite`: a project's drink on the rendered glassware (`glassArt.ts`): empty glass, liquid poured into its mask
     in the spec's colors and drained by `level`, ice in rocks and highball, salt or sugar rim, garnish; `Drink` /
     `useDrinkUrl`, every drink bottom-centered in one `GLASS_W`x`GLASS_H` (28x36) box. `ProjectArt` and `GlassArt` use
@@ -301,18 +324,14 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     Reduced motion: straight cuts.
   - `BarPanels` (rendered once inside `BarHub` by `Story`): the panels over the bar, each a `BarModal` (a native
     `<dialog>`: Esc, ✕ or the backdrop close it; content mounted only while open; `full` makes it a whole screen
-    whose content draws its own room, the boxed ones don't animate): `CounterMenu` (full: `CounterScene` tilted down to the
-    counter; the booklet open on it comes up with a dither (`useReveal`, still under reduced motion);
-    wide screens a spread, contents left (sort tabs popular / newest / by base only with two drinks
-    or more, from `popularity.ts`) and a drink right, phones one page at a time; ◂ ▸, swipe and ←/→ turn pages; a
-    drink page: glass, `~cocktailAbv`, ingredients as mini bottles (→ labels), flavor, description, stars/downloads,
-    "you've had n", links and Order), `ChalkboardPanel` (full: a slate with chalk dust, hand-drawn SVG frames,
+    whose content draws its own room, the boxed ones don't animate): the three close-ups (`CloseUpModal`: the menu
+    for `projects`, the business card for `contacts`, the shot game for `lastcall`; a menu drink page: glass,
+    `~cocktailAbv`, ingredients as mini bottles (→ labels), flavor, description, stars/downloads, "you've had n", links
+    and Order), `ChalkboardPanel` (full: a slate with chalk dust, hand-drawn SVG frames,
     `ChalkText` headings; the signatures and, with two drinks or more, the most ordered; an entry opens its menu page
     or orders it), `SkillsPanel` (the two bottle shelves up close on `Plank`s, the strength scale and the bar tools; a
-    bottle opens its label), `ContactsPanel` (full: the business card over `CounterScene`, `contacts`
-    from `profile.ts`, `.selectable`),
-    `ArcadePanel` (full, the hub's `game`), `LastCall` (the shot roulette: a clean shot is a drink (`SHOT`), the spiked one crashes and blacks you out at
-    bac 0.6 at least) and `LabelCard` on top of all (a skill bottle's label: ABV and what it means,
+    bottle opens its label),
+    `ArcadePanel` (full, the hub's `game`) and `LabelCard` on top of all (a skill bottle's label: ABV and what it means,
     category, note, years when `since` is set, "in cocktails" → the menu on that drink, put it back). What is open is
     kept in the hash with `replaceState`: `#on-tap` the menu, `#specials` the board, `#menu` skills, `#contact`
     contacts, `#last-call` the shots, `#drink/<slug>` the menu on a drink, `#bottle/<id>` a label, `#arcade` the arcade
@@ -364,23 +383,11 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   `sprites.py`: `BOTTLES_ART` by skill id, `TOOLS_ART`, `SHOWPIECES_ART`; never edit).
 - `src/dev/SpritePreview.tsx`: dev only, `?sprites`: every sprite bottle, tool and show cocktail next to the procedural
   bottles and glasses.
-- `src/dev/CounterLab.tsx` + `lab/`: dev only, `?counter`: the phase 21 close-ups (card, menu, shots) over the live bar,
-  one `Stage` for all of them; keys 1-3, a slider through the way in and out. `closeup.tsx` is what they share (the push
-  in, the counter, her frames). The shots: the table is its own picture (`counter-table.png`, the wood in perspective) and she leans on it in her own frames (`her-shots-*.png`, drawn leaning on a counter, so her body ends at its far
-  edge and her forearms lie whole on the wood; that edge goes on the table's far edge);
-  an empty tray flies in from the right and is loaded like a revolver's drum, a shot dropped on the place at the back and
-  the tray turning one place after each, then spun; your glove takes a glass, tips it
-  to you and sets it down upside down; one of the six is spiked (`?spike=1..6` names it), keys 1-6 pick; her resting
-  poses have buttons on the panel while they are being tried. The menu is a book (title and list, then a drink per spread), a clipboard on
-  narrow screens (under 1100 px); its pages and sheets bend as they turn (`leaf.tsx`: one canvas with its own clock,
-  drawing pictures of the two faces cut into strips of two flat triangles; `pageShot.ts` paints those pictures from the
-  laid-out pages, which stay mounted and hidden, so a turn mounts nothing and no page flashes). A prototype: nothing in
-  it ships.
 - `public/art/`: processed art.
-  - Counter view: `counter/scene.png` (1024x683, Vesper drawn in), `counter/blink.png`, `counter/card-holder.png`; the
-    bar scene's `bar-booklet.png` and `bar-card-holder.png`; the nine-slice
-    `page-left/right.png` of the open booklet (redrawn to the page's size in a canvas, corners kept, edges and paper
-    repeated: `border-image` drew seams; the booklets are turned violet by `counter.py`) and `card.png` (stretched whole).
+  - Counter: the bar scene's `counter/bar-booklet.png` and `counter/bar-card-holder.png` (the booklets are turned
+    violet by `counter.py`). The close-ups' pictures are `closeup/`: her frames (`her-lean|take|near|far` on one canvas,
+    `her-shots-<pose>` each its own), the gloves, the card and holder, the menu's cover, spread, sheet, clipboard and
+    pages, the shot table, tray, coaster and glasses.
   - Glassware: `glasses/<glass>.png` + `<glass>-liquid.png`, and the garnishes, at the wall's grid.
   - Street: `street-far.png` (opaque sky and skyline), `street-mid.png` (buildings across the canal, viaduct; transparent
     sky) and `street-near.png` (the gallery; transparent above and through the railing). All three are 1152x384
@@ -517,11 +524,10 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     <OBJECTS> <name>`, `prompts.SCENE_EXPLODE` + a list of the scene's objects such as `ARCADE_OBJECTS`), and cut it
     with `slice.py --sheet` into `tools/art/layers/<room>-sprites/` (committed): stock for later adds, removals and
     swaps. The arcade's are there (phase 10), not wired into the room.
-  - Counter view (phase 13): `generate.py counter` (the empty view from a high camera, the current wall as reference),
-    `counter-her` (her drawn into it), `counter-blink <v>`, `counter-sheet` (shots, glasses, coaster, card holder,
-    booklets; bar tools are phase 11's), then `counter.py`, which snaps the picture to 1024 px, cuts the eyes
-    (`EYES`, `poses.eyes_patch`) and the card holder. Sources in `tools/art/layers/counter-*.png`. `flat-menu` and
-    `flat-card` draw the booklet and a card seen from straight above (`sheets/flat-*.png`), for the text to sit on.
+  - Counter (phase 13): `generate.py counter-sheet` (shots, glasses, coaster, card holder, booklets; bar tools are
+    phase 11's), then `counter.py`, which cuts the card holder and the closed booklet that stand on the bar's counter
+    (`counterArt.ts`). The first counter view (the guest's stool with her drawn in, a flat menu and card) is replaced by
+    the close-ups below; its sources in `tools/art/layers/counter-*.png` and `sheets/flat-*.png` are no longer used.
   - Glassware: `generate.py glasses` (empty glasses and garnishes), `glasses-fill` (the same sheet with liquid poured
     in, which gives the masks), then `counter.py`. A new glass type: add it to both sheets and to `GLASSES`.
   - `tools/art/out/old-bar/` holds pictures of earlier bar walls; never use them as references.
@@ -530,8 +536,8 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     glove with a glass, her frames for the shot game `her-shots-<pose>` on a counter top drawn flat blue), then
     `python tools/art/closeup.py` (`closeup.py shots-her` redoes only those frames: the blue's top row is the counter's
     edge), which cuts the accepted pictures in
-    `tools/art/sheets/closeup/` into `src/dev/lab/art/` with `poses.json` (her head, her fingertips and where the resting
-    poses sit, each glove's grip or glass, the menu's pages). The drink is drawn green on a blue backdrop and recoloured
+    `tools/art/sheets/closeup/` into `public/art/closeup/` with `src/data/closeupArt.json` (her head, her fingertips and
+    where the shot game's frames sit, each glove's grip or glass, the menu's pages). The drink is drawn green on a blue backdrop and recoloured
     there for the six shots.
 - `generate.py railing <ref>` made the railing pose.
   - `generate.py avatar [look|glass]` makes GitHub avatar variants (`prompts.AVATAR`, the relit bar pose as reference);

@@ -2,7 +2,10 @@
 
 Part of the roadmap, see [README](README.md) for the decisions and the phase order. Depends on phase 13.
 
-**Current:** `LastCall` is a boxed panel: six code-drawn `Cocktail` shot glasses in a row, one spiked; a clean shot is
+**Done by [phase 21](21-counter-scenes-rethink.md) (2026-12-18):** the shot game is now the `ShotsScene` close-up
+(`src/sections/closeup/`), the table with her behind it and the generated glasses; what is below was the old plan.
+
+**Was:** `LastCall` was a boxed panel: six code-drawn `Cocktail` shot glasses in a row, one spiked; a clean shot is
 a drink (`SHOT`), the spiked one shows a SIGSEGV glitch and blacks you out (phase 08).
 
 **Goal:** the shot game redrawn on the phase 13 counter view (user request, 2026-12-14): the generated shot glasses,
