@@ -1264,3 +1264,73 @@ COUNTER3.update({
         "1024x1536",
     ),
 })
+
+# The shot game: a round tray that is spun, and the guest's glove with a shot (in hand, tipped up to the mouth, set down
+# upside down). The drink is drawn pure green on a blue backdrop, so one drawing is recoloured for all six.
+_GLASS = (
+    "The hand, glove and coat sleeve are EXACTLY those of the first image: same thin black leather with three stitched "
+    "lines, seams and cuff, same colours, rim light and pixel style, no fingernails; its blue rectangle is not part of "
+    "this picture. The shot glass is thick clear glass like the glasses of the second image, seen through the same way. "
+    "The whole background is flat pure blue #0000FF, also where it shows through clear glass. The sleeve leaves the "
+    "picture through the bottom edge. No counter and no other objects. "
+)
+_SHOT_REFS = ["../sheets/closeup/glove-hold.png", "draft-counter3-shots.png"]
+COUNTER3.update({
+    "tray": (
+        ["draft-counter3-shots.png", "../sheets/closeup/counter-front.png"],
+        _SPRITE + "A sprite sheet of two objects apart with a wide green gap, both seen from above at the same angle as "
+        "the glasses of the first image: (1) a large round serving tray for shot glasses, dark plum lacquer with a low "
+        "polished brass rim and a small brass hub in the centre, a wide ellipse about twice as wide as it is tall, "
+        "perfectly symmetrical, no handles, empty; (2) one small round coaster of dark leather with a brass edge, much "
+        "smaller, at the same angle. No glasses, no writing.",
+        "1536x1024",
+    ),
+    "glass-hold-final": (
+        _SHOT_REFS,
+        _SPRITE + "Seen through the eyes of a guest: the RIGHT gloved hand holds a full shot glass upright between "
+        "thumb and fingers, lifted up toward us, the glass seen slightly from above. The drink inside is pure green "
+        "#00FF00 in two or three shades of green. " + _GLASS,
+        "1024x1536",
+    ),
+    "glass-tip-final": (
+        _SHOT_REFS,
+        _SPRITE + "Seen through the eyes of a guest drinking: the RIGHT gloved hand has tipped a shot glass up to the "
+        "guest's own mouth. We look into the round open mouth of the glass from very close: it is large, in the upper "
+        "middle of the picture, its near rim lowest, and the drink, pure green #00FF00 in two or three shades of green, "
+        "slides down the inside toward us. The hand holds the glass from below and the right. " + _GLASS,
+        "1024x1536",
+    ),
+    "glass-down-final": (
+        _SHOT_REFS,
+        _SPRITE + "Seen through the eyes of a guest: the RIGHT gloved hand sets an EMPTY shot glass down UPSIDE DOWN, "
+        "wide rim at the bottom and thick base on top, holding it from above between thumb and two fingers, the glass "
+        "seen slightly from above. No drink in it. " + _GLASS,
+        "1024x1536",
+    ),
+})
+
+# The shot game's own frames of her (phase 21): she leans on a counter whose top is drawn flat blue, so keying it out
+# ends her body at the counter's far edge while her forearms and hands lie whole on it. The top row of the blue is that
+# edge, put on the far edge of the lab's table.
+_AT_TABLE = (
+    "Redraw only her from the first image, the same pose, face, expression and clothes, the same pixel size. She is "
+    "behind a bar counter, close to us. The counter's top is ONE perfectly flat plane of pure blue #0000FF with no "
+    "texture, no shading, no reflections and no objects, reaching from the left edge of the picture to the right edge "
+    "and down to the bottom edge. Its far edge is a perfectly straight horizontal line at about 60 percent of the "
+    "picture's height. Her body below that line is hidden behind the counter. Her forearms, elbows and gloved hands "
+    "lie on the blue top in front of her, drawn whole with natural adult proportions: nothing of her is cut by the "
+    "frame, no straight cut anywhere. Everything above the counter around her is flat green #00FF00. Pose: "
+)
+_SHOTS_HER = ["../sheets/closeup/her-{}.png", "ref-vesper.png"]
+COUNTER3.update({
+    f"her-shots-{pose}": ([_SHOTS_HER[0].format(pose), _SHOTS_HER[1]], _HER + _AT_TABLE + text, "1536x1024")
+    for pose, text in {
+        "lean": "leaning on the counter on both forearms, hands folded on it in front of her, sly smile, looking at us.",
+        "chin": "both elbows on the counter, her fingers laced together and her chin resting on her hands, a curious "
+        "smile, looking at us.",
+        "arms": "arms crossed flat on the counter, her chin low just above her forearms, eyes on us from under her "
+        "bangs, amused.",
+        "cheek": "one elbow on the counter with her cheek resting on that gloved hand, the other forearm lying flat on "
+        "the counter, a lazy curious smile, looking at us.",
+    }.items()
+})

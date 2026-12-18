@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image
 
 from pixelate import key_out, snap
-from slice import components, grow
+from slice import components, fill_holes, grow
 
 ART = Path(__file__).resolve().parent
 SHEETS = ART / "sheets" / "closeup"
@@ -61,6 +61,23 @@ def hair_height(img):
     return rows.max() - rows.min()
 
 
+def head_x(img):
+    """The middle of her hair, across."""
+    a = np.asarray(img).astype(int)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    hair = (a[..., 3] > 0) & (r > 110) & (g < 45) & (b > 50) & (b < 160) & (r > g * 3)
+    return float(np.median(np.nonzero(hair)[1]))
+
+
+def hair_width(img):
+    """Width of her hair: the measure for the shot game's poses, whose shading breaks up the height."""
+    a = np.asarray(img).astype(int)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    hair = (a[..., 3] > 0) & (r > 110) & (g < 45) & (b > 50) & (b < 160) & (r > g * 3)
+    lo, hi = np.percentile(np.nonzero(hair)[1], (0.5, 99.5))
+    return hi - lo
+
+
 def anchor(img):
     """Her resting arm (on the left) never moves: its elbow and the bottom of that forearm."""
     m = mask(img)
@@ -98,6 +115,7 @@ def her():
         canvas[name] = Image.new("RGBA", (w, h))
         canvas[name].paste(img, (int(off[name][0] - x0), int(off[name][1] - y0)))
         save(canvas[name], f"her-{name}")
+
 
     lean = bbox(canvas["lean"])
 
@@ -277,6 +295,129 @@ def menu():
     return meta
 
 
+# the shot game: the tray's width and the gloves' scale (sprite px per sheet px)
+TRAY_W = 420
+GLASS_K = 0.39
+# The bar seen through a shot glass, where the backdrop blue showed through it.
+GLASS_DARK = (46, 22, 84)
+# the glass in each glove picture, sheet px (x0, y0, x1, y1): the scene sizes and places a glove by it
+GLASSES = {"hold": (345, 165, 675, 590), "tip": (110, 10, 895, 830), "down": (198, 612, 468, 975)}
+# the six drinks, light and dark, in the order of the shot sprites (the site's `LastCall` colours)
+DRINKS = [("#ff5fb8", "#c2185b"), ("#c084fc", "#9d4edd"), ("#22d3ee", "#0e7490"), ("#fde68a", "#fb923c"), ("#4ade80", "#15803d"), ("#ffd6ec", "#ff5fb8")]
+
+
+def poured(px, liquid, light, dark):
+    """The glove picture with its green drink recoloured; the bright yellow glints go toward white."""
+    out = px.copy()
+    g = px[..., 1].astype(float)
+    t = np.clip((g - 90) / 150, 0, 1)[..., None]
+    # the drink seen through the wall is darker than the darkest of the two
+    deep = np.clip(g / 90, 0.35, 1)[..., None]
+    hi, lo = (np.array([int(c[i : i + 2], 16) for i in (1, 3, 5)], float) for c in (light, dark))
+    colour = (lo + (hi - lo) * t) * deep
+    glint = (px[..., 0] > 140) & (g > 200)
+    colour[glint] = colour[glint] * 0.3 + 255 * 0.7
+    out[..., :3][liquid] = colour[liquid].astype(np.uint8)
+    return out
+
+
+def longer_down(px, rows, slope):
+    """The sleeve runs off the bottom of the picture: carry it on down at its slant, so no screen sees it end."""
+    h, w = px.shape[:2]
+    big = np.zeros((h + rows, w + int(rows * slope) + 1, 4), np.uint8)
+    big[:h, :w] = px
+    for y in range(rows):
+        right = round((y + 1) * slope)
+        big[h + y, right : right + w] = px[h - 1]
+    return Image.fromarray(big, "RGBA")
+
+
+# the shot game's table: the rows of wood in perspective, then the counter's front lip from where it begins
+WOOD = 125
+LIP_FROM = 93
+
+
+def table():
+    """The counter you lean on, seen from the guest's side: its wood top running away from you (the grain close
+    together far off), a lit nosing along the far edge, then the lip with the brass rail."""
+    top = np.array(snap(sheet("counter-top"), 0, 64, width=512, crop=False))
+    lip = near_counter().crop((0, LIP_FROM, 512, 137))
+    out = np.zeros((WOOD + lip.height, 512, 4), np.uint8)
+    q, reach = 0.6, 210
+    for y in range(WOOD):
+        d = (y + 0.5) / WOOD
+        row = top[min(top.shape[0] - 1, int(reach * d * (1 + q) / (1 + q * d)))].astype(float)
+        # dimmer where it is farther from the lamp over the game
+        row[:, :3] *= 0.8 + 0.25 * d
+        out[y] = row.clip(0, 255).astype(np.uint8)
+    out[0, :, :3] = (255, 95, 184)
+    out[1:3, :, :3] = (74, 26, 72)
+    out[WOOD:] = np.array(lip)
+    return Image.fromarray(out, "RGBA")
+
+
+def shots():
+    """The tray and its coaster, and your glove with a shot: held, tipped up to you, and set down upside down."""
+    meta = {}
+    wood = table()
+    save(wood, "counter-table")
+    meta["table"] = {"h": wood.height, "wood": WOOD}
+    img = key_out(sheet("tray"))
+    found = []
+    for comp in components(grow(mask(img), 2)):
+        if len(comp) >= 400:
+            ys, xs = zip(*comp)
+            found.append((min(xs), min(ys), max(xs) + 1, max(ys) + 1))
+    tray, coaster = [img.crop(box) for box in sorted(found)]
+    tray, coaster = tray.crop(bbox(tray)), coaster.crop(bbox(coaster))
+    k = TRAY_W / tray.width
+    for name, piece in (("tray", tray), ("coaster", coaster)):
+        small = snap(piece, 0, 48, width=round(piece.width * k), crop=False)
+        save(small, name)
+        meta[name] = {"w": small.width, "h": small.height}
+
+    for name, (x0, y0, x1, y1) in GLASSES.items():
+        a = np.array(sheet(f"glass-{name}")).astype(int)
+        r, g, b = a[..., 0], a[..., 1], a[..., 2]
+        blue = (b > 190) & (r < 60) & (g < 60)
+        a[..., 3] = np.where(blue, 0, 255)
+        # the blue seen through the clear glass is not backdrop: what of it the glass encloses is filled back in, as
+        # dark glass (the bar's violet seen through it), so its walls have no holes
+        inside = np.zeros_like(blue)
+        inside[y0:y1, x0:x1] = True
+        # the rim's pattern has blue specks that would let the backdrop in: close them first, then give the backdrop
+        # back what the closing took from its edge
+        backdrop = grow(~fill_holes(grow(~blue, 6)), 6) & blue
+        holes = blue & ~backdrop & inside
+        # a pocket between the glass and a finger reaches the glass's box; what is inside the glass does not
+        for comp in components(holes):
+            ys, xs = zip(*comp)
+            if min(xs) <= x0 + 2 or max(xs) >= x1 - 3 or min(ys) <= y0 + 2 or max(ys) >= y1 - 3:
+                holes[tuple(np.array(comp).T)] = False
+        a[holes] = [*GLASS_DARK, 255]
+        a[..., 3] = np.where(blue & ~holes, 0, 255)
+        src = Image.fromarray(a.astype(np.uint8), "RGBA")
+        box = bbox(src)
+        small = snap(src.crop(box), 0, 96, width=round((box[2] - box[0]) * GLASS_K), crop=False)
+        px = np.array(small)
+        px[(px[..., 2] > 180) & (px[..., 0] < 60) & (px[..., 1] < 60) & (px[..., 3] < 255), 3] = 0
+        solid = px[..., 3] > 0
+        px[~solid] = 0
+        r, g, b = (px[..., i].astype(int) for i in range(3))
+        liquid = solid & (g > 45) & (g > r * 1.15) & (g > b * 1.25)
+        rows = 420
+        meta[name] = {"glass": [round((x0 - box[0]) * GLASS_K), round((y0 - box[1]) * GLASS_K), round((x1 - x0) * GLASS_K), round((y1 - y0) * GLASS_K)]}
+        if name == "down":
+            big = longer_down(px, rows, 0.25)
+            save(big, "glass-down")
+        else:
+            for n, (light, dark) in enumerate(DRINKS):
+                big = longer_down(poured(px, liquid, light, dark), rows, 0.25)
+                save(big, f"glass-{name}-{n}")
+        meta[name].update(w=big.width, h=big.height)
+    return meta
+
+
 def holder_pieces():
     """The holder sheet's two objects, left to right: the holder with its stack, and one card."""
     img = key_out(sheet("card-holder"))
@@ -348,14 +489,61 @@ def written(holder):
     return Image.fromarray(a, "RGBA")
 
 
+def near_counter():
+    """The near counter at the wall's grid, with all of its wood."""
+    front = snap(sheet("counter-front"), 0, 48, width=512, crop=False, key=True)
+    return front.crop(bbox(front))
+
+
 def counter():
     """The near counter at the wall's grid, its wood shortened so the far edge and the rail both fit under her."""
-    front = snap(sheet("counter-front"), 0, 48, width=512, crop=False, key=True)
-    front = front.crop(bbox(front))
+    front = near_counter()
     short = Image.new("RGBA", (front.width, front.height - 40))
     short.paste(front.crop((0, 0, front.width, 30)), (0, 0))
     short.paste(front.crop((0, 70, front.width, front.height)), (0, 30))
     return short
+
+
+SHOTS_POSES = ("lean", "chin", "arms", "cheek")
+# Sprite px a frame stands higher than its drawn counter edge: chin's waistcoat runs on past that edge, so she is
+# raised until it ends at the table's edge.
+SHOTS_LIFT = {"chin": 11}
+
+
+def shots_her(meta):
+    """The shot game's frames of her: drawn leaning on a counter whose top is flat blue, so keying it out ends her body
+    at the counter's far edge, and the top row of the blue is that edge. Scaled and coloured like her other frames and
+    placed on their canvas by her head across and that edge down (at the canvas's base row, where the lab's table edge
+    goes). The card's and the menu's frames are not touched."""
+    raw = key_out(sheet("her-lean"))
+    raw = raw.crop(bbox(raw))
+    lean = Image.open(OUT / "her-lean.png").convert("RGBA")
+    palette = np.unique(np.asarray(lean)[mask(lean)][:, :3], axis=0).astype(int)
+    mid_x = head_x(lean)
+    out = {}
+    for name in SHOTS_POSES:
+        a = np.array(sheet(f"her-shots-{name}")).astype(int)
+        r, g, b = a[..., 0], a[..., 1], a[..., 2]
+        blue = (b > 170) & (r < 80) & (g < 80)
+        # the counter's far edge: the first blue row at both sides, clear of her
+        w = a.shape[1]
+        sides = np.concatenate([blue[:, : w // 12], blue[:, -w // 12 :]], 1)
+        edge = int(np.nonzero(sides.mean(1) > 0.9)[0].min())
+        a[..., 3] = np.where(blue, 0, 255)
+        img = key_out(Image.fromarray(a.astype(np.uint8), "RGBA"))
+        box = bbox(img)
+        img = img.crop(box)
+        factor = TALL / raw.height * hair_width(raw) / hair_width(img)
+        small = snap(img, round(img.height * factor), 96)
+        px = np.array(small)
+        flat = px[..., :3].reshape(-1, 3).astype(int)
+        px[..., :3] = palette[((flat[:, None, :] - palette[None]) ** 2).sum(-1).argmin(1)].reshape(px[..., :3].shape)
+        small = Image.fromarray(px.astype(np.uint8), "RGBA")
+        save(small, f"her-shots-{name}")
+        e = round((edge - box[1]) * small.height / img.height)
+        out[name] = [round(mid_x - head_x(small)), meta["her"]["base"] - e - SHOTS_LIFT.get(name, 0), small.width, small.height]
+        print(name, small.size, "edge row", e)
+    return out
 
 
 def main():
@@ -366,9 +554,20 @@ def main():
     save(snap(card, 80, 24), "card")
     save(counter(), "counter-front")
     meta["menu"] = menu()
+    meta["shots"] = shots()
+    meta["shots"]["her"] = shots_her(meta)
     (OUT / "poses.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     print("saved to", OUT)
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if sys.argv[1:] == ["shots-her"]:
+        # only the shot game's frames of her, into the poses.json that is there
+        path = OUT / "poses.json"
+        meta = json.loads(path.read_text(encoding="utf-8"))
+        meta["shots"]["her"] = shots_her(meta)
+        path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    else:
+        main()
