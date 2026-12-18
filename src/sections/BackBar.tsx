@@ -533,16 +533,14 @@ const LIFT = "transition-[translate] duration-150 group-hover:-translate-y-[10%]
 
 /** Business cards on the counter: a click takes one (the contacts card). Drawn over the counter, so it is its own part. */
 export const CardHolder = memo(function CardHolder({ live }: { live: boolean }) {
-  const { openPanel, say } = useHub();
+  // no line of hers: the close-up covers the dialog at once (she says "Anything else?" once it has gone)
+  const { openPanel } = useHub();
   return (
     <Hotspot
       rect={barBack.cardHolder}
       label="The owner's business cards: take one"
       tag={<NamePlate tone="action" name="▸ take a card" />}
-      onClick={() => {
-        say(REMARK.cards);
-        openPanel("contacts");
-      }}
+      onClick={() => openPanel("contacts")}
       live={live}
     >
       <ArtImg art={counterArt.barCardHolder} className={`pointer-events-none absolute inset-0 ${LIFT}`} />
@@ -552,16 +550,13 @@ export const CardHolder = memo(function CardHolder({ live }: { live: boolean }) 
 
 /** The menu booklet on the counter: opens the menu (every drink). Drawn over the counter, like the card holder. */
 export const MenuBooklet = memo(function MenuBooklet({ live }: { live: boolean }) {
-  const { openPanel, say } = useHub();
+  const { openPanel } = useHub();
   return (
     <Hotspot
       rect={barBack.booklet}
       label="The menu: every drink in the house"
       tag={<NamePlate tone="action" name="▸ menu" />}
-      onClick={() => {
-        say(REMARK.booklet);
-        openPanel("projects");
-      }}
+      onClick={() => openPanel("projects")}
       live={live}
     >
       <ArtImg art={counterArt.barBooklet} className={`pointer-events-none absolute inset-0 ${LIFT}`} />
@@ -780,15 +775,15 @@ function TvSet({ live }: { live: boolean }) {
 }
 
 /** Everything clickable on the wall. `live`: the HUD is up and the room can be clicked. */
-export const BackBar = memo(function BackBar({ live, copy = false }: { live: boolean; copy?: boolean }) {
+export const BackBar = memo(function BackBar({ live }: { live: boolean }) {
   const { blinds, toggleBlinds, radio, say, served, making, putBack, bottle, shelveBottle, openPanel } = useHub();
   const { on } = useMixer();
   // Leaving the bar (scrolling back out), the glass or the bottle goes back on its shelf, and an order is called off.
   useEffect(() => {
-    if (live || copy) return;
+    if (live) return;
     if (served || making) putBack();
     if (bottle) shelveBottle();
-  }, [live, copy, served, making, putBack, bottle, shelveBottle]);
+  }, [live, served, making, putBack, bottle, shelveBottle]);
   const [cover, setCover] = useState(0);
   const next = { half: "close", down: "raise", up: "lower" }[blinds];
   const win = barBack.window;

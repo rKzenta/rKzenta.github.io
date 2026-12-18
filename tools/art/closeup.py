@@ -302,23 +302,6 @@ GLASS_K = 0.39
 GLASS_DARK = (46, 22, 84)
 # the glass in each glove picture, sheet px (x0, y0, x1, y1): the scene sizes and places a glove by it
 GLASSES = {"hold": (345, 165, 675, 590), "tip": (110, 10, 895, 830), "down": (198, 612, 468, 975)}
-# the six drinks, light and dark, in the order of the shot sprites (the shot game's colours)
-DRINKS = [("#ff5fb8", "#c2185b"), ("#c084fc", "#9d4edd"), ("#22d3ee", "#0e7490"), ("#fde68a", "#fb923c"), ("#4ade80", "#15803d"), ("#ffd6ec", "#ff5fb8")]
-
-
-def poured(px, liquid, light, dark):
-    """The glove picture with its green drink recoloured; the bright yellow glints go toward white."""
-    out = px.copy()
-    g = px[..., 1].astype(float)
-    t = np.clip((g - 90) / 150, 0, 1)[..., None]
-    # the drink seen through the wall is darker than the darkest of the two
-    deep = np.clip(g / 90, 0.35, 1)[..., None]
-    hi, lo = (np.array([int(c[i : i + 2], 16) for i in (1, 3, 5)], float) for c in (light, dark))
-    colour = (lo + (hi - lo) * t) * deep
-    glint = (px[..., 0] > 140) & (g > 200)
-    colour[glint] = colour[glint] * 0.3 + 255 * 0.7
-    out[..., :3][liquid] = colour[liquid].astype(np.uint8)
-    return out
 
 
 def longer_down(px, rows, slope):
@@ -407,13 +390,12 @@ def shots():
         liquid = solid & (g > 45) & (g > r * 1.15) & (g > b * 1.25)
         rows = 420
         meta[name] = {"glass": [round((x0 - box[0]) * GLASS_K), round((y0 - box[1]) * GLASS_K), round((x1 - x0) * GLASS_K), round((y1 - y0) * GLASS_K)]}
-        if name == "down":
-            big = longer_down(px, rows, 0.25)
-            save(big, "glass-down")
-        else:
-            for n, (light, dark) in enumerate(DRINKS):
-                big = longer_down(poured(px, liquid, light, dark), rows, 0.25)
-                save(big, f"glass-{name}-{n}")
+        # one picture each, the drink still green: the scene pours the shot's colours into its greenish pixels
+        # (`ShotsScene` `pour`, which has the six drinks), so a phone holds two pictures of the glove, not twelve
+        big = longer_down(px, rows, 0.25)
+        save(big, f"glass-{name}")
+        if name != "down":
+            assert liquid.any()
         meta[name].update(w=big.width, h=big.height)
     return meta
 
@@ -569,7 +551,14 @@ def main():
 if __name__ == "__main__":
     import sys
 
-    if sys.argv[1:] == ["shots-her"]:
+    if sys.argv[1:] == ["shots"]:
+        # only the shot game's table, tray and gloves with a glass, into the metadata that is there
+        meta = json.loads(META.read_text(encoding="utf-8"))
+        her_frames = meta["shots"]["her"]
+        meta["shots"] = shots()
+        meta["shots"]["her"] = her_frames
+        META.write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    elif sys.argv[1:] == ["shots-her"]:
         # only the shot game's frames of her, into the metadata that is there
         meta = json.loads(META.read_text(encoding="utf-8"))
         meta["shots"]["her"] = shots_her(meta)

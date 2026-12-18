@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useMixer } from "../../bar/audio/useMixer";
 import { useTipsy } from "../../bar/tipsy";
 import { bartender } from "../../data/profile";
 import { SHOT } from "../../data/skills";
 import meta from "../../data/closeupArt.json";
-import { CloseRoom, framing, quick, room, roomView, walk, type Pose } from "./closeup";
+import { calmFor, CloseRoom, framing, quick, room, roomView, SoftShadow, walk, type Pose } from "./closeup";
 import { clamp01, G, HER_X, lerp, part, type Camera, type StageView } from "./stage";
 import { useReducedMotion } from "../../bar/useScrollProgress";
 
@@ -19,22 +19,74 @@ const shot3 = "/art/closeup/shot-3.png";
 const shot4 = "/art/closeup/shot-4.png";
 const shot5 = "/art/closeup/shot-5.png";
 const trayArt = "/art/closeup/tray.png";
-const HOLD = [
-  "/art/closeup/glass-hold-0.png",
-  "/art/closeup/glass-hold-1.png",
-  "/art/closeup/glass-hold-2.png",
-  "/art/closeup/glass-hold-3.png",
-  "/art/closeup/glass-hold-4.png",
-  "/art/closeup/glass-hold-5.png",
-];
-const TIP = [
-  "/art/closeup/glass-tip-0.png",
-  "/art/closeup/glass-tip-1.png",
-  "/art/closeup/glass-tip-2.png",
-  "/art/closeup/glass-tip-3.png",
-  "/art/closeup/glass-tip-4.png",
-  "/art/closeup/glass-tip-5.png",
-];
+/** Your glove with a shot, held and tipped up to you: the drink is drawn green and poured in the shot's colours. */
+const holdArt = "/art/closeup/glass-hold.png";
+const tipArt = "/art/closeup/glass-tip.png";
+/** The six drinks, light and dark, in the order of the shot sprites. */
+const DRINKS: [string, string][] = [["#ff5fb8", "#c2185b"], ["#c084fc", "#9d4edd"], ["#22d3ee", "#0e7490"], ["#fde68a", "#fb923c"], ["#4ade80", "#15803d"], ["#ffd6ec", "#ff5fb8"]];
+const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+
+/**
+ * The glove picture with its green drink in a shot's colours (`closeup.py` used to bake six of each this way): the
+ * drink is the greenish pixels, its colour runs from dark to light with their green, darker where the wall is seen
+ * through, and the bright glints go toward white.
+ */
+function pour(from: ImageData, [light, dark]: [string, string]) {
+  const out = new ImageData(new Uint8ClampedArray(from.data), from.width, from.height);
+  const d = out.data;
+  const hi = rgb(light);
+  const lo = rgb(dark);
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    if (!d[i + 3] || !(g > 45 && g > r * 1.15 && g > b * 1.25)) continue;
+    const t = Math.min(1, Math.max(0, (g - 90) / 150));
+    const deep = Math.min(1, Math.max(0.35, g / 90));
+    const glint = r > 140 && g > 200;
+    for (let c = 0; c < 3; c++) {
+      let v = (lo[c] + (hi[c] - lo[c]) * t) * deep;
+      if (glint) v = v * 0.3 + 255 * 0.7;
+      d[i + c] = Math.floor(v);
+    }
+  }
+  return out;
+}
+
+/** A picture's pixels, once it has loaded. */
+function usePixels(src: string) {
+  const [px, setPx] = useState<ImageData | null>(null);
+  useEffect(() => {
+    let live = true;
+    const im = new Image();
+    im.src = src;
+    im.decode()
+      .then(() => {
+        const c = document.createElement("canvas");
+        c.width = im.naturalWidth;
+        c.height = im.naturalHeight;
+        const ctx = c.getContext("2d", { willReadFrequently: true })!;
+        ctx.drawImage(im, 0, 0);
+        if (live) setPx(ctx.getImageData(0, 0, c.width, c.height));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [src]);
+  return px;
+}
+
+/** The glove with the shot being drunk, poured as it is picked (on a canvas: drawn before the frame that shows it). */
+function PouredGlove({ px, drink, className, style }: { px: ImageData | null; drink: number | null; className: string; style?: CSSProperties }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const c = ref.current;
+    if (!c || !px || drink === null) return;
+    c.width = px.width;
+    c.height = px.height;
+    c.getContext("2d")!.putImageData(pour(px, DRINKS[drink % DRINKS.length]), 0, 0);
+  }, [px, drink]);
+  return <canvas ref={ref} aria-hidden className={className} style={style ?? { visibility: "hidden" }} />;
+}
 
 /*
  * The shot game on one clock (ms), then on the game's own: the same way in as the card, the counter closer under your
@@ -94,7 +146,7 @@ function moment(W: number, H: number, t: number, out: number, pointer: [number, 
   const ms = t * SHOTS_MS;
   const u = out * 1200;
   const end = layout(W, H);
-  const r = room(ms, u);
+  const r = room(ms, u, calmFor(W, H));
   return { ms, u, end, ...r, ...walk(W, H, end, r.p, pointer) };
 }
 
@@ -139,6 +191,8 @@ export function ShotsScene({ W, H, t, out, pointer }: { W: number; H: number; t:
   const [spun, setSpun] = useState(false);
   const [gone, setGone] = useState<number[]>([]);
   const [drinking, setDrinking] = useState<number | null>(null);
+  const holdPx = usePixels(holdArt);
+  const tipPx = usePixels(tipArt);
   const [crashed, setCrashed] = useState(false);
   const [cheek, setCheek] = useState(false);
   // where the tray stands after the spin and the steps since, radians
@@ -386,7 +440,7 @@ export function ShotsScene({ W, H, t, out, pointer }: { W: number; H: number; t:
   const glove = "pixelated absolute max-w-none";
 
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" data-busy={busy || undefined}>
+    <div className="pointer-events-none absolute inset-0 overflow-clip" data-busy={busy || undefined}>
       <h2 id="last-title" className="sr-only">
         Last call: six shots, one of them spiked
       </h2>
@@ -397,7 +451,8 @@ export function ShotsScene({ W, H, t, out, pointer }: { W: number; H: number; t:
             className="absolute"
             style={{ visibility: shown ? "visible" : "hidden", left: at.x - (TRAY.w / 2) * at.S, top: at.y - (TRAY.h / 2) * at.S, width: TRAY.w, height: TRAY.h, transform: `scale(${at.S})`, transformOrigin: "0 0" }}
           >
-            <img src={trayArt} alt="" draggable={false} className="pixelated absolute inset-0" style={{ filter: "drop-shadow(0 10px 6px rgba(0,0,0,.6))" }} />
+            <SoftShadow dy={10} blur={6} />
+            <img src={trayArt} alt="" draggable={false} className="pixelated absolute inset-0" />
             {SHOTS.map((src, i) => {
               const p = spot(i);
               const drunk = gone.includes(i) || (emptied && drinking === i);
@@ -441,18 +496,14 @@ export function ShotsScene({ W, H, t, out, pointer }: { W: number; H: number; t:
         </CloseRoom>
       </div>
 
-      {/* all your gloves are on the page from the start, so none appears blank */}
-      {HOLD.map((src, i) => (
-        <img key={src} src={src} alt="" draggable={false} className={glove} style={drinking === i && holdStyle ? holdStyle : { visibility: "hidden" }} />
-      ))}
-      {TIP.map((src, i) => (
-        <img key={src} src={src} alt="" draggable={false} className={glove} style={drinking === i && tipStyle ? tipStyle : { visibility: "hidden" }} />
-      ))}
+      {/* all your gloves are on the page from the start, so none appears blank; the held ones are poured as a shot is picked */}
+      <PouredGlove px={holdPx} drink={drinking} className={glove} style={holdStyle ?? undefined} />
+      <PouredGlove px={tipPx} drink={drinking} className={glove} style={tipStyle ?? undefined} />
       <img src={gloveDown} alt="" draggable={false} className={glove} style={downStyle ?? { visibility: "hidden" }} />
       <img src={gloveReach} alt="" draggable={false} className={glove} style={reachStyle ?? { visibility: "hidden" }} />
 
       {crashed && (
-        <div aria-hidden className="absolute inset-0 overflow-hidden">
+        <div aria-hidden className="absolute inset-0 overflow-clip">
           <div className="glitch absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(255,95,184,0.16)_0_2px,transparent_2px_7px)]" />
           <p className="glitch absolute inset-x-0 text-center font-pixel text-4xl neon-text" style={{ top: H * 0.36 }}>
             SIGSEGV

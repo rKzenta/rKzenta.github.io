@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { TipsyScene } from "../../bar/TipsyScene";
 import { useReducedMotion } from "../../bar/useScrollProgress";
-import { HOME_VIEW, ROOM_VIEWS } from "../../data/rooms";
+import { MORE } from "../../data/dialog";
+import { HOME_VIEW } from "../../data/rooms";
 import { useHub } from "../BarHub";
 import { BarModal } from "../BarModal";
-import { isNarrow, useViewport } from "../Rooms";
+import { useViewport } from "../Rooms";
 import { CARD_TIME, CardScene, cardStage, EXIT_MS } from "./CardScene";
-import { usePointer } from "./closeup";
+import { CALM_PACE, calmFor, usePointer } from "./closeup";
 import { MENU_TIME, MenuScene, menuStage } from "./MenuScene";
 import { SHOTS_TIME, ShotsScene, shotsStage } from "./ShotsScene";
-import { lookAt, Stage, useTween } from "./stage";
+import { forgetStanding, measureStanding, Stage, useTween } from "./stage";
 import { composeLayers } from "../../bar/SceneLayer";
 import { barWall } from "../../data/scenes";
 import "./closeup.css";
@@ -43,12 +44,13 @@ function CloseUp({ scene, leaving }: { scene: CloseUpScene; leaving: MutableRefO
   const [W, H] = useViewport();
   const reduced = useReducedMotion();
   const hub = useHub();
-  const { closePanel } = hub;
+  const { closePanel, say } = hub;
 
-  // the bar is seen as it stands on the screen: the part of the wall the room's view centers (the arcade is not seen from here)
-  const views = ROOM_VIEWS.bar;
-  const v = hub.room === "bar" ? Math.min(hub.view, views.length - 1) : HOME_VIEW;
-  lookAt(isNarrow(W, H) || hub.room === "bar" ? views[v] : 50);
+  // the HUD is put away while a close-up is open (`closeup.css`)
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-closeup-open", true);
+    return () => document.documentElement.removeAttribute("data-closeup-open");
+  }, []);
 
   // in, in your hands, out: a scene is not wound back on leaving, its clock stops where it was and a second one takes it out
   const [open, setOpen] = useState(false);
@@ -56,27 +58,41 @@ function CloseUp({ scene, leaving }: { scene: CloseUpScene; leaving: MutableRefO
   const [leftAt, setLeftAt] = useState<number | null>(null);
   const after = useRef<(() => void) | null>(null);
   // the room is mounted hidden (the real bar shows through the clear panel) and goes on only once its pictures are
-  // decoded and the copy of the bar has drawn a frame: its canvases are blank at first, and she would blink
+  // decoded; from the arcade the camera turns back to the bar first, which is what is seen close up
   const root = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
+  const turned = useRef(hub.room !== "bar");
   useEffect(() => {
+    if (turned.current) hub.goRoom("bar", HOME_VIEW);
     let live = true;
     const frames = (n: number) => new Promise<void>((go) => (function tick() { n-- > 0 ? requestAnimationFrame(tick) : go(); })());
     const decoded = () =>
       Promise.all([...(root.current?.querySelectorAll("img") ?? [])].map((im) => im.decode().catch(() => {})))
         .then(() => composeLayers(barWall))
-        .then(() => frames(3));
-    Promise.race([decoded(), new Promise((go) => setTimeout(go, 400))]).then(() => {
+        .then(() => frames(2));
+    const wait = turned.current && !reduced ? 520 : 0;
+    Promise.all([Promise.race([decoded(), new Promise((go) => setTimeout(go, 400))]), new Promise((go) => setTimeout(go, wait))]).then(() => {
       if (!live) return;
+      measureStanding();
       setReady(true);
       setOpen(true);
     });
     return () => {
       live = false;
+      forgetStanding();
     };
+    // once, as the scene comes
   }, []);
-  const walked = useTween(open ? 1 : (leftAt ?? 0), reduced || skipped ? 0 : MS[scene]);
-  const gone = useTween(!open && leftAt !== null ? 1 : 0, reduced ? 0 : EXIT_MS);
+  // the screen changed size: where the bar stands is read again
+  const size = useRef([W, H]);
+  if (ready && (size.current[0] !== W || size.current[1] !== H)) {
+    size.current = [W, H];
+    measureStanding();
+  }
+  // a phone's clocks run a little faster: less time with the whole screen moving
+  const pace = calmFor(W, H) ? CALM_PACE : 1;
+  const walked = useTween(open ? 1 : (leftAt ?? 0), reduced || skipped ? 0 : MS[scene] * pace);
+  const gone = useTween(!open && leftAt !== null ? 1 : 0, reduced ? 0 : EXIT_MS * pace);
   const out = gone;
 
   const leave = (then?: () => void) => {
@@ -92,13 +108,16 @@ function CloseUp({ scene, leaving }: { scene: CloseUpScene; leaving: MutableRefO
     return () => void (leaving.current = null);
   }, [leaving]);
 
-  // all the way out: the panel closes (or whatever was waiting for the scene to leave, an order, goes on)
+  // all the way out: the panel closes and she asks what's next, a line typed only now, when it can be read (or
+  // whatever was waiting for the scene to leave, an order, goes on)
   const done = useRef(false);
   useEffect(() => {
     if (open || leftAt === null || gone < 1 || done.current) return;
     done.current = true;
-    (after.current ?? closePanel)();
-  }, [open, leftAt, gone, closePanel]);
+    if (after.current) return after.current();
+    closePanel();
+    say(MORE);
+  }, [open, leftAt, gone, closePanel, say]);
 
   const pointer = usePointer();
   const stage =
@@ -124,7 +143,7 @@ function CloseUp({ scene, leaving }: { scene: CloseUpScene; leaving: MutableRefO
       <div className="absolute inset-0" style={{ translate: "0 var(--look, 0px)" }}>
         {/* the drinks act on the whole room, her and the counter too, as they do on the bar this is */}
         <TipsyScene>
-          <Stage W={W} H={H} {...stage} />
+          <Stage W={W} H={H} {...stage} live={ready} />
           {scene === "card" ? (
             <CardScene W={W} H={H} t={walked} out={out} pointer={pointer} />
           ) : scene === "menu" ? (

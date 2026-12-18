@@ -194,23 +194,27 @@ export const Rooms = memo(function Rooms({ live, bar }: { live: boolean; bar: Re
           <feGaussianBlur stdDeviation="9 0" />
         </filter>
       </svg>
-      <div
-        className={`absolute top-1/2 left-1/2 ${panning ? "whipping" : ""}`}
-        data-whipping={panning || undefined}
-        style={{ width: BW, height: BH, transform: "translate(-50%, -50%)", translate: `${x} 0`, transition, "--whip-dir": pan?.dir ?? 0 } as CSSProperties}
-      >
-        {ROOMS.map((r) => (
-          <div
-            key={r}
-            className="absolute top-0 h-full w-full"
-            style={{ left: `${slot(r) * 100}%` }}
-            inert={r !== room}
-            aria-hidden={r !== room}
-            {...(r === "bar" ? { "data-bar-wall": "" } : {})}
-          >
-            {r === "bar" ? bar : <ArcadeWall live={live && room === "arcade"} />}
-          </div>
-        ))}
+      {/* the camera a counter close-up moves (`closeup/stage.tsx` writes its transform straight onto it, so nothing here
+          re-renders); at rest it has none */}
+      <div data-bar-camera className="absolute inset-0 origin-top-left">
+        <div
+          className={`absolute top-1/2 left-1/2 ${panning ? "whipping" : ""}`}
+          data-whipping={panning || undefined}
+          style={{ width: BW, height: BH, transform: "translate(-50%, -50%)", translate: `${x} 0`, transition, "--whip-dir": pan?.dir ?? 0 } as CSSProperties}
+        >
+          {ROOMS.map((r) => (
+            <div
+              key={r}
+              className="absolute top-0 h-full w-full"
+              style={{ left: `${slot(r) * 100}%` }}
+              inert={r !== room}
+              aria-hidden={r !== room}
+              {...(r === "bar" ? { "data-bar-wall": "" } : {})}
+            >
+              {r === "bar" ? bar : <ArcadeWall live={live && room === "arcade"} />}
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* reduced motion: the new room through a dither instead of a slide */}

@@ -6,7 +6,7 @@ import { useHub } from "../BarHub";
 import meta from "../../data/closeupArt.json";
 import { Leaf, type LeafShape } from "./leaf";
 import { shoot } from "./pageShot";
-import { BarThing, CloseRoom, framing, quick, room, roomView, walk, type Pose } from "./closeup";
+import { BarThing, calmFor, CloseRoom, framing, quick, room, roomView, SoftShadow, walk, type Pose } from "./closeup";
 import { DrinkCard, Foot, InfoPage, ListPage, RecipePage, TitlePage } from "./menuPages";
 
 import { G, HER_X, lerp, lying, mix, OnQuad, part, upright, type Camera, type Quad, type StageView } from "./stage";
@@ -80,7 +80,7 @@ function moment(W: number, H: number, t: number, out: number, pointer: [number, 
   const ms = t * MENU_MS;
   const u = out * 1200;
   const end = layout(W, H);
-  const r = room(ms, u);
+  const r = room(ms, u, calmFor(W, H));
   // the way in: your glove goes to it, it comes up in your hands, the cover opens
   const reach = quick(ms, 1840, 2060);
   const taken = quick(ms, 2060, 2480);
@@ -403,11 +403,12 @@ export function MenuScene({ W, H, t, out, pointer, order }: { W: number; H: numb
   );
   const lid = flip(cover, ...sheetAt);
 
-  const coverImg = <img src={coverArt} alt="" draggable={false} className="pixelated h-full w-full" />;
+  // positioned, so it is drawn over a `SoftShadow` laid before it
+  const coverImg = <img src={coverArt} alt="" draggable={false} className="pixelated relative h-full w-full" />;
   const opening = swing(half, cover, 0, h, [0, half], [0, half]);
 
   return (
-    <div ref={root} className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div ref={root} className="pointer-events-none absolute inset-0 overflow-clip">
       <h2 id="menu-title" className="sr-only">
         Menu: every project, as a drink
       </h2>
@@ -424,7 +425,8 @@ export function MenuScene({ W, H, t, out, pointer, order }: { W: number; H: numb
           (p < 0.5 ? (
             <img src={bar.barBooklet.src} alt="" draggable={false} className="pixelated absolute max-w-none" style={{ visibility: m.moved ? "visible" : "hidden", left: smallX - smallW / 2, top: smallFoot - smallH, width: smallW, height: smallH }} />
           ) : (
-            <OnQuad quad={lies} w={ART.cover.w} h={ART.cover.h} style={{ filter: "drop-shadow(0 5px 3px rgba(0,0,0,.6))" }}>
+            <OnQuad quad={lies} w={ART.cover.w} h={ART.cover.h}>
+              <SoftShadow dy={5} blur={3} />
               {coverImg}
             </OnQuad>
           ))
@@ -435,19 +437,25 @@ export function MenuScene({ W, H, t, out, pointer, order }: { W: number; H: numb
       <div className="absolute inset-0 transition-[translate] duration-300 ease-out" style={{ translate: drift }}>
         <div className={`absolute inset-0 ${ready ? "closeup-sway" : ""}`}>
           {rise > 0 && !up && (
-            <OnQuad quad={flying} w={ART.cover.w} h={ART.cover.h} style={{ filter: "drop-shadow(0 14px 14px rgba(0,0,0,.62))" }}>
+            <OnQuad quad={flying} w={ART.cover.w} h={ART.cover.h}>
+              <SoftShadow dy={14} blur={14} alpha={0.62} />
               {coverImg}
             </OnQuad>
           )}
 
           {up && !narrow && cover === 0 && (
-            <div className="absolute" style={{ left: cx - half / 2, top, width: half, height: h, filter: "drop-shadow(0 18px 22px rgba(0,0,0,.6))" }}>
+            <div className="absolute" style={{ left: cx - half / 2, top, width: half, height: h }}>
+              <SoftShadow dy={18} blur={22} />
               {coverImg}
             </div>
           )}
           {!narrow && (
             <div data-menu className={`absolute ${ready ? "pointer-events-auto" : ""}`} style={{ left: spine - half, top, width: w, height: h, visibility: up && cover > 0 ? undefined : "hidden" }} {...swipe}>
-              <div className="absolute inset-0" style={{ filter: "drop-shadow(0 18px 22px rgba(0,0,0,.6))" }}>
+              <div className="absolute inset-0">
+                {/* under the right page alone until the cover has swung over to the left */}
+                <div className="absolute inset-y-0 right-0" style={{ left: cover < 1 ? half : 0 }}>
+                  <SoftShadow dy={18} blur={22} />
+                </div>
                 {mounted.map((i) => (
                   <Half key={i} side="right" v={v} page={i} content={spread(i)[1]} hidden={i !== hi} style={{ left: half }} />
                 ))}
@@ -472,7 +480,8 @@ export function MenuScene({ W, H, t, out, pointer, order }: { W: number; H: numb
 
           {narrow && (
             <div data-menu className={`absolute ${ready ? "pointer-events-auto" : ""}`} style={{ left: cx - half, top, width: w, height: h, visibility: up ? undefined : "hidden" }} {...swipe}>
-              <img src={boardArt} alt="" draggable={false} className="pixelated absolute inset-0 h-full w-full" style={{ filter: "drop-shadow(0 18px 22px rgba(0,0,0,.6))" }} />
+              <SoftShadow dy={18} blur={22} />
+              <img src={boardArt} alt="" draggable={false} className="pixelated absolute inset-0 h-full w-full" />
               {/* the sheet shown is the later of the two while one is turning */}
               {mounted.map((i) => (
                 <div key={i} className="absolute" inert={i !== hi} style={{ left: sheetX * v, top: sheetY * v, visibility: i === hi ? undefined : "hidden" }}>

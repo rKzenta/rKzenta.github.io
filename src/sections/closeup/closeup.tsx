@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import meta from "../../data/closeupArt.json";
+import { useLite } from "../../bar/lite";
 import { useReducedMotion } from "../../bar/useScrollProgress";
 import { between, clamp01, G, HER_X, lerp, part, Reflections, ROOM_HEAD, standing, WallSpace, type Camera, type StageView } from "./stage";
 
@@ -45,19 +46,83 @@ const DEEP_H = meta.shots.table.h;
 /** How much the bar's counter grows before it falls: its top corners, cut 19 px in, then stand off the screen. */
 const BAR_GROWTH = 1.13;
 
+/** The soft shadow's picture: a black square with soft edges (built once), cut in nine by `border-image`. */
+let shadowSrc: string | null = null;
+const SHADOW_EDGE = 40;
+function shadowImage() {
+  if (shadowSrc) return shadowSrc;
+  const n = 128;
+  const c = document.createElement("canvas");
+  c.width = c.height = n;
+  const ctx = c.getContext("2d")!;
+  const img = ctx.createImageData(n, n);
+  // the edges fall off smoothly over the outer `SHADOW_EDGE` pixels; the middle is solid
+  const fall = (d: number) => {
+    const t = Math.min(1, Math.max(0, (Math.min(d, n - 1 - d) - 2) / (SHADOW_EDGE - 2)));
+    return t * t * (3 - 2 * t);
+  };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) img.data[(y * n + x) * 4 + 3] = Math.round(255 * fall(x) * fall(y));
+  ctx.putImageData(img, 0, 0);
+  return (shadowSrc = c.toDataURL());
+}
+
+/**
+ * A soft shadow under a thing that moves, laid inside its box (before the thing itself), `dy` below it and as soft as
+ * `blur`. A picture cut in nine, not a `drop-shadow` filter: a blur filter is worked out again on every frame the thing
+ * moves or grows, which a phone can't keep up with. None in lite mode.
+ */
+export function SoftShadow({ dy, blur, alpha = 0.6 }: { dy: number; blur: number; alpha?: number }) {
+  const b = blur * 1.6;
+  const out = b * 0.55;
+  return (
+    <div
+      aria-hidden
+      data-shade
+      className="pointer-events-none absolute"
+      style={{
+        left: -out,
+        right: -out,
+        top: dy - out,
+        bottom: -dy - out,
+        borderStyle: "solid",
+        borderColor: "transparent",
+        borderWidth: b,
+        borderImage: `url(${shadowImage()}) ${SHADOW_EDGE} fill / ${b}px`,
+        opacity: alpha,
+      }}
+    />
+  );
+}
+
 /** A move that starts at once and settles: things in a hand don't wait for it. */
 export const quick = (ms: number, a: number, b: number) => 1 - (1 - clamp01((ms - a) / (b - a))) ** 3;
 
-/** Where the pointer is, -1..1 from the middle of the screen, for the parallax. */
+/**
+ * Where the pointer is, -1..1 from the middle of the screen, for the parallax: a mouse only (a finger on a phone would
+ * shake the room as it taps), at most once a frame, and not in lite mode.
+ */
 export function usePointer() {
   const reduced = useReducedMotion();
+  const lite = useLite();
   const [at, setAt] = useState<[number, number]>([0, 0]);
   useEffect(() => {
-    if (reduced) return;
-    const on = (e: PointerEvent) => setAt([(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1]);
+    if (reduced || lite || !matchMedia("(pointer: fine)").matches) return setAt([0, 0]);
+    let raf = 0;
+    let next: [number, number] = [0, 0];
+    const on = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      next = [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1];
+      raf ||= requestAnimationFrame(() => {
+        raf = 0;
+        setAt(next);
+      });
+    };
     addEventListener("pointermove", on);
-    return () => removeEventListener("pointermove", on);
-  }, [reduced]);
+    return () => {
+      removeEventListener("pointermove", on);
+      cancelAnimationFrame(raf);
+    };
+  }, [reduced, lite]);
   return at;
 }
 
@@ -72,8 +137,21 @@ export function framing(camera: Camera, edge: number, k: number, sink = 6) {
 }
 export type Framing = ReturnType<typeof framing>;
 
-/** What the room does at `ms` of the way in and `u` of the way out. */
-export function room(ms: number, u: number) {
+/** A phone's screen (a third of the wall fits): the close-ups come in calmer and a little quicker there. */
+export const calmFor = (W: number, H: number) => 1.5 * H > 1.2 * W;
+/** How much faster the clocks run on a calm screen. */
+export const CALM_PACE = 0.85;
+
+/**
+ * What the room does at `ms` of the way in and `u` of the way out. `calm` (a phone): the bar's counter does not grow and
+ * fall away, it fades over the near one, so less of the screen moves at once.
+ */
+export function room(ms: number, u: number, calm = false) {
+  const r = roomMoves(ms, u);
+  return calm ? { ...r, grow: 0, calm } : { ...r, calm };
+}
+
+function roomMoves(ms: number, u: number) {
   // the push in: the wall, the counter and she all move at their own rate; leaving takes each of them back
   const p = part(ms, 80, 700) * (1 - part(u, 450, 1150));
   // she leans in only once the counter has come up over her, and straightens while it still covers her. Poses cut,
@@ -130,7 +208,7 @@ export function BarThing({ rect, src }: { rect: { x: number; y: number; w: numbe
  * the scene uses. `below` lies on the counter beneath her hands and arms (what she pushes across); `children` are over her.
  */
 export function CloseRoom({ W, H, m, end, pose, wide = 0, deep = false, poses = CARD_POSES, onBar, below, children }: { W: number; H: number; m: Moment; end: Framing; pose: Pose; wide?: number; deep?: boolean; poses?: Pose[]; onBar?: ReactNode; below?: ReactNode; children?: ReactNode }) {
-  const { p, herIn, grow, drop, under, moved, stand, pushed, camera, headX, headY, head, pan } = m;
+  const { p, herIn, grow, drop, under, moved, stand, pushed, camera, headX, headY, head, pan, calm } = m;
   const her = meta.her;
   const edge = lerp(stand.y + EDGE_ROW * stand.s, end.edge, p);
   const lk = head / (HEAD * (300 / 340));
@@ -146,7 +224,8 @@ export function CloseRoom({ W, H, m, end, pose, wide = 0, deep = false, poses = 
 
   // the bar's own counter once more, pixel for pixel over itself, so it can fall away above the new one
   const scale = lerp(1, BAR_GROWTH, grow);
-  const sink = drop * (H - edge + 91 * camera.s);
+  // calm: it fades where it stands instead of falling
+  const sink = calm ? 0 : drop * (H - edge + 91 * camera.s);
   const counterRows = `inset(${(EDGE_ROW / G.h) * 100}% 0 0 0)`;
 
   return (
@@ -160,7 +239,7 @@ export function CloseRoom({ W, H, m, end, pose, wide = 0, deep = false, poses = 
           <Reflections edge={262} h={58} style={{ top: 3 }} />
         </div>
       </div>
-      <div className="absolute inset-0" style={{ visibility: moved && drop < 1 ? "visible" : "hidden", translate: `0 ${sink}px` }}>
+      <div className="absolute inset-0" style={{ visibility: moved && drop < 1 ? "visible" : "hidden", translate: sink ? `0 ${sink}px` : undefined, opacity: calm ? 1 - drop : undefined }}>
         <WallSpace W={W} H={H} camera={pushed}>
           <div
             className="absolute inset-0"

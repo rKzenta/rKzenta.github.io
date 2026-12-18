@@ -1,19 +1,35 @@
-/* The bar's own counter and what stands on it leave downward as a close-up brings its counter up. */
-.closeup-wall img[data-whip-lead],
-.closeup-wall img[src*="bar-card-holder"],
-.closeup-wall img[src*="bar-booklet"] {
+/*
+ * A close-up moves the real bar (`Stage` writes onto `Rooms`' `[data-bar-camera]`): its own counter and what stands on
+ * it leave downward as the close-up brings its counter up.
+ */
+[data-bar-camera][data-closeup] img[data-whip-lead],
+[data-bar-camera][data-closeup] img[src*="bar-card-holder"],
+[data-bar-camera][data-closeup] img[src*="bar-booklet"],
+[data-bar-camera][data-closeup] [data-counter-things] > * {
   translate: 0 calc(var(--gone, 0) * 40%);
   opacity: calc(1 - var(--gone, 0));
 }
 
-.closeup-moving canvas[aria-label*="bartender"] {
+[data-bar-camera][data-closeup-moving] canvas[aria-label*="bartender"] {
   transform: translate(var(--hx), var(--hy)) scale(var(--hk));
   /* her head on the canvas of her poses */
   transform-origin: 61.67% 20%;
 }
 
-.closeup-nobody canvas[aria-label*="bartender"] {
+[data-bar-camera][data-closeup-nobody] canvas[aria-label*="bartender"] {
   opacity: 0;
+}
+
+/* While a close-up is open the HUD is put away: the scene is the bar seen close, nothing of the frame around it. */
+html[data-closeup-open] :is([data-hud], [data-frame], [data-sound-toggle]) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 250ms !important;
+}
+
+/* Lite mode: no soft shadows under the things in your hands. */
+html[data-lite] [data-shade] {
+  display: none;
 }
 
 /* A hand that holds something is never quite still: a slow round of whole pixels. */

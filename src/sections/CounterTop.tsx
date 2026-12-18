@@ -129,7 +129,8 @@ export const CounterTop = memo(function CounterTop({ live }: { live: boolean }) 
   const glass = projects.find((x) => x.slug === glassSlug);
   const skill = bottleId ? skillById(bottleId) : undefined;
   return (
-    <>
+    // marked so a counter close-up can take what stands here down with the counter
+    <div className="contents" data-counter-things>
       {glass && glassX !== null && (
         <Hotspot
           rect={pct(glassX - GLASS_PAD, C.y - GLASS_H, GLASS_W, GLASS_H)}
@@ -159,7 +160,7 @@ export const CounterTop = memo(function CounterTop({ live }: { live: boolean }) 
           </span>
         </Hotspot>
       )}
-    </>
+    </div>
   );
 });
 

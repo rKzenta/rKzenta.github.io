@@ -4,7 +4,7 @@ import { contacts, profile } from "../../data/profile";
 import { barBack } from "../../data/scenes";
 import { counterArt as bar } from "../../data/counterArt";
 import meta from "../../data/closeupArt.json";
-import { BarThing, CloseRoom, framing, quick, room, roomView, walk, type Pose } from "./closeup";
+import { BarThing, calmFor, CloseRoom, framing, quick, room, roomView, SoftShadow, walk, type Pose } from "./closeup";
 import { G, HER_X, lerp, lying, mix, OnQuad, part, upright, type Camera, type Quad, type StageView } from "./stage";
 
 const cardArt = "/art/closeup/card.png";
@@ -109,7 +109,7 @@ function moment(W: number, H: number, t: number, out: number, pointer: [number, 
   const end = layout(W, H);
   // where the screen is too narrow for her reach, the camera follows her hand to the holder and back
   const pan = end.pan * (part(ms, 980, 1230) - part(ms, 1630, 1930)) * (1 - part(u, 0, 300));
-  const r = room(ms, u);
+  const r = room(ms, u, calmFor(W, H));
   return { ms, u, end, ...r, ...walk(W, H, end, r.p, pointer, pan) };
 }
 
@@ -183,7 +183,7 @@ export function CardScene({ W, H, t, out, pointer }: { W: number; H: number; t: 
   const drift = `${Math.round(px * 14) * rise}px ${Math.round(py * 9) * rise}px`;
 
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div className="pointer-events-none absolute inset-0 overflow-clip">
       <CloseRoom
         W={W}
         H={H}
@@ -194,18 +194,16 @@ export function CardScene({ W, H, t, out, pointer }: { W: number; H: number; t: 
         onBar={<BarThing rect={barBack.booklet} src={bar.barBooklet.src} />}
         below={
           <>
-            <img
-              src={bigHolder ? holderArt : bar.barCardHolder.src}
-              alt=""
-              draggable={false}
-              className="pixelated absolute max-w-none"
-              style={{ visibility: moved ? "visible" : "hidden", left: holderX - hw / 2, top: holderFoot - hh, width: hw, height: hh, filter: "drop-shadow(0 6px 4px rgba(0,0,0,.55))" }}
-            />
+            <div className="absolute" style={{ visibility: moved ? "visible" : "hidden", left: holderX - hw / 2, top: holderFoot - hh, width: hw, height: hh }}>
+              <SoftShadow dy={6} blur={4} alpha={0.55} />
+              <img src={bigHolder ? holderArt : bar.barCardHolder.src} alt="" draggable={false} className="pixelated absolute inset-0 h-full w-full max-w-none" />
+            </div>
             {/* under her fingers while it is hers */}
             {ms >= 1290 && !rising && cardOpacity > 0 && (
               <div style={{ opacity: cardOpacity }}>
-                <OnQuad quad={lies} w={144} h={80} style={{ filter: "drop-shadow(0 4px 3px rgba(0,0,0,.6))" }}>
-                  <img src={back} alt="" draggable={false} className="pixelated h-full w-full" />
+                <OnQuad quad={lies} w={144} h={80}>
+                  <SoftShadow dy={4} blur={3} />
+                  <img src={back} alt="" draggable={false} className="pixelated relative h-full w-full" />
                 </OnQuad>
               </div>
             )}
@@ -228,16 +226,16 @@ export function CardScene({ W, H, t, out, pointer }: { W: number; H: number; t: 
                 style={{
                   width: CARD.w,
                   height: CARD.h,
-                  filter: "drop-shadow(0 14px 14px rgba(0,0,0,.62))",
                   ...(done ? { left: (rx - (CARD.w * fit) / 2) / fit, top: (ry - (CARD.h * fit) / 2) / fit, zoom: fit } : { transform: quadMatrix(CARD.w, CARD.h, turning) }),
                 }}
               >
+                <SoftShadow dy={14} blur={14} alpha={0.62} />
                 {front ? (
-                  <div className="pixelated h-full w-full px-8 py-6 text-[#1c1028]" style={face}>
+                  <div className="pixelated relative h-full w-full px-8 py-6 text-[#1c1028]" style={face}>
                     <CardText />
                   </div>
                 ) : (
-                  <img src={back} alt="" draggable={false} className="pixelated h-full w-full" />
+                  <img src={back} alt="" draggable={false} className="pixelated relative h-full w-full" />
                 )}
               </div>
             )}

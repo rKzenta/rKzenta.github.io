@@ -70,6 +70,7 @@ export function GameFrame({
       {/* the frame: a bevel inset around the screen, with rivets in the corners; it is there only while the dialog is
           open, the focus on the conversation (lowered, closed or hidden, the scene goes edge to edge) */}
       <div
+        data-frame
         className={`pointer-events-none absolute inset-2 transition-opacity duration-300 motion-reduce:transition-none sm:inset-3 ${hidden || !boxOpen ? "opacity-0!" : ""}`}
         style={{ opacity: (0.35 + 0.65 * hud) * frame }}
         aria-hidden

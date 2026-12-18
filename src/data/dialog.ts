@@ -87,8 +87,6 @@ export const REMARK = {
   radioOn: "radio:on",
   radioOff: "radio:off",
   board: "board",
-  booklet: "booklet",
-  cards: "cards",
   /** Back in after a blackout on the street. */
   backIn: "back-in",
 } as const;
@@ -240,7 +238,6 @@ export function bartenderScript({
         { label: "Something else", to: MORE },
       ],
     },
-    { id: REMARK.cards, lines: ["The owner's card. Take one, they're free."], next: MORE },
     { id: "music", lines: ["Jukebox takes no coins tonight."], action: "music", next: MORE },
     // the drink is poured by the reply that leads here, so the line is picked at the level before it
     { id: "drink", lines: [...drinkLines(tipsy), "Last call's coming, by the way."], choices: afterDrink, pose: "laugh" },
@@ -378,11 +375,6 @@ export function bartenderScript({
     {
       id: REMARK.board,
       lines: ["House signatures up top. What people order most, under them."],
-      next: MORE,
-    },
-    {
-      id: REMARK.booklet,
-      lines: ["The menu. Every drink the boss came up with, what goes into it, and where to find it."],
       next: MORE,
     },
   ];
