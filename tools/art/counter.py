@@ -1,10 +1,8 @@
 """The counter view and the project glasses (roadmap phase 13).
 
-The counter view is one picture, Vesper drawn in (`generate.py counter-her`; the model redraws the whole frame, so a
-separate sprite of her would carry a halo), snapped to 1024 px wide, plus a transparent patch with her eyes closed
-(`counter-blink`) cut inside `EYES`. The sources are `layers/counter-scene.png` and `layers/counter-blink.png`. The
-card holder is cut from the counter sheet (`sheets/counter-sheet.png`). Writes `public/art/counter/` and
-`src/data/counterArt.ts`.
+The things on the bar scene's counter: the business card holder and the closed menu booklet, cut from the counter sheet
+(`sheets/counter-sheet.png`). Writes `public/art/counter/` and `src/data/counterArt.ts`. (The close-ups have their own
+art, `closeup.py`.)
 
 The glasses: empty glasses, their liquid masks and the garnishes.
 
@@ -15,7 +13,7 @@ all are scaled by one factor (the tallest glass is `MAX_H` wall px, so they matc
 liquid of a glass is what differs between the two sheets, kept as its luminance so code can tint it with a project's own
 colors and drain it. Writes `public/art/glasses/<id>.png`, `<id>-liquid.png` and `src/data/glassArt.ts`.
 
-    python tools/art/counter.py [--preview]   (--preview: out/glasses-preview.png, out/counter-blink-preview.png)
+    python tools/art/counter.py [--preview]   (--preview: out/glasses-preview.png)
 """
 import sys
 from pathlib import Path
@@ -24,7 +22,6 @@ import numpy as np
 from PIL import Image
 
 from pixelate import key_out, snap
-from poses import eyes_patch
 from slice import components, fill_holes, grow
 
 ART = Path(__file__).resolve().parent
@@ -42,16 +39,7 @@ CHANGED = 60  # summed channel difference under which a pixel of the filled shee
 
 VIEW = ROOT / "public" / "art" / "counter"
 VIEW_TS = ROOT / "src" / "data" / "counterArt.ts"
-VIEW_W = 1024
-# The view's files are saved this much larger (nearest neighbour) than their scene px, and drawn smoothed: only the
-# rest of the scaling is soft, so pixels stay crisp without the hard edges of a non-integer nearest neighbour.
-UP = 2
-VIEW_TONE = 1.25  # night grade, milder than the bar wall's 1.4 (user's pick)
-EYES = [[574, 103, 34, 24], [610, 115, 34, 24]]  # scene px: what the blink patch may change
-HOLDER_H = 74  # the card holder's height in scene px
 BAR_HOLDER_H, BAR_BOOKLET_W = 17, 30  # the card holder and the closed booklet on the bar scene, in wall px
-FLAT = 4  # the flat menu pages and card are snapped to a quarter of the source
-PAPER = 0.6  # the open booklet's dark paper and leather is dimmed by this, so the page text reads on it
 VIOLET = 272  # the booklets' leather is turned to this hue (the model painted it wine red); the gold stays
 
 
@@ -138,20 +126,9 @@ def violet(img):
     return Image.fromarray(np.dstack([out, a[..., 3]]), "RGBA")
 
 
-def view(preview):
-    """The counter scene, her closed eyes and the card holder."""
-    def up(img):
-        return img.resize((img.width * UP, img.height * UP), Image.Resampling.NEAREST)
-    def grid(name):
-        return snap(Image.open(ART / "layers" / name), 0, 256, width=VIEW_W, crop=False, opaque=True, gamma=VIEW_TONE)
-
+def view():
+    """The business card holder and the closed menu booklet as they stand on the bar's counter."""
     VIEW.mkdir(parents=True, exist_ok=True)
-    scene = grid("counter-scene.png")
-    up(scene).save(VIEW / "scene.png", optimize=True)
-    patch = eyes_patch(scene, grid("counter-blink.png"), EYES)
-    box = patch.getchannel("A").getbbox()
-    up(patch.crop(box)).save(VIEW / "blink.png", optimize=True)
-
     sheet = Image.open(ART / "sheets" / "counter-sheet.png").convert("RGBA")
     a = np.asarray(key_out(sheet))[..., 3] > 24
     found = []
@@ -160,9 +137,6 @@ def view(preview):
             ys, xs = zip(*comp)
             found.append((min(xs), min(ys), max(xs) + 1, max(ys) + 1))
     low = sorted(sorted(found, key=lambda b: b[1] + b[3])[-4:])  # coaster, card holder, booklet closed, open
-    holder = keyed(sheet, low[1])
-    holder = scaled(holder, HOLDER_H / holder.height)
-    up(holder).save(VIEW / "card-holder.png", optimize=True)
 
     def thing(box, **size):
         piece = keyed(sheet, box)
@@ -173,59 +147,23 @@ def view(preview):
     booklet = violet(thing(low[2], w=BAR_BOOKLET_W))
     booklet.save(VIEW / "bar-booklet.png", optimize=True)
 
-    # the flat pieces the panels lay their text on: the open booklet split down its spine (nine-slice), and a blank card
-    def flat(name):
-        raw = Image.open(ART / "sheets" / name).convert("RGBA")
-        img = key_out(raw)
-        img = img.crop(img.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox())
-        return snap(img, max(1, round(img.height / FLAT)), 64, crop=False)
-
-    spread = flat("flat-menu.png")
-    a = np.asarray(spread).astype(np.float32)
-    dark = (a[..., :3] * [0.299, 0.587, 0.114]).sum(-1) < 75
-    a[dark, :3] *= PAPER
-    spread = violet(Image.fromarray(a.astype(np.uint8), "RGBA"))
-    half = spread.width // 2
-    pages = {"left": spread.crop((0, 0, half, spread.height)), "right": spread.crop((spread.width - half, 0, spread.width, spread.height))}
-    for side, page in pages.items():
-        page.save(VIEW / f"page-{side}.png", optimize=True)
-    card = flat("flat-card.png")
-    card.save(VIEW / "card.png", optimize=True)
-    print("bar card holder", bar_holder.size, "bar booklet", booklet.size, "page", pages["left"].size, "card", card.size)
-
-    def entry(name, img):
-        return f'  {name}: {{ src: "/art/counter/{ {"cardHolder": "card-holder", "barCardHolder": "bar-card-holder", "barBooklet": "bar-booklet"}[name]}.png", w: {img.width}, h: {img.height} }},\n'
+    def entry(name, file, img):
+        return f'  {name}: {{ src: "/art/counter/{file}.png", w: {img.width}, h: {img.height} }},\n'
 
     VIEW_TS.write_text(
         "// Generated by tools/art/counter.py: never edit.\n\n"
-        "/** The counter from the guest's stool, Vesper in it (`w`x`h` scene px); `blink` lies over her eyes. */\n"
+        "/** The things on the bar scene's counter, in wall px. The close-ups' own art is `public/art/closeup/`. */\n"
         "export const counterArt = {\n"
-        f"  w: {scene.width},\n  h: {scene.height},\n"
-        '  scene: "/art/counter/scene.png",\n'
-        f'  blink: {{ src: "/art/counter/blink.png", x: {box[0]}, y: {box[1]}, w: {box[2] - box[0]}, h: {box[3] - box[1]} }},\n'
-        + entry("cardHolder", holder)
-        + "  // on the bar scene, in wall px\n"
-        + entry("barCardHolder", bar_holder)
-        + entry("barBooklet", booklet)
-        + "  // nine-slice images for `border-image`: the open booklet's two pages and a blank business card\n"
-        + '  pages: { left: "/art/counter/page-left.png", right: "/art/counter/page-right.png" },\n'
-        + '  card: "/art/counter/card.png",\n'
+        + entry("barCardHolder", "bar-card-holder", bar_holder)
+        + entry("barBooklet", "bar-booklet", booklet)
         + "};\n",
         encoding="utf-8", newline="\n",
     )
-    print("wrote", VIEW_TS, scene.size, "blink", box, "card holder", holder.size)
-    if preview:
-        head = (520, 40, 700, 200)
-        both = Image.new("RGBA", (360 * 3, 160 * 3))
-        closed = scene.copy()
-        closed.alpha_composite(patch)
-        for i, im in enumerate((scene, closed)):
-            both.paste(im.crop(head).resize((540, 480), Image.Resampling.NEAREST), (i * 540, 0))
-        both.save(ART / "out" / "counter-blink-preview.png")
+    print("wrote", VIEW_TS, "bar card holder", bar_holder.size, "bar booklet", booklet.size)
 
 
 def main(argv):
-    view("--preview" in argv)
+    view()
     empty = Image.open(EMPTY).convert("RGBA")
     filled = Image.open(FILLED).convert("RGBA")
     rows = boxes(empty)

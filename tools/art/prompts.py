@@ -1311,7 +1311,7 @@ COUNTER3.update({
 
 # The shot game's own frames of her (phase 21): she leans on a counter whose top is drawn flat blue, so keying it out
 # ends her body at the counter's far edge while her forearms and hands lie whole on it. The top row of the blue is that
-# edge, put on the far edge of the lab's table.
+# edge, put on the far edge of the shot game's table.
 _AT_TABLE = (
     "Redraw only her from the first image, the same pose, face, expression and clothes, the same pixel size. She is "
     "behind a bar counter, close to us. The counter's top is ONE perfectly flat plane of pure blue #0000FF with no "

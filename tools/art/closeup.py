@@ -2,10 +2,10 @@
 
     python tools/art/closeup.py
 
-Sources are the accepted pictures in tools/art/sheets/closeup/ (flat green backdrop; the holding glove has a flat blue
+Writes public/art/closeup/. Sources are the accepted pictures in tools/art/sheets/closeup/ (flat green backdrop; the holding glove has a flat blue
 card or menu where the real one goes). Writes her four leaning frames on one canvas, the guest's gloves, the card
 holder with its front card written on, the card, the near counter, the menu (open, closed, on a clipboard, and its
-pages alone), and poses.json: where her head, her fingertips, each glove's grip and the menu's pages are, which the
+pages alone), and closeupArt.json (src/data): where her head, her fingertips, each glove's grip and the menu's pages are, which the
 scenes place everything by.
 """
 import json
@@ -19,8 +19,8 @@ from slice import components, fill_holes, grow
 
 ART = Path(__file__).resolve().parent
 SHEETS = ART / "sheets" / "closeup"
-# the close-ups still live in the dev lab; they move to public/art with the port to the site
-OUT = ART.parent.parent / "src" / "dev" / "lab" / "art"
+OUT = ART.parent.parent / "public" / "art" / "closeup"
+META = ART.parent.parent / "src" / "data" / "closeupArt.json"
 
 # height of her leaning frame, sprite px
 TALL = 300
@@ -302,7 +302,7 @@ GLASS_K = 0.39
 GLASS_DARK = (46, 22, 84)
 # the glass in each glove picture, sheet px (x0, y0, x1, y1): the scene sizes and places a glove by it
 GLASSES = {"hold": (345, 165, 675, 590), "tip": (110, 10, 895, 830), "down": (198, 612, 468, 975)}
-# the six drinks, light and dark, in the order of the shot sprites (the site's `LastCall` colours)
+# the six drinks, light and dark, in the order of the shot sprites (the shot game's colours)
 DRINKS = [("#ff5fb8", "#c2185b"), ("#c084fc", "#9d4edd"), ("#22d3ee", "#0e7490"), ("#fde68a", "#fb923c"), ("#4ade80", "#15803d"), ("#ffd6ec", "#ff5fb8")]
 
 
@@ -506,14 +506,17 @@ def counter():
 
 SHOTS_POSES = ("lean", "chin", "arms", "cheek")
 # Sprite px a frame stands higher than its drawn counter edge: chin's waistcoat runs on past that edge, so she is
-# raised until it ends at the table's edge.
-SHOTS_LIFT = {"chin": 11}
+# raised (scaled with the frame) until it ends at the table's edge.
+SHOTS_LIFT = {"chin": 13}
+# Eye to eye (the iris centres) on each sheet, source px, measured by hand: her frames are scaled by it so her face is
+# as big in every pose (her hair is not a measure: it is tousled in the first pose and sleek in the rest).
+SHOTS_EYES = {"lean": 136, "chin": 143, "arms": 168, "cheek": 157}
 
 
-def shots_her(meta):
+def shots_her(meta, preview=None):
     """The shot game's frames of her: drawn leaning on a counter whose top is flat blue, so keying it out ends her body
     at the counter's far edge, and the top row of the blue is that edge. Scaled and coloured like her other frames and
-    placed on their canvas by her head across and that edge down (at the canvas's base row, where the lab's table edge
+    placed on their canvas by her head across and that edge down (at the canvas's base row, where the shot game's table edge
     goes). The card's and the menu's frames are not touched."""
     raw = key_out(sheet("her-lean"))
     raw = raw.crop(bbox(raw))
@@ -533,13 +536,16 @@ def shots_her(meta):
         img = key_out(Image.fromarray(a.astype(np.uint8), "RGBA"))
         box = bbox(img)
         img = img.crop(box)
-        factor = TALL / raw.height * hair_width(raw) / hair_width(img)
+        factor = TALL / raw.height * SHOTS_EYES["lean"] / SHOTS_EYES[name]
         small = snap(img, round(img.height * factor), 96)
         px = np.array(small)
         flat = px[..., :3].reshape(-1, 3).astype(int)
         px[..., :3] = palette[((flat[:, None, :] - palette[None]) ** 2).sum(-1).argmin(1)].reshape(px[..., :3].shape)
         small = Image.fromarray(px.astype(np.uint8), "RGBA")
-        save(small, f"her-shots-{name}")
+        if preview is None:
+            save(small, f"her-shots-{name}")
+        else:
+            preview[name] = small
         e = round((edge - box[1]) * small.height / img.height)
         out[name] = [round(mid_x - head_x(small)), meta["her"]["base"] - e - SHOTS_LIFT.get(name, 0), small.width, small.height]
         print(name, small.size, "edge row", e)
@@ -556,7 +562,7 @@ def main():
     meta["menu"] = menu()
     meta["shots"] = shots()
     meta["shots"]["her"] = shots_her(meta)
-    (OUT / "poses.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    META.write_text(json.dumps(meta, indent=1), encoding="utf-8")
     print("saved to", OUT)
 
 
@@ -564,10 +570,9 @@ if __name__ == "__main__":
     import sys
 
     if sys.argv[1:] == ["shots-her"]:
-        # only the shot game's frames of her, into the poses.json that is there
-        path = OUT / "poses.json"
-        meta = json.loads(path.read_text(encoding="utf-8"))
+        # only the shot game's frames of her, into the metadata that is there
+        meta = json.loads(META.read_text(encoding="utf-8"))
         meta["shots"]["her"] = shots_her(meta)
-        path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
+        META.write_text(json.dumps(meta, indent=1), encoding="utf-8")
     else:
         main()
