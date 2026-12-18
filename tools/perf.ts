@@ -210,6 +210,11 @@ async function run(profile: Profile, url: string, scenario?: string) {
       `  ${name.padEnd(8)} first scene ${(ready / 1000).toFixed(2)} s with ${(atReady.bytes / 1e6).toFixed(2)} MB in ${atReady.requests} requests, ` +
         `${(bytes / 1e6).toFixed(2)} MB in ${requests} after settling`,
     );
+    // the loading's steps, if boot.ts marks them (performance.mark("boot:..."))
+    const marks = await js<string>(
+      `performance.getEntriesByType("mark").filter((m) => m.name.startsWith("boot:")).map((m) => m.name.slice(5) + " " + Math.round(m.startTime)).join(", ")`,
+    );
+    if (marks) console.log(`           steps ${marks}`);
   };
 
   console.log(`${profile.name} (${profile.width}x${profile.height} @${profile.dpr}, CPU x${profile.cpu})`);
