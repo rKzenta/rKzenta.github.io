@@ -354,6 +354,17 @@ BLINK = (
     "same face shape, eyebrows, mouth, hair, earrings, clothes, colors, lighting and pixel grid. Transparent "
     "background, no text."
 )
+# The same, on a close-up of the sprite's head (poses.py head_crop: 8 image px per sprite px), when the pose's source
+# picture is gone: poses.py --blink-heads scales it back down and cuts the eyes out.
+BLINK_HEAD = (
+    "This is a close-up of a pixel art character's face: every pixel of the art is a square block of 8x8 image "
+    "pixels. Edit only her eyes: both eyes fully closed, as in the middle of a blink. Each closed eye is one crisp, "
+    "dark wine-colored lash line, a gentle downward curve following where the lower edge of the open eye's upper lid "
+    "was, a few short lashes at its outer end pointing down, and above it a smooth eyelid in the same skin tone and "
+    "shading as the skin around it. No iris, no white of the eye, no pink smear, no blur. Keep the eyebrows, the hair "
+    "strands that fall over the eyes, the eye shadow, nose, mouth, earrings and everything else exactly as they are, "
+    "pixel for pixel, on the same 8x8 block grid with the same palette and the same dark background."
+)
 POSE_FINAL = (
     " The first image is the chosen draft: keep its pose, framing and composition exactly. The second image is the "
     "character reference: match its face, hair, outfit, colors and pixel style."

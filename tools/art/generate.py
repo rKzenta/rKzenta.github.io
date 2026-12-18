@@ -27,6 +27,7 @@ Needs OPENAI_API_KEY in the environment. Raw results go to tools/art/out/ (not c
     python tools/art/generate.py relight [railing|street|bar]   (the finals relit for the dark scenes)
     python tools/art/generate.py poses [name...] | poses final <name>=<variant>...   (bar poses, then poses.py)
     python tools/art/generate.py blink [name...]   (the bar poses with closed eyes, for the blink patches)
+    python tools/art/generate.py blink-head [name...]   (the same from the served sprites' heads, then poses.py --blink-heads)
     python tools/art/generate.py final <ref.png>   (bar, street and portrait from the chosen character)
     python tools/art/generate.py cocktail <slug> "<description>"
 
@@ -487,6 +488,16 @@ def main(argv):
         names = args or ["pour", "idle", "talk", "serve", "reach"]
         with ThreadPoolExecutor(len(names)) as pool:
             list(pool.map(lambda n: edit([OUT / src.get(n, f"pose-{n}.png")], prompts.BLINK, f"blink-{n}"), names))
+    elif cmd == "blink-head":
+        # The served sprite's head with the eyes closed (blink-head-<name>-<v>.png), for when the pose's source is gone.
+        from poses import head_crop
+        manifest = json.loads((ART / "poses.json").read_text(encoding="utf-8"))
+        names = args or [n for n, e in manifest.items() if e.get("blink")]
+        for n in names:
+            head_crop(n, manifest[n]).save(OUT / f"blink-head-src-{n}.png")
+        with ThreadPoolExecutor(len(names)) as pool:
+            list(pool.map(lambda n: edit([OUT / f"blink-head-src-{n}.png"], prompts.BLINK_HEAD, f"blink-head-{n}",
+                                         size="1024x1024", background="opaque", n=2), names))
     elif cmd == "avatar":
         # GitHub avatar variants (avatar-<name>.png), the relit bar pose as the character reference.
         names = args or list(prompts.AVATAR)

@@ -16,6 +16,11 @@ the pose's size, so it lies over the pose pixel for pixel. Writes
     python tools/art/poses.py --sheet     (out/poses-sheet.png: the drafts side by side, to pick from)
     python tools/art/poses.py --preview   (out/poses-preview.png: each pose over pour, to check the alignment)
     python tools/art/poses.py --blink-preview   (out/blink-preview.gif: the heads blinking at 3x)
+    python tools/art/poses.py --blink-heads <pose>=<v>...   (only the blink patches, from `generate.py blink-head`)
+
+The blink patches can also be redone without the poses' sources: `generate.py blink-head` closes the eyes on a
+`head_crop` of the served sprite (128 sprite px square around the eyes, 8x, on the dark of the bar), and
+`--blink-heads` scales the pick back down into the sprite and cuts the eyes out the same way.
 """
 import json
 import sys
@@ -118,6 +123,49 @@ def eyes_patch(img, closed, eyes):
     return Image.fromarray(out.astype(np.uint8), "RGBA")
 
 
+HEAD, HEAD_K, HEAD_BG = 128, 8, (20, 12, 28, 255)
+
+
+def head_box(entry):
+    """The square around the eyes, in sprite px, kept inside the sprite."""
+    eyes = entry["eyes"]
+    cx = (min(e[0] for e in eyes) + max(e[0] + e[2] for e in eyes)) // 2
+    cy = (min(e[1] for e in eyes) + max(e[1] + e[3] for e in eyes)) // 2
+    w, h = Image.open(ART / "pour.png").size
+    x = min(max(0, cx - HEAD // 2), w - HEAD)
+    y = min(max(0, cy - HEAD // 2), h - HEAD)
+    return x, y, x + HEAD, y + HEAD
+
+
+def head_crop(name, entry):
+    """The served sprite's head on the bar's dark, 8x: the picture `generate.py blink-head` edits."""
+    img = Image.open(ART / f"{name}.png").convert("RGBA")
+    out = Image.new("RGBA", (HEAD, HEAD), HEAD_BG)
+    out.alpha_composite(img.crop(head_box(entry)))
+    return out.convert("RGB").resize((HEAD * HEAD_K, HEAD * HEAD_K), Image.Resampling.NEAREST)
+
+
+def head_eyes(entry, pad=3):
+    """The eye boxes grown by `pad`: a head edit lies on the sprite's own grid, so only its changes are taken anyway."""
+    return [[x - pad, y - pad, w + 2 * pad, h + 2 * pad] for x, y, w, h in entry["eyes"]]
+
+
+def blink_heads(manifest, picks):
+    """Rebuilds `<pose>-blink.png` from `out/blink-head-<pose>-<v>.png`, leaving the poses as they are."""
+    for pick in picks:
+        name, v = pick.split("=")
+        entry = manifest[name]
+        img = Image.open(ART / f"{name}.png").convert("RGBA")
+        box = head_box(entry)
+        head = Image.open(OUT / f"blink-head-{name}-{v}.png").convert("RGBA")
+        head = head.resize((HEAD, HEAD), Image.Resampling.BOX)
+        head.putalpha(img.crop(box).getchannel("A"))
+        closed = img.copy()
+        closed.paste(head, box[:2])
+        eyes_patch(img, closed, head_eyes(entry)).save(ART / f"{name}-blink.png", optimize=True)
+        print("saved", ART / f"{name}-blink.png")
+
+
 def blink_preview(manifest):
     """out/blink-preview.gif: every blinking pose's head at 3x, open and closed in turn."""
     names = [n for n, e in manifest.items() if e.get("blink")]
@@ -212,6 +260,8 @@ def main(argv):
         return preview(manifest)
     if "--blink-preview" in argv:
         return blink_preview(manifest)
+    if "--blink-heads" in argv:
+        return blink_heads(manifest, [a for a in argv if "=" in a])
     build(manifest)
 
 
