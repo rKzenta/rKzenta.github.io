@@ -42,3 +42,20 @@ together and the lab removed (2026-12-18).
 - [x] Shots: the same
 - [x] Phases 14 and 22 updated to match
 - [x] Ported to the site; the lab removed; the old counter picture and panels deleted
+
+## Phone pass (2026-12-18)
+Testing the build on a phone showed her lines typed under the scenes, a jerky, over-sweeping way in, sprites blinking
+and black squares (also in the shot game), and a snap at the end of the way out. Causes and fixes:
+- A second full copy of the bar was mounted under each close-up (blank canvases on its first frames, glass sprites
+  made after mount, twice the live work). The close-ups now move the real bar (`Rooms`' `[data-bar-camera]`).
+- The copy's size came from `innerHeight`, the bar's from CSS `100vh`, which differ on a phone with the address bar
+  shown: the snap. `standing()` is now measured from the page, and the camera's transform is cleared at the end.
+- `drop-shadow` blurs on moving things were redone every frame: now `SoftShadow`, a nine-cut picture.
+- 12 shot-glove pictures became 2, recoloured at runtime (pixel for pixel the same as before).
+- Phones: the bar's counter fades instead of growing and falling, the clocks run at 0.85, no parallax on touch.
+- Lite mode (`src/bar/lite.ts`), decided by a 2 s frame probe, with a drawer toggle.
+- The card holder and the booklet no longer make her talk; a plain close ends with "Anything else?".
+
+`node tools/perf.ts phone closeup` before (375x812 @3, CPU x4): the way in had 13-19 frames over 34 ms, long frames up
+to 320-430 ms on opening, main thread 94-98%; the way out about 1 frame over 34 ms. Desktop: 2-6 frames over 34 ms
+in, long frames up to 96 ms. The run after the changes did not finish; the real phone test is the user's.

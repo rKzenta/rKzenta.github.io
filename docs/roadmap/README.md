@@ -125,6 +125,9 @@ touches the kit; remove it once copied. Planned: `PixelWeather` (12).
 - `PoseSprite.tsx`: `useBlink` is exported (phase 13).
 - `TipsyScene.tsx`: `TipsyGhost` also takes a single picture, `ScenePicture` (phase 13).
 - `TipsyScene.tsx`: the `sway` animation's `startTime` is set to 0 on a tier change, so scenes laid over each other (a close-up over the bar) sway in one phase (phase 21).
+- `lite.ts` (new): lite mode, `probeLite`, `useLite`, `setLite`; `TipsyScene.tsx` (`TipsyGhost` off), `LensRain.tsx`
+  (still), `PixelRain.tsx` (half density) and `bar.css` (`Glow` steady) follow it (phase 21, phone pass).
+- `GameFrame.tsx`: `data-frame` on the bevel frame (phase 21, phone pass).
 
 ## References to look at (Pinterest / games)
 VA-11 Hall-A, Coffee Talk (bar + VN dialog), Necrobarista, Kathy Rain / Gemini Rue / Blackwell (2D point-and-click room changes and hotspot reveal), Thimbleweed Park (verb-free hotspots, edge exits). Pinterest searches: "pixel art bar interior", "pixel art arcade corner", "pixel liquor shelf", "pixel art chalkboard menu", "cyberpunk bar pixel crowd silhouettes", "pixel art snow street night".

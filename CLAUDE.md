@@ -49,7 +49,7 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
   sign last; no React, no stylesheet), loads the app and `FIRST` (street and bar pictures, `src/data/preload.ts`),
   mounts the app under it (`main.tsx` `mount`), dithers the screen away, then loads `LATER` (arcade, counter view).
   15 s at most; nothing visible if it takes under 0.2 s; a reload restores the scroll (`bar.scroll`). `?loader` in dev
-  slows it down to be seen.
+  slows it down to be seen. With `LATER` in, `probeLite` measures 2 s of frames to decide lite mode.
 - `src/bar/`: the shared neon bar kit. **Source of truth**; `NeoDock/site/src/bar/` is a copy, keep them in step.
   - `bar.css`: Tailwind `@theme` (colors, fonts, keyframes) and utilities (`neon-text`, `neon-box`, `neon-glow`,
     `scanlines`, `pixelated`), rain, the whip-pan (`whipping` smear, `[data-whip-lead]`), the drink effects (scene sway and vignette from `--bac`, ghost drift
@@ -69,7 +69,12 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     drunk on, from `composeLayers`; nothing under reduced motion), `effects.ts` (signature effects: `EFFECTS` id →
     `{name, ms, line, start(root, reduced)}`, `useSignatureEffect`; `dock-flight` scales the things on the shelves, the
     hotspots marked `data-dock`, by their distance to the pointer, from their foot and with the plate at its size; reduced
-    motion only the hovered one; every other highlight stays as it is, drunk or not), `useScrollProgress` (+ `useReducedMotion`, `span`), `random.ts` (seeded PRNG).
+    motion only the hovered one; every other highlight stays as it is, drunk or not), `useScrollProgress` (+ `useReducedMotion`, `span`), `random.ts` (seeded PRNG),
+    `lite.ts` (lite mode for slow devices: `setting` `auto` / `on` / `off` in localStorage `bar.lite`, `auto` decided
+    once by `probeLite` (slow: median frame over 22 ms or one in ten over 50; a run with a frame held back 0.5 s decides
+    nothing) and kept in `bar.lite.auto`; `data-lite` on `<html>`, `useLite()`, `useLiteSetting()`, `setLite`; the
+    drawer has a toggle. In lite: no `TipsyGhost`, no `Passerby`, `PixelRain` half as dense, `LensRain` still, `Glow`
+    steady (`bar.css`), no close-up soft shadows or parallax; the pictures stay as they are).
   - `VnDialog`: branching VN talk on `DialogBox`. A script is `{id, lines, choices?: {label, to?, action?}[], next?,
     action?}` nodes; replies show as pixel buttons once a node's lines are out, keys 1-9 pick one while the box is on
     screen, arrows move focus, the current line goes to an `aria-live` region. Lines freeze on entering a node, choices
@@ -252,11 +257,8 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     `CloseUpModal` (`scene` card / menu / shots) is a full-screen clear `BarModal` (`clear`: transparent; `onLeave`: ✕
     and Esc ask the content to leave, which plays its exit and only then closes the panel, or goes on to an order) whose
     content, `CloseUp`, keeps the clocks: the way in (`useTween`, a click skips it), the way out (`EXIT_MS`), the
-    pointer parallax; reduced motion makes both instant. It mounts hidden (the real bar shows through the clear panel) and goes on once its pictures are decoded and the bar's copy has drawn, 400 ms at most, so she never blinks as it starts; one `TipsyScene` wraps the whole room, so the drinks darken and sway it all, her and the counter too. `stage.tsx`: one `Stage` for all of them (a second copy of the
-    bar wall, `BarWall copy`, which never puts the glass back or calls an order off, under a camera: `standing(W, H)` is
-    the view the bar has on the screen, `lookAt` sets it from the hub's room view; the bar's own counter, stools and the
-    things on it go down as `gone` runs 0..1, her figure is hidden or walked toward her close-up head, `Reflections` is
-    the room's neon mirrored in a lacquered top). `closeup.tsx`: what the scenes share (the push in, `room()` its clock,
+    pointer parallax (a mouse only, once a frame, not in lite mode); reduced motion makes both instant. It mounts hidden (the real bar shows through the clear panel) and goes on once its pictures are decoded, 400 ms at most (opened from the arcade, the camera first turns back to the bar); one `TipsyScene` wraps its own drawn things, swaying in phase with the bar's. While it is open `data-closeup-open` on `<html>` hides the HUD (`[data-hud]`, the bevel `[data-frame]`, the sound button); a plain close (✕, Esc, a click above) ends with her `MORE` ("Anything else?"), typed only then, and the card holder and booklet hotspots say nothing as they open the scenes. `stage.tsx`: `Stage` moves the real bar, no copy of it (a copy came up with blank canvases and doubled the live work): each frame it writes a transform onto `Rooms`' `[data-bar-camera]` element, plus `--gone`, `--hx/--hy/--hk` and `data-closeup*` attributes (`closeup.css`: the bar's own counter, the holder, booklet and `[data-counter-things]` go down as `gone` runs 0..1, her figure is hidden or walked toward her close-up head), and clears them at the standing view and on unmount, so the panel closes onto the bar the last frame showed. `standing(W, H)` is where the bar's wall stands, measured from `[data-bar-wall]` (`measureStanding`, when the scene is ready and on a resize), never worked out from the screen: on a phone CSS `100vh` is not `innerHeight`. `Reflections` is
+    the room's neon mirrored in a lacquered top. `SoftShadow` (in `closeup.tsx`) is the shadow of every moving thing: one soft square cut in nine by `border-image`, never a `drop-shadow` filter (redone each frame); none in lite mode. `closeup.tsx`: what the scenes share (the push in, `room()` its clock (`calm` on a phone, `calmFor`: the bar's counter fades instead of growing and falling, and the clocks run at `CALM_PACE`),
     `CloseRoom` the counter you lean on laid under the bar's one (`below` is what lies on it under her hands and arms, the holder, a card or booklet she pushes; `children` are over her), her frames of `art/closeup/her-*.png` on one canvas,
     `framing`, `walk`). Pictures are `public/art/closeup/` (plain string literals), their metadata
     `src/data/closeupArt.json`, both cut by `tools/art/closeup.py`; the pictures the scenes need are in `LATER`.
@@ -417,7 +419,8 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
 - `tools/vite-art.ts` (Vite plugin): the WebP pictures (needs `sharp`; a picture's pixels are compared, the build fails
   if they differ; cached in `node_modules/.cache/art`, which the deploy workflow keeps), `avatar.png` kept as is;
   `virtual:art` exports their sizes for the loader.
-- `node tools/perf.ts [desktop|phone]` after `npm run build`: bytes, time to the first scene, frame times and main
+- `node tools/perf.ts [desktop|phone] [closeup]` after `npm run build` (`closeup`: only the three counter close-ups,
+  each way in and out, with frames over 34 ms and long animation frames): bytes, time to the first scene, frame times and main
   thread load in a visible Chrome. Numbers in [`docs/roadmap/20-loading-performance.md`](docs/roadmap/20-loading-performance.md).
 
 ## Project stats (`tools/stats.ts`)
@@ -535,10 +538,11 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     model after photographs, the holder, the near counter, the menu open, closed and on a clipboard, the shot tray, the
     glove with a glass, her frames for the shot game `her-shots-<pose>` on a counter top drawn flat blue), then
     `python tools/art/closeup.py` (`closeup.py shots-her` redoes only those frames: the blue's top row is the counter's
-    edge), which cuts the accepted pictures in
+    edge; `closeup.py shots` only the table, tray and gloves with a glass), which cuts the accepted pictures in
     `tools/art/sheets/closeup/` into `public/art/closeup/` with `src/data/closeupArt.json` (her head, her fingertips and
-    where the shot game's frames sit, each glove's grip or glass, the menu's pages). The drink is drawn green on a blue backdrop and recoloured
-    there for the six shots.
+    where the shot game's frames sit, each glove's grip or glass, the menu's pages). The drink is drawn green on a blue
+    backdrop and stays green in `glass-hold.png` / `glass-tip.png`: `ShotsScene` `pour` recolours it on a canvas for the
+    shot picked (one picture each, not six).
 - `generate.py railing <ref>` made the railing pose.
   - `generate.py avatar [look|glass]` makes GitHub avatar variants (`prompts.AVATAR`, the relit bar pose as reference);
     `avatar-cutout` cuts the character out, and `avatar2x.py <full> <cut> <out>` composites the background on a 128
