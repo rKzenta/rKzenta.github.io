@@ -78,6 +78,10 @@ async function start() {
 
   const { preload, LATER } = await pictures;
   await preload(LATER);
+  // with everything in, a look at how the scene runs decides whether lite mode is needed (once per device)
+  const { probeLite } = await import("./bar/lite");
+  await sleep(500);
+  await probeLite();
 }
 
 start();

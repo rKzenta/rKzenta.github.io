@@ -1,6 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSignatureEffect } from "./effects";
 import { composeLayers, type SceneLayers } from "./SceneLayer";
+import { useLite } from "./lite";
 import { useTipsy } from "./tipsy";
 import { useReducedMotion } from "./useScrollProgress";
 
@@ -77,7 +78,9 @@ function tinted(base: HTMLCanvasElement, into: HTMLCanvasElement, color: string 
 export const TipsyGhost = memo(function TipsyGhost({ scene }: { scene: SceneLayers | ScenePicture }) {
   const { tier, sober } = useTipsy();
   const reduced = useReducedMotion();
-  const level = sober || reduced ? 0 : tier;
+  // three copies of the scene blended over it: not in lite mode
+  const lite = useLite();
+  const level = sober || reduced || lite ? 0 : tier;
   const on = level >= 2;
   const red = useRef<HTMLCanvasElement>(null);
   const cyan = useRef<HTMLCanvasElement>(null);

@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useMixer } from "../bar/audio/useMixer";
 import { ditherStyle } from "../bar/DitherDissolve";
+import { setLite, useLite, useLiteSetting } from "../bar/lite";
 import { GameFrame } from "../bar/GameFrame";
 import { Hotspot } from "../bar/Hotspot";
 import { Glow } from "../bar/Glow";
@@ -324,7 +325,29 @@ function Tab() {
         <span className="text-dim">sober mode</span>
         <span className={sober ? "text-pink" : "text-dim"}>{sober ? "[x] on" : "[ ] off"}</span>
       </button>
+      <LiteToggle />
     </>
+  );
+}
+
+/** Lite mode (`lite.ts`): decided by how the first scene ran ("auto"), until the visitor sets it either way here. */
+function LiteToggle() {
+  const lite = useLite();
+  const setting = useLiteSetting();
+  return (
+    <button
+      type="button"
+      onClick={() => setLite(lite ? "off" : "on")}
+      aria-pressed={lite}
+      title="Lite mode: fewer effects (the drunk ghost, the passer-by, flickering lights, soft shadows) for a slow device"
+      className="flex cursor-pointer items-center justify-between text-left hover:text-hot"
+    >
+      <span className="text-dim">lite mode</span>
+      <span className={lite ? "text-pink" : "text-dim"}>
+        {lite ? "[x] on" : "[ ] off"}
+        {setting === "auto" ? " · auto" : ""}
+      </span>
+    </button>
   );
 }
 

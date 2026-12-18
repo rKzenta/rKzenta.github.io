@@ -192,6 +192,8 @@ html[data-tipsy="5"] .tipsy-vignette {
 .glow-flicker { animation: glow-flicker 5.3s infinite; }
 .glow-pulse { animation: glow-pulse 4.2s ease-in-out infinite; }
 .glow-blink { animation: glow-blink 2.4s steps(1) infinite; }
+/* lite mode (`lite.ts`): the blended lights hold still, each an animated layer the size of its glow */
+html[data-lite] :is(.glow-flicker, .glow-pulse, .glow-blink) { animation: none; }
 @keyframes glow-flicker {
   0%, 80%, 86%, 100% { opacity: var(--glow-on, 0.6); }
   82% { opacity: 0.1; }

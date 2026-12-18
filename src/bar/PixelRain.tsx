@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef } from "react";
 import { ticker } from "./ticker";
+import { useLite } from "./lite";
 import { useReducedMotion } from "./useScrollProgress";
 
 type Props = {
@@ -25,9 +26,11 @@ type Splash = { x: number; y: number; life: number };
  * upscaled with image-rendering: pixelated. Pauses off screen and when the tab is hidden; one still frame
  * under reduced motion.
  */
-export const PixelRain = memo(function PixelRain({ pixel = 3, density = 2.2, floor, color = "#d9c7ff", wind = 0.35, className = "" }: Props) {
+export const PixelRain = memo(function PixelRain({ pixel = 3, density: dense = 2.2, floor, color = "#d9c7ff", wind = 0.35, className = "" }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const reduced = useReducedMotion();
+  // lite mode: half the drops
+  const density = useLite() ? dense / 2 : dense;
 
   useEffect(() => {
     const canvas = ref.current;

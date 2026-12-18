@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef } from "react";
 import { tintRim } from "../bar/tint";
+import { useLite } from "../bar/lite";
 import { useReducedMotion } from "../bar/useScrollProgress";
 import { crowdArt } from "../data/crowdArt";
 import { barBack, street } from "../data/scenes";
@@ -45,7 +46,10 @@ function load(src: string) {
 }
 
 export const Passerby = memo(function Passerby() {
-  const reduced = useReducedMotion();
+  // nobody walks by in lite mode either
+  const still = useReducedMotion();
+  const lite = useLite();
+  const reduced = still || lite;
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {

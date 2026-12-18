@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef } from "react";
 import { ticker } from "./ticker";
+import { useLite } from "./lite";
 import { useReducedMotion } from "./useScrollProgress";
 
 const STEP_MS = 1000 / 30;
@@ -13,7 +14,10 @@ type Drop = { x: number; y: number; r: number; wait: number; speed: number; trai
  */
 export const LensRain = memo(function LensRain({ pixel = 4, count = 26, className = "" }: { pixel?: number; count?: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const reduced = useReducedMotion();
+  // lite mode: the still frame, as under reduced motion
+  const still = useReducedMotion();
+  const lite = useLite();
+  const reduced = still || lite;
 
   useEffect(() => {
     const canvas = ref.current;
