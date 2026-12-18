@@ -1,5 +1,6 @@
 /*
- * Load and frame-time measurements of the built site: `npm run build`, then `node tools/perf.ts [desktop|phone]`.
+ * Load and frame-time measurements of the built site: `npm run build`, then `node tools/perf.ts [desktop|phone]
+ * [closeup]` (`closeup`: only the counter close-ups, opened and left one after another).
  * It serves `dist/` with `vite preview` and drives an installed Chrome over the DevTools protocol (Node's own
  * WebSocket, no extra dependencies). The window is visible on purpose: headless Chrome paints in software, so its frame
  * times say nothing. Leave it in front while it runs. `CHROME` overrides the browser's path.
@@ -76,7 +77,12 @@ async function connect(ws: string) {
  * as it has nothing to note.
  */
 const PROBE = `
-  window.__perf = { frames: [], ready: 0, recording: false };
+  window.__perf = { frames: [], long: [], ready: 0, recording: false };
+  try {
+    new PerformanceObserver((list) => {
+      if (__perf.recording) for (const e of list.getEntries()) __perf.long.push(e.duration);
+    }).observe({ type: "long-animation-frame" });
+  } catch {}
   let last = 0, running = false;
   const tick = (now) => {
     if (__perf.recording && last) __perf.frames.push(now - last);
@@ -92,14 +98,14 @@ const PROBE = `
   __perf.record = (on) => {
     __perf.recording = on;
     last = 0;
-    if (on) __perf.frames = [];
+    if (on) { __perf.frames = []; __perf.long = []; }
     if (on && !running) { running = true; requestAnimationFrame(tick); }
   };
   running = true;
   requestAnimationFrame(tick);
 `;
 
-async function run(profile: Profile, url: string) {
+async function run(profile: Profile, url: string, scenario?: string) {
   const dir = mkdtempSync(join(tmpdir(), "perf-"));
   const chrome = spawn(CHROME!, [
     "--remote-debugging-port=0",
@@ -175,10 +181,13 @@ async function run(profile: Profile, url: string) {
     }
     await js(`__perf.record(false)`);
     const frames = (await js<number[]>(`__perf.frames`)).sort((a, b) => a - b);
+    const long = await js<number[]>(`__perf.long`);
     const at = (q: number) => frames[Math.min(frames.length - 1, Math.floor(frames.length * q))]?.toFixed(1);
     const busy = (after.TaskDuration - before.TaskDuration) / (after.Timestamp - before.Timestamp);
     console.log(
-      `  ${name.padEnd(8)} frame p50 ${at(0.5)} ms, p95 ${at(0.95)} ms, main thread ${(busy * 100).toFixed(0)}%, ` +
+      `  ${name.padEnd(8)} frame p50 ${at(0.5)} ms, p95 ${at(0.95)} ms, max ${frames.at(-1)?.toFixed(0)} ms, ` +
+        `${frames.filter((f) => f > 34).length}/${frames.length} over 34 ms, ` +
+        `${long.length} long frames (max ${Math.max(0, ...long).toFixed(0)} ms), main thread ${(busy * 100).toFixed(0)}%, ` +
         `heap ${(after.JSHeapUsedSize / 1e6).toFixed(0)} MB`,
     );
   };
@@ -198,6 +207,30 @@ async function run(profile: Profile, url: string) {
 
   console.log(`${profile.name} (${profile.width}x${profile.height} @${profile.dpr}, CPU x${profile.cpu})`);
   await load("first", url);
+  if (scenario === "closeup") {
+    // the counter close-ups: each opened from its hash and left by Esc, the way in and the way out measured apart
+    await js(`scrollTo({ top: innerHeight * 3, behavior: "instant" })`);
+    await sleep(SETTLE_MS);
+    for (const [name, hash] of [["card", "contact"], ["menu", "on-tap"], ["shots", "last-call"]]) {
+      await measure(`${name} in`, async () => {
+        await js(`location.hash = "${hash}"`);
+        await sleep(3000);
+      });
+      await sleep(1500);
+      await measure(`${name} out`, async () => {
+        for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+        await sleep(2500);
+      });
+      await js(`history.replaceState(null, "", location.pathname + location.search)`);
+      await sleep(1500);
+    }
+    await send("Browser.close").catch(() => {});
+    page.close();
+    chrome.kill();
+    await sleep(500);
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+    return;
+  }
   await measure("walk", () =>
     js(`new Promise((done) => {
       const end = innerHeight * 1.9, t0 = performance.now();
@@ -240,5 +273,5 @@ async function run(profile: Profile, url: string) {
 if (!CHROME) throw new Error("no Chrome or Edge found; set CHROME to its path");
 const server = await preview({ preview: { port: 4178, strictPort: false }, logLevel: "warn" });
 const url = server.resolvedUrls!.local[0];
-for (const p of PROFILES.filter((p) => !process.argv[2] || p.name === process.argv[2])) await run(p, url);
+for (const p of PROFILES.filter((p) => !process.argv[2] || p.name === process.argv[2])) await run(p, url, process.argv[3]);
 await server.close();
