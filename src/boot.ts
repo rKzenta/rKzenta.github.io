@@ -1,6 +1,6 @@
 /*
  * The first thing that runs: puts up the loading screen, fetches the app and the pictures of the first scenes, mounts
- * the app under the screen and takes the screen away. The arcade and the counter view follow in the background.
+ * the app under the screen, waits for the bar to be up and takes the screen away. The arcade and the counter view follow in the background.
  */
 import { loadingScreen } from "./loader/screen";
 
@@ -8,6 +8,10 @@ import { loadingScreen } from "./loader/screen";
 const PATIENCE_MS = 15000;
 /** The share of the bar that stands for the app's own code. */
 const CODE = 0.15;
+/** The last share of the bar: putting the bar up under the screen. */
+const SETUP = 0.1;
+/** Putting the bar up keeps the visitor out no longer than this. */
+const SETUP_MAX_MS = 3000;
 const SCROLL = "bar.scroll";
 
 const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
@@ -45,7 +49,7 @@ async function start() {
   let shown = 0;
   const t0 = performance.now();
   const show = () => {
-    const real = code * CODE + art * (1 - CODE);
+    const real = (code * CODE + art * (1 - CODE)) * (1 - SETUP);
     shown = trial ? Math.min(real, (performance.now() - t0) / 4000) : real;
     screen.set(shown);
   };
@@ -65,13 +69,15 @@ async function start() {
   );
   const { mount } = await app;
   await Promise.race([Promise.all([first, document.fonts.ready]), sleep(PATIENCE_MS)]);
-  while (trial && shown < 1) await sleep(80);
+  while (trial && shown < 1 - SETUP - 1e-6) await sleep(80);
   clearInterval(timer);
-  await screen.finish();
 
+  // The bar is put up under the screen, with its pictures processed, so the street walk and the way in have nothing
+  // left to set up; the sign lights once it is.
+  const { whenBarReady } = await import("./ready");
   mount();
-  // a moment to lay out and paint under the screen
-  await sleep(120);
+  await Promise.race([whenBarReady(), sleep(SETUP_MAX_MS)]);
+  await screen.finish();
   restoreScroll();
   if (screen.seen()) await fadeOut(screen.root);
   screen.remove();

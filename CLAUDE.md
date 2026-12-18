@@ -47,7 +47,10 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
 
 - `src/boot.ts`: the entry. Puts up `src/loader/screen.ts` (a canvas skyline lighting up, its windows the progress, the
   sign last; no React, no stylesheet), loads and decodes (`img.decode()`) the app and `FIRST` (street and bar pictures, `src/data/preload.ts`),
-  mounts the app under it (`main.tsx` `mount`), dithers the screen away, then loads `LATER` (arcade, counter view).
+  mounts the app under it (`main.tsx` `mount`; the last 10% of the skyline stands for it) and waits for the bar to be up
+  (`src/ready.ts` `whenBarReady`, called by `BarWall` two frames and an idle moment after it mounts, so the work its
+  pictures queue on load is done; 3 s at most), lights the sign, dithers the screen away, then loads `LATER` (arcade,
+  counter view).
   15 s at most; nothing visible if it takes under 0.2 s; a reload restores the scroll (`bar.scroll`). `?loader` in dev
   slows it down to be seen. With `LATER` in, `probeLite` measures 2 s of frames to decide lite mode.
 - `src/bar/`: the shared neon bar kit. **Source of truth**; `NeoDock/site/src/bar/` is a copy, keep them in step.
@@ -183,8 +186,7 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     - into the bar and back out, played on their own clock (`useEntrance`, the `IN` / `OUT` times in ms): a dither
       dissolve straight into the full-screen bar, then the HUD (the dialog mounts with it, so her greeting types from
       the start). Its clock moves at most 50 ms a frame, so a stalled frame holds it back instead of skipping it. The bar
-      is put up ahead of it (`useIdleOnce`: 1.2 s after the street shows, at an idle moment; mounting it takes a slow
-      phone over a second) and waits beside the stage (`translateX(-200%)`, hidden, so its loops see themselves off
+      is put up with the app, under the loading screen (mounting it takes a slow phone over a second), and waits beside the stage (`translateX(-200%)`, hidden, so its loops see themselves off
       screen) until 20vh before the door, where it moves in under the street. The scroll only starts it: down from the door pause (4vh, or 30vh past the door without pausing) or a
       click on the door; up from the bar (`T.bar`, the end of the page) goes back to the door. The page is moved to
       where it ends as it begins and is locked (`overflow: hidden`) until it is over and the wheel is quiet, so it

@@ -16,6 +16,7 @@ import { TIER_NAMES, useBac, useTipsy } from "../bar/tipsy";
 import { TipsyGhost, TipsyScene } from "../bar/TipsyScene";
 import { span, useReducedMotion } from "../bar/useScrollProgress";
 import { MORE } from "../data/dialog";
+import { barReady } from "../ready";
 import { bartender, profile } from "../data/profile";
 import { POSE_SIZE, poseArt, type PoseName } from "../data/poseArt";
 import { barBack, barWall, street } from "../data/scenes";
@@ -220,6 +221,26 @@ const WINDOW_STYLE = {
  */
 export const BarWall = memo(function BarWall({ live }: { live: boolean }) {
   const win = barBack.window;
+  // up: two frames for the first paint, then an idle moment, so the work its pictures queue on load has run
+  useEffect(() => {
+    let cancel = () => {};
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        // Safari before 18.? has no idle callback
+        if (typeof requestIdleCallback !== "function") {
+          const t = setTimeout(barReady, 200);
+          cancel = () => clearTimeout(t);
+        } else {
+          const id = requestIdleCallback(barReady, { timeout: 1500 });
+          cancel = () => cancelIdleCallback(id);
+        }
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      cancel();
+    };
+  }, []);
   return (
     <>
       {/* the gallery outside the window (the street of the intro: its railing, the viaduct, the city), under the back
@@ -413,24 +434,6 @@ const barSceneStill = (
   </TipsyScene>
 );
 
-/** False until `delay` ms after mounting and then an idle moment (2 s at most), then true for good. */
-function useIdleOnce(delay: number) {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    let idle = 0;
-    const t = setTimeout(() => {
-      // Safari before 18.? has no idle callback
-      if (typeof requestIdleCallback !== "function") return setOn(true);
-      idle = requestIdleCallback(() => setOn(true), { timeout: 2000 });
-    }, delay);
-    return () => {
-      clearTimeout(t);
-      if (idle) cancelIdleCallback(idle);
-    };
-  }, [delay]);
-  return on;
-}
-
 function StoryStage() {
   const ref = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
@@ -506,11 +509,6 @@ function StoryStage() {
     [comeIn, doorLive],
   );
 
-  // Putting the bar up takes a slow phone a second and more, which would stall the way in if it waited for the door. It
-  // goes up once the street is on screen and the page is idle, and waits beside the stage until you near the door,
-  // where its rain, TV and screens see themselves off screen and stop.
-  const barUp = useIdleOnce(1200);
-
   if (reduced) {
     // No timeline: the street, then the bar with its HUD.
     return (
@@ -536,33 +534,34 @@ function StoryStage() {
   }
 
   const streetOn = dissolve < 1;
-  // The bar moves in under the street as you near the door, so its pictures are painted when it shows through.
+  // The bar is put up with the app, under the loading screen (`boot.ts` waits for `whenBarReady`): mounting it takes a
+  // slow phone over a second, which would stall the walk or the way in. Until you near the door it waits beside the
+  // stage, where its rain, TV and screens see themselves off screen and stop; then it moves in under the street, so its
+  // pictures are painted when it shows through.
   const barNear = phase !== "street" || y > T.door - 20;
   return (
     <section ref={ref} data-story="animated" className="relative" style={{ height: `${SECTION_VH}vh` }} aria-label="Outside the bar, then inside">
       {/* where the bar is: the target of #inside links */}
       <div id="inside" className="absolute" style={{ top: `${T.bar}vh` }} aria-hidden />
       <div className="sticky top-0 h-screen overflow-hidden bg-bg">
-        {(barUp || barNear) && (
-          <div
-            className="absolute inset-0"
-            inert={phase !== "bar"}
-            aria-hidden={!barNear || undefined}
-            style={barNear ? undefined : { transform: "translateX(-200%)", visibility: "hidden" }}
-          >
-            <GameFrame
-              scene={phase === "bar" ? barSceneLive : barSceneStill}
-              // she starts talking as the box comes up, not unseen
-              dialog={hud > 0 ? dialog : null}
-              panel={panel}
-              hud={hud}
-              hidden={uiHidden}
-              onHidden={setUiHidden}
-              dialogMode={talk}
-              onDialogMode={setTalk}
-            />
-          </div>
-        )}
+        <div
+          className="absolute inset-0"
+          inert={phase !== "bar"}
+          aria-hidden={!barNear || undefined}
+          style={barNear ? undefined : { transform: "translateX(-200%)", visibility: "hidden" }}
+        >
+          <GameFrame
+            scene={phase === "bar" ? barSceneLive : barSceneStill}
+            // she starts talking as the box comes up, not unseen
+            dialog={hud > 0 ? dialog : null}
+            panel={panel}
+            hud={hud}
+            hidden={uiHidden}
+            onHidden={setUiHidden}
+            dialogMode={talk}
+            onDialogMode={setTalk}
+          />
+        </div>
         {streetOn && (
           <div className="absolute inset-0" style={ditherStyle(1 - dissolve, 6)}>
             <TipsyScene>

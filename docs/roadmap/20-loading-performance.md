@@ -108,3 +108,8 @@ off the stage, the arcade's wall waits for an idle moment inside, and the first 
 | Frames over 34 ms | 21-22 of 47-54 | 5-7 of 70-72 |
 
 First scene unchanged (10.4-11.0 s phone, 1.21 s desktop); walk p95 16.9 ms, bar settled 20 %, arcade 9 %.
+
+The bar was then moved from an idle moment on the street to the loading screen (user, 2026-12-18), so a visitor who
+scrolls at once never meets it: `boot.ts` mounts the app under the screen and waits for `whenBarReady` (3 s at most)
+before the sign lights. First scene 11.1-12.6 s phone (was 10.4-11.0), 1.64 s desktop (was 1.21); walk p95 17-33 ms,
+max 50-67 ms phone; the way in 0.54-0.58 s.
