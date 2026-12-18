@@ -775,6 +775,29 @@ ARCADE_JUNO_RAISE = (
     "lips to sip, her arm bent, the glass in front of her chin. Everything else stays exactly the same, pixel for pixel: "
     "her body, legs, boots, hair, the sofa, the room, the light."
 )
+# Phase 16: the train on the viaduct becomes a moving sprite, so the street needs the viaduct without it. The input is
+# the left part of street-mid.png scaled up 3x without smoothing.
+VIADUCT_EMPTY = (
+    "Edit the input image (dark night pixel art of a city across a canal, an elevated railway viaduct in front of the "
+    "buildings, a train standing on it on the left): remove the train completely and keep everything else. Where the "
+    "train was, show the empty elevated track: the same rails, the same low parapet and the same deck as on the right "
+    "of the viaduct, continued straight to the left edge, and behind them the dark buildings, their few lit amber "
+    "windows and the haze, continued as they are above and beside the train. Same camera, same framing, same pixel "
+    "grid and pixel size, same dark indigo, violet and magenta palette, same light; every building, sign, pillar, lamp "
+    "and reflection at exactly the same place. No train, no cars, no people, no readable words."
+)
+# The first edit left a pale haze band where the train stood; this one asks the rows there to match the rest.
+VIADUCT_EMPTY2 = VIADUCT_EMPTY + (
+    " Important: where the train was, the lower floors of the buildings right above the viaduct deck are exactly as "
+    "dark as the same floors further right in the image: dark indigo walls with only a few small lit windows. No fog, "
+    "no haze, no mist, no glow, no light band, no bright or blue strip along the track; the air above the deck is as "
+    "clear and dark as elsewhere."
+)
+STREET_MID_OBJECTS = (
+    "the train (the driver's cab and each passenger car on its own, windows lit amber as in the scene), a section of "
+    "the elevated viaduct with its pillar and lamps, each of the tall buildings with a neon billboard, two of the "
+    "plain dark buildings, the water towers on the roofs. Billboards show only simple shapes, no readable words."
+)
 # The scene-sprites rule (user, 2026-12-14): with every edit of a finished scene, also ask for the scene broken into
 # its objects, each apart on flat green, so later adds, removals and swaps are easy. slice.py --sheet cuts the result.
 SCENE_EXPLODE = (

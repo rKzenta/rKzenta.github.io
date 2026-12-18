@@ -21,6 +21,7 @@ Needs OPENAI_API_KEY in the environment. Raw results go to tools/art/out/ (not c
     python tools/art/generate.py walk-cycle(the passer-by's four walking frames, then slice.py --sheet and crowd.py)
     python tools/art/generate.py bar-sheets [bottles|tools|showpieces...] | bar-sheets final <sheet>=<v>...   (phase 11a sprite sheets, then slice.py --sheet)
     python tools/art/generate.py bottle-labels [band|vintage|etched|crest...]   (the bottles sheet with other label styles)
+    python tools/art/generate.py viaduct   (phase 16: the street's viaduct without its train, after train.py ref)
     python tools/art/generate.py explode <scene.png> <objects> <name>   (a scene as a sheet of its objects, then slice.py --sheet)
     python tools/art/generate.py brick  (tileable brick wall for the shelves)
     python tools/art/generate.py relight [railing|street|bar]   (the finals relit for the dark scenes)
@@ -450,6 +451,13 @@ def main(argv):
         # The passer-by in four frames (walk-cycle-0/1.png), the crowd sheet's two steps as references.
         edit([OUT / "crowd" / "crowd-5.png", OUT / "crowd" / "crowd-6.png"], prompts.WALK_CYCLE, "walk-cycle",
              size="1536x1024", background="opaque", n=2)
+    elif cmd == "viaduct":
+        # Phase 16: the viaduct of street-mid.png without its train (out/viaduct-empty-<i>.png), from the crop
+        # train.py ref writes; train.py plate puts it under the train.
+        # "viaduct [PROMPT_NAME]": VIADUCT_EMPTY2 asks for no haze where the train was (out/viaduct-empty2-<i>.png)
+        prompt = args[0] if args else "VIADUCT_EMPTY"
+        name = "viaduct-empty" + prompt.removeprefix("VIADUCT_EMPTY")
+        edit([OUT / "street-mid-crop.png"], getattr(prompts, prompt), name, size="2304x768", background="opaque", n=2)
     elif cmd == "explode":
         # The scene-sprites rule: a finished scene as a sheet of its objects on flat green (out/<name>.png), objects
         # from prompts (e.g. ARCADE_OBJECTS); cut it with slice.py --sheet.
