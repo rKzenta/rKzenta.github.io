@@ -35,6 +35,8 @@ const REST_MS = 140;
 /** After a transition the page stays held until the wheel is quiet this long, but no longer than `RELEASE_MAX_MS`. */
 const QUIET_MS = 120;
 const RELEASE_MAX_MS = 600;
+/** The transition's clock moves at most this much per frame. */
+const MAX_STEP_MS = 50;
 
 export function useEntrance(ref: RefObject<HTMLElement | null>, options: Options) {
   const opts = useRef(options);
@@ -104,9 +106,13 @@ export function useEntrance(ref: RefObject<HTMLElement | null>, options: Options
       lock();
       scrollToMark(during === "entering" ? opts.current.bar : opts.current.door);
       set(during);
-      const t0 = performance.now();
+      // its own clock, a frame at most MAX_STEP_MS ahead: a stalled frame holds the transition back instead of eating it
+      let ms = 0;
+      let last = performance.now();
       const tick = () => {
-        const ms = performance.now() - t0;
+        const now = performance.now();
+        ms += Math.min(now - last, MAX_STEP_MS);
+        last = now;
         if (ms < duration) {
           set(during, ms);
           anim = requestAnimationFrame(tick);

@@ -90,3 +90,21 @@ Live site (2026-12-17, GitHub Pages, HTTP/2, one run per profile), a repeat visi
 The revalidations cost more than expected, so the service worker is worth building (recommended, not yet decided by the
 user). Measure the same way afterwards.
 
+
+### The first way in (2026-12-18)
+
+The first entrance into the bar on a load stalled: the dissolve stuttered or was skipped, the bar just there. The whole
+bar (and the arcade) was mounted only 20vh before the door, so React put it up and its sprites were processed as the
+visitor arrived at the door, and the entrance's clock counted wall time, so a stall longer than the dissolve ate it.
+Now its clock moves at most 50 ms a frame, the bar is mounted on the first idle moment after the street shows and waits
+off the stage, the arcade's wall waits for an idle moment inside, and the first pictures are decoded while loading.
+
+`node tools/perf.ts phone entrance` (from the door straight in; the dissolve and the HUD take 500 ms):
+
+| | Before | After |
+|---|---|---|
+| Scroll to the door | 1.55-1.58 s, one frame of 1.36-1.67 s | 0.14 s |
+| Door to the bar | 1.02-1.13 s, frames of 120-620 ms | 0.53-0.60 s, one frame of 140-215 ms at its end |
+| Frames over 34 ms | 21-22 of 47-54 | 5-7 of 70-72 |
+
+First scene unchanged (10.4-11.0 s phone, 1.21 s desktop); walk p95 16.9 ms, bar settled 20 %, arcade 9 %.

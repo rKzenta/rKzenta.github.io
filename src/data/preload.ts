@@ -89,7 +89,9 @@ function load(src: string) {
   return new Promise<void>((done) => {
     const im = new Image();
     // a picture that fails must not keep the visitor out: the scene asks for it again
-    im.onload = im.onerror = () => done();
+    im.onerror = () => done();
+    // decoded now, so its first frame on screen doesn't pay for it
+    im.onload = () => im.decode().then(done, done);
     im.src = src;
     kept.push(im);
   });

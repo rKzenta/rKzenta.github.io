@@ -413,6 +413,24 @@ const barSceneStill = (
   </TipsyScene>
 );
 
+/** False until `delay` ms after mounting and then an idle moment (2 s at most), then true for good. */
+function useIdleOnce(delay: number) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let idle = 0;
+    const t = setTimeout(() => {
+      // Safari before 18.? has no idle callback
+      if (typeof requestIdleCallback !== "function") return setOn(true);
+      idle = requestIdleCallback(() => setOn(true), { timeout: 2000 });
+    }, delay);
+    return () => {
+      clearTimeout(t);
+      if (idle) cancelIdleCallback(idle);
+    };
+  }, [delay]);
+  return on;
+}
+
 function StoryStage() {
   const ref = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
@@ -488,6 +506,11 @@ function StoryStage() {
     [comeIn, doorLive],
   );
 
+  // Putting the bar up takes a slow phone a second and more, which would stall the way in if it waited for the door. It
+  // goes up once the street is on screen and the page is idle, and waits beside the stage until you near the door,
+  // where its rain, TV and screens see themselves off screen and stop.
+  const barUp = useIdleOnce(1200);
+
   if (reduced) {
     // No timeline: the street, then the bar with its HUD.
     return (
@@ -513,15 +536,20 @@ function StoryStage() {
   }
 
   const streetOn = dissolve < 1;
-  // the bar is put up under the street as you near the door, so its pictures are ready when it shows through
-  const barOn = phase !== "street" || y > T.door - 20;
+  // The bar moves in under the street as you near the door, so its pictures are painted when it shows through.
+  const barNear = phase !== "street" || y > T.door - 20;
   return (
     <section ref={ref} data-story="animated" className="relative" style={{ height: `${SECTION_VH}vh` }} aria-label="Outside the bar, then inside">
       {/* where the bar is: the target of #inside links */}
       <div id="inside" className="absolute" style={{ top: `${T.bar}vh` }} aria-hidden />
       <div className="sticky top-0 h-screen overflow-hidden bg-bg">
-        {barOn && (
-          <div className="absolute inset-0" inert={phase !== "bar"}>
+        {(barUp || barNear) && (
+          <div
+            className="absolute inset-0"
+            inert={phase !== "bar"}
+            aria-hidden={!barNear || undefined}
+            style={barNear ? undefined : { transform: "translateX(-200%)", visibility: "hidden" }}
+          >
             <GameFrame
               scene={phase === "bar" ? barSceneLive : barSceneStill}
               // she starts talking as the box comes up, not unseen

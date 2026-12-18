@@ -46,7 +46,7 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
 ## Layout
 
 - `src/boot.ts`: the entry. Puts up `src/loader/screen.ts` (a canvas skyline lighting up, its windows the progress, the
-  sign last; no React, no stylesheet), loads the app and `FIRST` (street and bar pictures, `src/data/preload.ts`),
+  sign last; no React, no stylesheet), loads and decodes (`img.decode()`) the app and `FIRST` (street and bar pictures, `src/data/preload.ts`),
   mounts the app under it (`main.tsx` `mount`), dithers the screen away, then loads `LATER` (arcade, counter view).
   15 s at most; nothing visible if it takes under 0.2 s; a reload restores the scroll (`bar.scroll`). `?loader` in dev
   slows it down to be seen. With `LATER` in, `probeLite` measures 2 s of frames to decide lite mode.
@@ -182,7 +182,10 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
       then a pause at the door (`T.door`; the door is a "come in" `Hotspot`, the hint under it a button);
     - into the bar and back out, played on their own clock (`useEntrance`, the `IN` / `OUT` times in ms): a dither
       dissolve straight into the full-screen bar, then the HUD (the dialog mounts with it, so her greeting types from
-      the start). The scroll only starts it: down from the door pause (4vh, or 30vh past the door without pausing) or a
+      the start). Its clock moves at most 50 ms a frame, so a stalled frame holds it back instead of skipping it. The bar
+      is put up ahead of it (`useIdleOnce`: 1.2 s after the street shows, at an idle moment; mounting it takes a slow
+      phone over a second) and waits beside the stage (`translateX(-200%)`, hidden, so its loops see themselves off
+      screen) until 20vh before the door, where it moves in under the street. The scroll only starts it: down from the door pause (4vh, or 30vh past the door without pausing) or a
       click on the door; up from the bar (`T.bar`, the end of the page) goes back to the door. The page is moved to
       where it ends as it begins and is locked (`overflow: hidden`) until it is over and the wheel is quiet, so it
       can't be left halfway; a jump straight to the bar (a link, a restored scroll) is there at once; an open panel,
@@ -286,7 +289,9 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
     `useDrinkUrl`, every drink bottom-centered in one `GLASS_W`x`GLASS_H` (28x36) box. `ProjectArt` and `GlassArt` use
     it; the kit's procedural `Cocktail` still draws spare glasses, the shots and the TV.
   - `Rooms`: the camera inside the bar. The rooms (`rooms.ts` `ROOMS`: the arcade, the bar) stand side by side on one
-    strip, each a `BW`x`BH` wall (the bar's box is `data-bar-wall`), only the current one not `inert`; the strip's
+    strip, each a `BW`x`BH` wall (the bar's box is `data-bar-wall`), only the current one not `inert`; the arcade's wall
+    is mounted only once you are inside and the page is idle, or at once when it is the room (drawing it costs a slow
+    phone a quarter of a second); the strip's
     `translate` is the room's slot, the look-around (`ROOM_VIEWS`, her in the bar, the middle elsewhere on desktop) and a
     peek. A fine pointer in the outer 8% of the screen peeks 2.5vw toward a neighbour and shows `◂ arcade` / `bar ▸`;
     the arrow, ←/→ (not from the dialog, a panel or a field) and a swipe turn: a 450 ms ease-in-out whip-pan with the
@@ -419,8 +424,10 @@ changes for the NeoDock copy, and updates this file. Decisions that bind all wor
 - `tools/vite-art.ts` (Vite plugin): the WebP pictures (needs `sharp`; a picture's pixels are compared, the build fails
   if they differ; cached in `node_modules/.cache/art`, which the deploy workflow keeps), `avatar.png` kept as is;
   `virtual:art` exports their sizes for the loader.
-- `node tools/perf.ts [desktop|phone] [closeup]` after `npm run build` (`closeup`: only the three counter close-ups,
-  each way in and out, with frames over 34 ms and long animation frames): bytes, time to the first scene, frame times and main
+- `node tools/perf.ts [desktop|phone] [closeup|entrance]` after `npm run build` (`closeup`: only the three counter
+  close-ups, each way in and out, with frames over 34 ms and long animation frames; `entrance`: the first way into the
+  bar on a fresh load, from the door straight in, with how long it took and the long frames over 100 ms and their
+  scripts, readable after `npx vite build --minify false`): bytes, time to the first scene, frame times and main
   thread load in a visible Chrome. Numbers in [`docs/roadmap/20-loading-performance.md`](docs/roadmap/20-loading-performance.md).
 
 ## Project stats (`tools/stats.ts`)

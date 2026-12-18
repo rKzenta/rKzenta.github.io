@@ -58,6 +58,22 @@ export const Rooms = memo(function Rooms({ live, bar }: { live: boolean; bar: Re
   const [vw, vh] = useViewport();
   const narrow = isNarrow(vw, vh);
   const [peek, setPeek] = useState<-1 | 0 | 1>(0);
+  // The arcade is put up once you are inside and the page is idle (or at once if it is where you are): drawing its wall
+  // takes a slow phone a quarter of a second, which must not land on the way in.
+  const [arcadeOn, setArcadeOn] = useState(false);
+  useEffect(() => {
+    if (arcadeOn) return;
+    if (room !== "bar") return setArcadeOn(true);
+    if (!live) return;
+    const on = () => setArcadeOn(true);
+    // Safari before 18.? has no idle callback
+    if (typeof requestIdleCallback !== "function") {
+      const t = setTimeout(on, 1000);
+      return () => clearTimeout(t);
+    }
+    const id = requestIdleCallback(on, { timeout: 2500 });
+    return () => cancelIdleCallback(id);
+  }, [arcadeOn, room, live]);
   const fine = typeof matchMedia === "function" && matchMedia("(pointer: fine)").matches;
 
   // A room change starts a pan from the room shown before (state derived while rendering, so the first frame of the
@@ -211,7 +227,7 @@ export const Rooms = memo(function Rooms({ live, bar }: { live: boolean; bar: Re
               aria-hidden={r !== room}
               {...(r === "bar" ? { "data-bar-wall": "" } : {})}
             >
-              {r === "bar" ? bar : <ArcadeWall live={live && room === "arcade"} />}
+              {r === "bar" ? bar : arcadeOn && <ArcadeWall live={live && room === "arcade"} />}
             </div>
           ))}
         </div>
