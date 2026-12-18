@@ -1,0 +1,19 @@
+# Boot and loading screen
+
+Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
+
+`src/boot.ts`: the entry. Puts up `src/loader/screen.ts` (the street's opening shot: the dark left of the street
+where only the viaduct goes on (its tile), the train standing on it in the middle of the screen (`trainPlace.ts`
+`trainRect` / `tailRect`, then the street's own elements measured): its windows light up car by car as the progress,
+a phone from the first one on screen, the destination board and headlights last, a 0.55 s beat lit; no React, no
+stylesheet), loads
+and decodes (`img.decode()`) the app and `FIRST` (street and bar pictures, `src/data/preload.ts`),
+mounts the app under it (`main.tsx` `mount`; the last 10% stands for it) and waits for the bar to be up
+(`src/ready.ts` `whenBarReady`, called by `BarWall` two frames and an idle moment after it mounts, so the work its
+pictures queue on load is done; 3 s at most). A page that opens on the street (no hash, no restored scroll) holds the
+street in the opening shot under the screen (`holdTrain`), the screen is taken away (the same picture) and the
+opening move starts (`departTrain`); otherwise the screen's train rolls off to the right and the screen dithers away.
+Then it loads `LATER`
+(arcade, counter view).
+15 s at most; nothing visible if it takes under 0.2 s; a reload restores the scroll (`bar.scroll`). `?loader` in dev
+slows it down to be seen. With `LATER` in, `probeLite` measures 2 s of frames to decide lite mode.

@@ -55,7 +55,7 @@ Phases 06 and 07 can run in parallel with 04/05 (different files). Phase 09c (th
 variants for each idea before anything is built.
 
 ## How to start a session
-"Read `docs/roadmap/README.md` and `docs/roadmap/NN-*.md`, then the repo's `CLAUDE.md`, and implement phase NN." Each session ends with: `npm run build`, a check in the browser (desktop + phone width + reduced motion), an updated `CLAUDE.md` (layout/conventions it changed), a ticked checklist in the phase file and its Status above (`todo` → `in progress` → `done`). Shared kit rule: `src/bar/` is the source of truth that `NeoDock/site/src/bar/` copies; note kit changes for syncing in the log below.
+"Read `docs/roadmap/README.md` and `docs/roadmap/NN-*.md`, then the repo's `CLAUDE.md`, and implement phase NN." Each session ends with: `npm run build`, a check in the browser (desktop + phone width + reduced motion), an updated `CLAUDE.md` or `docs/claude/` note (layout/conventions it changed), a ticked checklist in the phase file and its Status above (`todo` → `in progress` → `done`). Shared kit rule: `src/bar/` is the source of truth that `NeoDock/site/src/bar/` copies; note kit changes for syncing in the log below.
 
 ## Kit sync log
 Files added or changed in `src/bar/` that `NeoDock/site/src/bar/` doesn't have yet. Add a line when a phase
