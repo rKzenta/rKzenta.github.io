@@ -1,0 +1,281 @@
+/* The quick read (`cv/index.html`): the bar's palette and pixel font for headings, plain readable text for the rest.
+   Printing gives a plain CV: black on white, no art. */
+/* The bar's theme for its values only (`--theme(... inline)`): none of the site's utilities come along. */
+@reference "../bar/bar.css";
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: --theme(--color-text inline);
+  background: --theme(--color-bg inline);
+}
+
+#cv a {
+  color: --theme(--color-lilac-2 inline);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+}
+#cv a:hover {
+  color: --theme(--color-hot inline);
+}
+
+.cv-street {
+  position: relative;
+  height: clamp(96px, 22vw, 192px);
+  overflow: hidden;
+  background: linear-gradient(#05030c, #140a26 60%, #1d0f33);
+}
+.cv-street img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 30% 70%;
+  image-rendering: pixelated;
+}
+.cv-street::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 40%, --theme(--color-bg inline));
+}
+
+.cv-body {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 0 1.25rem 3rem;
+}
+
+#cv h1,
+#cv h2,
+#cv h3 {
+  font-family: --theme(--font-pixel inline);
+  font-weight: 400;
+  line-height: 1.2;
+  margin: 0;
+}
+#cv h1 {
+  font-size: clamp(1.5rem, 6vw, 2.25rem);
+  color: --theme(--color-hot inline);
+}
+#cv h2 {
+  margin: 2.5rem 0 1rem;
+  font-size: 1.25rem;
+  color: --theme(--color-pink inline);
+  border-bottom: 2px solid --theme(--color-edge-2 inline);
+  padding-bottom: 0.35rem;
+}
+#cv h3 {
+  font-size: 1rem;
+  color: --theme(--color-lilac-2 inline);
+}
+#cv p {
+  margin: 0.4rem 0;
+}
+
+.cv-header {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+  margin-top: -2.5rem;
+  position: relative;
+}
+.cv-avatar {
+  width: 96px;
+  height: 96px;
+  flex: none;
+  border: 2px solid --theme(--color-violet inline);
+  background: --theme(--color-panel inline);
+}
+.cv-handle {
+  font-family: --theme(--font-pixel inline);
+  color: --theme(--color-pink inline);
+}
+.cv-role {
+  font-weight: 600;
+}
+
+.cv-small {
+  font-family: --theme(--font-mono inline);
+  font-size: 0.8rem;
+  /* the bar's dim, lifted a little: small text on the panels keeps a 4.5:1 contrast */
+  color: color-mix(in srgb, --theme(--color-dim inline), #fff 12%);
+}
+.cv-label {
+  font-family: --theme(--font-mono inline);
+  font-size: 0.8rem;
+  /* the bar's dim, lifted a little: small text on the panels keeps a 4.5:1 contrast */
+  color: color-mix(in srgb, --theme(--color-dim inline), #fff 12%);
+  margin-right: 0.35rem;
+}
+.cv-lead {
+  font-weight: 600;
+}
+.cv-meta {
+  font-size: 0.95rem;
+}
+
+.cv-come {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin-top: 1.5rem;
+}
+#cv .cv-come a,
+#cv .cv-footer a {
+  font-family: --theme(--font-pixel inline);
+  color: --theme(--color-amber inline);
+  text-decoration: none;
+}
+
+.cv-project {
+  display: flex;
+  gap: 1.25rem;
+  align-items: flex-start;
+  padding: 1rem;
+  border: 2px solid --theme(--color-edge inline);
+  background: --theme(--color-panel inline);
+}
+.cv-project > div {
+  flex: 1;
+  min-width: 0;
+}
+.cv-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.75rem !important;
+}
+.cv-drink {
+  flex: none;
+  width: 6.5rem;
+  text-align: center;
+  font-size: 0.85rem;
+}
+.cv-drink img {
+  width: 56px;
+  height: 72px;
+  object-fit: contain;
+  object-position: center bottom;
+  image-rendering: pixelated;
+}
+
+.cv-group ul {
+  list-style: none;
+  margin: 0.5rem 0 1.5rem;
+  padding: 0;
+}
+.cv-group li {
+  margin-bottom: 0.75rem;
+}
+.cv-level {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.4rem;
+  font-family: --theme(--font-mono inline);
+  font-size: 0.75rem;
+  border: 1px solid currentColor;
+}
+.cv-core {
+  color: --theme(--color-pink inline);
+}
+.cv-strong {
+  color: --theme(--color-amber inline);
+}
+.cv-working {
+  color: --theme(--color-lilac-2 inline);
+}
+
+.cv-contacts {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.cv-footer {
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 2px solid --theme(--color-edge inline);
+}
+
+@media (max-width: 32rem) {
+  .cv-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+  .cv-project {
+    flex-direction: column-reverse;
+  }
+  .cv-drink {
+    width: auto;
+    display: flex;
+    align-items: flex-end;
+    gap: 0.75rem;
+    text-align: left;
+  }
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+  .cv-street,
+  .cv-drink,
+  .cv-come,
+  .cv-footer,
+  .cv-abv,
+  .cv-avatar {
+    display: none !important;
+  }
+  .cv-body {
+    max-width: none;
+    padding: 0;
+  }
+  .cv-header {
+    margin-top: 0;
+  }
+  #cv,
+  #cv h1,
+  #cv h2,
+  #cv h3,
+  #cv a,
+  .cv-handle,
+  .cv-small,
+  .cv-label,
+  .cv-level {
+    color: #000 !important;
+  }
+  #cv h2 {
+    margin-top: 1.25rem;
+    border-color: #000;
+  }
+  #cv a {
+    text-decoration: none;
+  }
+  .cv-links a::after {
+    content: " (" attr(href) ")";
+    font-size: 0.85em;
+  }
+  .cv-project {
+    border: 0;
+    padding: 0;
+    background: none;
+  }
+  .cv-project,
+  .cv-group li {
+    break-inside: avoid;
+  }
+}

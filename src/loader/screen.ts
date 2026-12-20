@@ -87,14 +87,23 @@ export function loadingScreen() {
     for (const [name, l] of Object.entries(layers)) place(l.c, at[name], seen && tiled);
     place(canvas, rect, seen && !!art);
   };
+  // for those who won't wait for the train: the quick read (`/cv/`), beside the progress bar rather than in it (a
+  // progress bar's content is hidden from assistive tech), shown with the picture
+  const quick = document.createElement("a");
+  quick.href = "/cv/";
+  quick.textContent = "quick read \u25b8";
+  quick.style.cssText =
+    "position:fixed;right:16px;bottom:16px;z-index:101;padding:6px 10px;font:12px/1 monospace;color:#fde68a;" +
+    "background:#05030ccc;border:1px solid #3a2352;text-decoration:none;visibility:hidden";
   fit();
   addEventListener("resize", fit);
   const reveal = setTimeout(() => {
     seen = true;
+    quick.style.visibility = "visible";
     fit();
   }, 200);
   root.append(layers.far.c, layers.near.c, layers.mid.c, layers.fog.c, layers.cityfog.c, canvas);
-  document.body.append(root);
+  document.body.append(root, quick);
   drawCityFog(layers.cityfog.c.getContext("2d")!, vw, vh);
   drawSkyline(layers.far.c.getContext("2d")!, layers.far.s, false);
   drawSkyline(layers.near.c.getContext("2d")!, layers.near.s, true);
@@ -193,6 +202,7 @@ export function loadingScreen() {
       clearInterval(loop);
       removeEventListener("resize", fit);
       root.remove();
+      quick.remove();
     },
   };
 }

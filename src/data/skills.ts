@@ -145,6 +145,27 @@ export function strength(abv: number): { drink: string; meaning: string } {
   return { drink: "cask strength", meaning: "a foundation: everything else stands on it" };
 }
 
+/** A strength in plain words, for the quick read (`src/cv/`): the top shelf is core, frameworks and up strong. */
+export function skillLevel(abv: number): "core" | "strong" | "working" {
+  return abv >= 40 ? "core" : abv >= 18 ? "strong" : "working";
+}
+
+/** The categories' headings in plain words, in reading order. */
+export const CATEGORY_TITLE: Record<SkillCategory, string> = {
+  language: "Languages",
+  platform: "Platforms",
+  framework: "Frameworks",
+  domain: "Areas",
+  library: "Libraries",
+  tool: "Tools",
+};
+
+/** The skills by category (`CATEGORY_TITLE` order), each group strongest first; empty groups left out. */
+export const skillGroups = () =>
+  (Object.keys(CATEGORY_TITLE) as SkillCategory[])
+    .map((category) => ({ category, title: CATEGORY_TITLE[category], list: skills.filter((s) => s.category === category).sort((a, b) => b.abv - a.abv) }))
+    .filter((g) => g.list.length);
+
 /** The strength scale, weakest first, for the legend. */
 export const STRENGTHS = [5, 12, 25, 42, 60].map((abv) => ({ abv, ...strength(abv) }));
 

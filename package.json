@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && vite build --ssr src/cv/render.tsx --outDir node_modules/.cache/cv --emptyOutDir && node tools/prerender.ts",
     "preview": "vite preview"
   },
   "dependencies": {

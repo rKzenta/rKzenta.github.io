@@ -3,7 +3,8 @@ import { useMixer } from "../bar/audio/useMixer";
 import { ditherStyle } from "../bar/DitherDissolve";
 import { setLite, useLite, useLiteSetting } from "../bar/lite";
 import { GameFrame } from "../bar/GameFrame";
-import { Hotspot } from "../bar/Hotspot";
+import { Hotspot, placeAll } from "../bar/Hotspot";
+import { bindRevealKeys, setReveal, useReveal } from "../bar/reveal";
 import { Glow } from "../bar/Glow";
 import { Jukebox } from "../bar/Jukebox";
 import { NamePlate } from "../bar/NamePlate";
@@ -23,10 +24,10 @@ import { barBack, barWall, street } from "../data/scenes";
 import { MID_DROP, PARALLAX, STREET_ZOOM } from "../data/trainPlace";
 import { CityFog, DarkMid, DarkSkyline, OpeningFade, OpeningShift, OpeningZoom, useEdgeMask, useOpening } from "./Opening";
 import { Train, useTrainSound } from "./Train";
-import { BackBar, CardHolder, MenuBooklet, WallLights } from "./BackBar";
+import { BackBar, CardHolder, MenuBooklet, WallLights, WindowWall } from "./BackBar";
 import { BarHub, poseSprite, useHub } from "./BarHub";
 import { BarPanels } from "./BarPanels";
-import { BartenderDialog } from "./BartenderDialog";
+import { BartenderDialog, isFirstVisit } from "./BartenderDialog";
 import { CounterTop } from "./CounterTop";
 import { Outside } from "./Outside";
 import { Passerby } from "./Passerby";
@@ -176,9 +177,18 @@ const StreetScene = memo(function StreetScene({ q, standalone = false, onIn, chi
             style={{ opacity: 1 - span(q, 0, 32) }}
           >
             <p className="font-pixel text-sm text-lilac-2">{profile.name}</p>
-            <h1 className="mt-2 font-pixel text-3xl leading-tight neon-text sm:text-5xl">{profile.handle}</h1>
+            {/* the page's one h1 is the summary's (`SiteSummary`) */}
+            <p className="mt-2 font-pixel text-3xl leading-tight neon-text sm:text-5xl">{profile.handle}</p>
             <p className="mt-3 font-mono text-sm text-text sm:text-base">{profile.role}</p>
             <p className="mt-1 font-mono text-xs text-dim">owner of the bar · on GitHub since {profile.since}</p>
+            {/* the plain page for those who won't walk in (roadmap phase 11c); clickable only while the block shows */}
+            <a
+              href="/cv/"
+              tabIndex={q < 16 ? 0 : -1}
+              className={`mt-3 inline-block font-pixel text-xs text-amber [text-shadow:0_1px_0_#000] hover:text-hot ${q < 16 ? "pointer-events-auto" : "pointer-events-none"}`}
+            >
+              quick read ▸
+            </a>
           </div>
           <div
             className="absolute bottom-6 left-1/2 -translate-x-1/2 font-pixel text-xs text-lilac-2 animate-bob [text-shadow:0_1px_0_#000]"
@@ -227,7 +237,7 @@ const Bartender = memo(function Bartender({ live }: { live: boolean }) {
   const pose = poseSprite(hubPose);
   return (
     <>
-      <Hotspot rect={HER} label="Talk to her" onClick={() => say(MORE)} live={live} className="peer" />
+      <Hotspot rect={HER} label="Talk to her" onClick={() => say(MORE)} live={live} className="peer" data-key="" />
       <PoseSprite
         poses={poseArt}
         pose={pose}
@@ -302,13 +312,16 @@ export const BarWall = memo(function BarWall({ live }: { live: boolean }) {
       {/* dim the room a little more; the lights below are blended on top, so they still read */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_55%_40%,transparent_35%,rgba(5,2,12,0.5))]" />
       <Glow spots={barBack.glows} />
-      <BackBar live={live} />
+      {/* in reading order for the keyboard: the wall left to right (window, her, the cabinet, TV and board), then the
+          counter left to right (the menu, what she served, the cards) */}
+      <WindowWall live={live} />
       <Bartender live={live} />
+      <BackBar live={live} />
       {/* the counter is the nearest thing: it runs a little ahead of the wall in a whip-pan */}
       <img draggable={false} src="/art/bar-counter.png" alt="" data-whip-lead className="pixelated pointer-events-none absolute bottom-0 left-0 w-full" />
+      <MenuBooklet live={live} />
       <CounterTop live={live} />
       <CardHolder live={live} />
-      <MenuBooklet live={live} />
       <div className="scanlines pointer-events-none absolute inset-0" />
     </>
   );
@@ -471,6 +484,52 @@ const barSceneStill = (
   </TipsyScene>
 );
 
+/** When the first-visit pulse starts after the HUD is up (her greeting is being typed), and how long it lasts. */
+const PULSE_AT = 1200;
+const PULSE_MS = 2400;
+let pulsed = false;
+
+/**
+ * The guides to the room while the bar's HUD is up (roadmap phase 11b): on the first visit its hotspots flash once;
+ * held Space or `?` reveals every hotspot (`reveal.ts`), laid out again as the room, the screen or the camera changes.
+ */
+function useBarGuides(active: boolean, room: string) {
+  const revealed = useReveal();
+  useEffect(() => {
+    if (!active) return;
+    return bindRevealKeys();
+  }, [active]);
+  useEffect(() => {
+    if (!active || pulsed || !isFirstVisit()) return;
+    const html = document.documentElement;
+    const start = setTimeout(() => {
+      pulsed = true;
+      html.toggleAttribute("data-pulse", true);
+    }, PULSE_AT);
+    const stop = setTimeout(() => html.removeAttribute("data-pulse"), PULSE_AT + PULSE_MS);
+    return () => {
+      clearTimeout(start);
+      clearTimeout(stop);
+      html.removeAttribute("data-pulse");
+    };
+  }, [active]);
+  useEffect(() => {
+    placeAll();
+    if (!revealed) return;
+    // the camera may still be turning (450 ms) or a panel opening: lay them out again once it has settled
+    const later = setTimeout(placeAll, 500);
+    // a phone's look-around moves the camera inside the room: keep up with it
+    const every = setInterval(placeAll, 700);
+    addEventListener("resize", placeAll);
+    return () => {
+      clearTimeout(later);
+      clearInterval(every);
+      removeEventListener("resize", placeAll);
+    };
+  }, [revealed, room]);
+  return revealed;
+}
+
 function StoryStage() {
   const ref = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
@@ -494,6 +553,7 @@ function StoryStage() {
     phase === "entering" ? span(ms, ...IN.dissolve) : phase === "leaving" ? 1 - span(ms, ...OUT.dissolve) : phase === "bar" ? 1 : 0;
   const hud =
     reduced || phase === "bar" ? 1 : phase === "entering" ? span(ms, ...IN.hud) : phase === "leaving" ? 1 - span(ms, ...OUT.hud) : 0;
+  const revealed = useBarGuides((reduced || phase === "bar") && !out && !open && !label, room);
 
   // The rain is heard muffled once inside, more so with the blinds down; not at all after a blackout, out in it.
   const inside = reduced ? 1 : Math.round(dissolve * 10) / 10;
@@ -563,6 +623,8 @@ function StoryStage() {
             panel={panel}
             hidden={uiHidden}
             onHidden={setUiHidden}
+            revealed={revealed}
+            onReveal={setReveal}
             dialogMode={talk}
             onDialogMode={setTalk}
           />
@@ -596,6 +658,8 @@ function StoryStage() {
             hud={hud}
             hidden={uiHidden}
             onHidden={setUiHidden}
+            revealed={revealed}
+            onReveal={setReveal}
             dialogMode={talk}
             onDialogMode={setTalk}
           />

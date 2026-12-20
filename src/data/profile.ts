@@ -6,6 +6,11 @@ export const profile = {
   jp: "ゼンタ ・ ネオン",
   github: "https://github.com/rKzenta",
   since: 2019,
+  /** The quick read's About (`src/cv/`): plain words, third person like the rest of the site. */
+  about: [
+    "Alex Semachkin (rKzenta) is a developer from Ukraine who builds native software for Windows, mostly in C# on .NET, with C++ and Win32 underneath when a tool has to start fast or reach deep into the system.",
+    "The main project is NeoDock, a dock launcher for Windows shipped as a single NativeAOT binary. Around it: shell extensions for Explorer, desktop apps in WPF, Avalonia and WinForms, web backends on ASP.NET Core, and applied cryptography on the side.",
+  ],
 };
 
 /**

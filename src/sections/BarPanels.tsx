@@ -51,6 +51,8 @@ export function BarPanels() {
       const playing = h.match(GAME)?.[1];
       const arcadeGame = playing ? gameById(decodeURIComponent(playing)) : undefined;
       const arcade = h === HASH.arcade || !!arcadeGame;
+      // `#inside` alone (the quick read's "come in", the summary's skip link) only goes to the bar
+      if (h === "#inside") return document.getElementById("inside")?.scrollIntoView({ behavior: "instant", block: "start" });
       if (!project && !skill && !kind && !arcade) return;
       document.getElementById("inside")?.scrollIntoView({ behavior: "instant", block: "start" });
       if (skill) openLabel(skill.id);
