@@ -54,7 +54,8 @@ when you change that area (no `@` imports: they would load every file).
   CSS theme, pixel font, dialogs, `PoseSprite`, tags, cocktails and bottles, rain, TV, `GameFrame`, `Hotspot`,
   `SceneLayer`, the arcade kit, audio.
 - [`scenes.md`](docs/claude/scenes.md): `src/sections/`, the page: the street and the train, the entrance, the bar
-  hub and its order flow, the counter close-ups, rooms and the arcade, blackout, panels and hashes, her dialog.
+  hub and its order flow, the counter close-ups, rooms and the arcade, blackout, panels and hashes, her dialog, and
+  the quick read (`/cv/`, a second page prerendered from the same data).
 - [`data.md`](docs/claude/data.md): `src/data/` (profile, dialog script, skills, projects, popularity, scene
   measurements, generated art modules) and `src/dev/`.
 - [`assets.md`](docs/claude/assets.md): `public/art/`, what each served picture is and the 2x sprite rule.

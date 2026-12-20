@@ -40,7 +40,8 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 24 | [24-phone-loading-train.md](24-phone-loading-train.md) | the loading train jumps and is cropped on a phone after ~1 s | 16 | todo |
 | 25 | [25-quick-loads.md](25-quick-loads.md) | first visit keeps the opening, fast later loads lay the street over the screen (discuss first) | 16, 24 | todo |
 | 14 | [14-last-call-v2.md](14-last-call-v2.md) | the shot game on the counter view | 13, 21 | done (by 21) |
-| 11b | [11b-ux-pass.md](11b-ux-pass.md) | #13 (principles apply from phase 03 on; final pass here) | 11, 14 | todo |
+| 11b | [11b-ux-pass.md](11b-ux-pass.md) | #13 (principles apply from phase 03 on; final pass here) | 11, 14 | done (the human test and Lighthouse left) |
+| 11c | [11c-quick-read.md](11c-quick-read.md) | a static quick-read page for recruiters (`/cv/`), from the bar's data | 11b | done |
 | 16 | [16-train.md](16-train.md) | a train on the viaduct, in the street and the bar window, with sound; the loading screen is the train | 10 | done |
 | 17 | [17-arcade-review.md](17-arcade-review.md) | why the arcade feels wrong next to the bar (discuss first) | 10 | done |
 | 18 | [18-framed-screen.md](18-framed-screen.md) | idea: the scene in a framed window with panels around it (discuss first) | 11 | todo |
@@ -50,7 +51,7 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 
 The rows are in the order of work, not by number (user decision, 2026-12-15): after 11 come 13, 14, 11b, 16, 17, 18,
 09c, 12; 15 was not placed yet and stands last until the user decides. Phases 19-23 were added before 14 (user
-decision, 2026-12-17). Phases 24 and 25 (loading fixes) follow 23 (user, 2026-12-20).
+decision, 2026-12-17). 11c follows 11b (user decision, 2026-12-20). Phases 24 and 25 (loading fixes) follow 23 (user, 2026-12-20).
 
 Phases 06 and 07 can run in parallel with 04/05 (different files). Phase 09c (the right room) is deferred until after 18
 (user decision, 2026-12-14): a whole new room costs more image API calls than the budget allows for now. Phase 15 starts with a discussion that compares
@@ -132,6 +133,10 @@ touches the kit; remove it once copied. Planned: `PixelWeather` (12).
 - `GameFrame.tsx`: `data-frame` on the bevel frame (phase 21, phone pass).
 - `audio/train.ts` (new): a train going by, `passBy({seconds, pan, level, clacks, horn})`; `audio/rain.ts`:
   `Rain.outside`, the muffle's input for other street sounds; `audio/useMixer.ts`: `passBy` (phase 16).
+- `reveal.ts` (new): the hotspot reveal store, registry and keys; `Hotspot.tsx`: registers itself, `placeAll`,
+  `data-hotspot-ui`, `placeTag` takes obstacles; `GameFrame.tsx`: `revealed` / `onReveal` (`?` button), the HUD before
+  the scene in the DOM (`z-20`, the scene in an `isolate` box, the frame `z-10`); `bar.css`: the reveal's
+  `data-revealed` / `data-untagged` rules and the first visit's `hotspot-pulse` (phase 11b).
 
 ## References to look at (Pinterest / games)
 VA-11 Hall-A, Coffee Talk (bar + VN dialog), Necrobarista, Kathy Rain / Gemini Rue / Blackwell (2D point-and-click room changes and hotspot reveal), Thimbleweed Park (verb-free hotspots, edge exits). Pinterest searches: "pixel art bar interior", "pixel art arcade corner", "pixel liquor shelf", "pixel art chalkboard menu", "cyberpunk bar pixel crowd silhouettes", "pixel art snow street night".

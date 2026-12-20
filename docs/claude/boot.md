@@ -15,5 +15,7 @@ street in the opening shot under the screen (`holdTrain`), the screen is taken a
 opening move starts (`departTrain`); otherwise the screen's train rolls off to the right and the screen dithers away.
 Then it loads `LATER`
 (arcade, counter view).
+A "quick read ▸" link to `/cv/` stands in the bottom right corner while the screen is up (a sibling of the
+progress bar, not in it, shown with the picture, removed with the screen).
 15 s at most; nothing visible if it takes under 0.2 s; a reload restores the scroll (`bar.scroll`). `?loader` in dev
 slows it down to be seen. With `LATER` in, `probeLite` measures 2 s of frames to decide lite mode.

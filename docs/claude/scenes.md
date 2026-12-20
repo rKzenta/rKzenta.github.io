@@ -67,7 +67,8 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
     the display shelf behind her (`barBack.display.slots`): the house signatures (`Project.pinned`) first as
     their show cocktails (`Project.showpiece`, a sprite of `SHOWPIECES_ART`; a decanter, `decanterOf`, without one),
     which stay on the shelf when ordered (only a decanter has a pulsing light behind it), then the other projects' glasses (set down on the
-    plank by their `footPad`), the remaining show cocktails as decor (no hotspot) in the rest, the window blinds (venetian slats
+    plank by their `footPad`), the remaining show cocktails as decor in the rest (`ShowDecor`: a lift and outline on hover, "<name> · decor",
+    a click gets her `decor:<id>` line), the window blinds (venetian slats
     on a canvas in wall pixels; three states cycled by a click, half → down → up, saved in `bar.blinds`; each a pose
     `{drop, tilt}` animated on rAF: lowering moves the rail then turns the slats, raising the reverse, a 1 px sway at
     the stop; down muffles the rain more; the composed wall's alpha (`composeLayers`) is cut out of the slats, so the
@@ -106,6 +107,30 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
     drawer and panels are not, so the drinks never touch them.
 
   Under reduced motion: two static screens, the street and the bar with its HUD.
+
+  The bar's guides (phase 11b, `useBarGuides` in `Story.tsx`, while the bar's HUD is up and no panel is open): on the
+  first visit (`isFirstVisit()`, `bar.visits` was 0) `data-pulse` on `<html>` for 2.4 s from 1.2 s in, once a load, the
+  bar's hotspots flashing their brackets; held Space, `?` or the HUD's `?` reveal every hotspot (`reveal.ts`), laid
+  out again on resize, a room turn and every 0.7 s (a phone's look-around). `BarWall`'s children are in reading order
+  for the keyboard: `WindowWall` (blinds, jukebox), her, `BackBar` (top shelf, display shelf, bottom shelf, bar tools,
+  TV, board), the counter, `MenuBooklet`, `CounterTop`, `CardHolder`; the HUD comes before all of it (`GameFrame`).
+- `SiteSummary` (first in `<main>`, `sr-only`): the page's one `<h1>` (name, handle, role), a sentence on what the bar
+  is, the projects (tagline, description, page, repo, `#drink/<slug>`), the skills by category with what their
+  strength means, the contacts and "Skip to the bar" (`#inside`), from the data modules; for screen readers and search
+  engines, with a link to the quick read (`/cv/`). The street's visible title is a `<p>`; under it a "quick read ▸"
+  link to `/cv/` (clickable and focusable only while the title shows, `q < 16`). `index.html` has the `Person` JSON-LD
+  (by hand) and the OG tags with `/og.png` (1200x630, `tools/og.ts`). `BarPanels` jumps to the bar on a fresh load for
+  `#inside` alone too (the browser looks for the anchor before the page is rendered).
+- The quick read (phase 11c), a second page at `/cv/` (`cv/index.html`, `src/cv/`): the site in one plain page for
+  those who won't walk in. `CvPage` (pure, no hooks) renders the header (avatar, name, handle, role, since), "come in
+  ▸" (`/#inside`), `profile.about`, the projects in `sortProjects("popular", {})` order (tagline, description, skills
+  used, stars and downloads, page / source / latest release, the drink as a small aside), the skills by
+  `skillGroups()` with `skillLevel` (core / strong / working) and the bar's strength in small print, and the contacts.
+  It is prerendered at build time (`src/cv/render.tsx`, `tools/prerender.ts`), so it reads with scripts off;
+  `client.ts` only pours each drink into its empty glass (`drinkDraw.ts` `drinkUrl`, no React) and, in dev, renders
+  the page itself. `cv.css` takes the bar's theme values by `@reference` and `--theme(... inline)` (none of the site's
+  utilities), pixel font for headings only, and `@media print` gives a black-on-white CV of two pages. Text there is
+  selectable (no `#root`).
 - `closeup/`: the counter close-ups (phase 21), each a panel over the bar that is the bar itself seen close up.
   `CloseUpModal` (`scene` card / menu / shots) is a full-screen clear `BarModal` (`clear`: transparent; `onLeave`: ✕
   and Esc ask the content to leave, which plays its exit and only then closes the panel, or goes on to an order) whose

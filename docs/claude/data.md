@@ -2,9 +2,11 @@
 
 Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
 
-`src/data/`: `profile.ts` (the owner's texts, `bartender` (her name and the dialog's aside), and `contacts` for the
+`src/data/`: `profile.ts` (the owner's texts, `about` the quick read's third-person About, `bartender` (her name and the dialog's aside), and `contacts` for the
 owner's business card), `dialog.ts` (the bartender's script: `greetingLine` by local hour, localStorage
-`bar.visits` and tipsy tier, a first visit hears whose bar it is; `bartenderScript` with the branches: the root always offers "What's on the menu?"
+`bar.visits` and tipsy tier, a first visit hears whose bar it is and (`firstVisit`) where the menu, the bottles and the
+board are, and that Space shows everything; `DECOR` her lines on the show cocktails no project is served as
+(`decor:<id>` nodes, `decorName`); `bartenderScript` with the branches: the root always offers "What's on the menu?"
 (projects), "What do you pour?" (skills), "Who are you?" (her), "Who owns this place?" (`owner`: the about path),
 "How do I reach the owner?" (contacts), music while it is off and
 "Just a drink" (which leads on to "Last call?", the shot game); per project `served:<slug>` (lines
@@ -18,7 +20,8 @@ effect line; actions `music`/`github`/`drink`/`water`/`double`/`projects`/`board
 (play Memory Leak); a drink is poured by the
 reply that leads to the `drink` node, since a node with choices fires no action of its own), `skills.ts` (the
 skills as bottles: `Skill {id, name, category, abv, note, line?, since?, bottle?}`; ABV 4..70 is how fundamental it
-is, `strength(abv)` the drink and meaning, `bottleOf` the procedural bottle (shape by ABV, label color by category), `shelves` the
+is, `strength(abv)` the drink and meaning, `skillLevel(abv)` the quick read's plain level (core ≥ 40, strong ≥ 18,
+working), `CATEGORY_TITLE` and `skillGroups()` the skills by category, strongest first (`SiteSummary`, `/cv/`), `bottleOf` the procedural bottle (shape by ABV, label color by category), `shelves` the
 two cabinet shelves, `projectsWith(id)`, `cocktailAbv(p)` the mean of the ingredients' ABVs with the base counted
 twice; `dose(abv, glass)` how hard a drink hits (strength × the glass's volume), `projectDose`, `HOUSE_POUR`, `SHOT`; `barTools` the dev tools as bar tools), `projects.ts` (`ingredients` are skill ids, base first; `pinned`
 makes a house signature, `showpiece` its show cocktail, `decanter` its look without one, `stories` her lore lines, `effect` its signature effect), `stories.ts` (generic `orderLines` by
@@ -45,4 +48,5 @@ atlas and every prop's place; never edit), `rooms.ts` (`ROOMS`, `ROOM_VIEWS`, `E
 `sprites.py`: `BOTTLES_ART` by skill id, `TOOLS_ART`, `SHOWPIECES_ART`; never edit).
 
 `src/dev/SpritePreview.tsx`: dev only, `?sprites`: every sprite bottle, tool and show cocktail next to the procedural
-bottles and glasses.
+bottles and glasses. `src/dev/OgCard.tsx`: dev only, `?og`: the 1200x630 link preview picture (the street at the
+bar's door, the owner's name), which `tools/og.ts` screenshots.
