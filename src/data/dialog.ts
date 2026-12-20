@@ -3,6 +3,7 @@ import { CUTOFF_TIER, TIPSY_LINES } from "../bar/tipsy";
 import { bartender, profile } from "./profile";
 import type { Project } from "./projects";
 import { barTools, skills, strength } from "./skills";
+import { SHOWPIECES_ART } from "./spriteArt";
 import { drawStory, firstServe } from "./stories";
 import type { DialogChoice as Choice, DialogNode as Node, DialogScript as Script } from "../bar/VnDialog";
 
@@ -91,6 +92,20 @@ export const REMARK = {
   backIn: "back-in",
 } as const;
 
+/**
+ * The bar's own show cocktails on the display shelf, the ones no project is served as: a name for the tag and her line
+ * (roadmap phase 11b: nothing on the shelf looks clickable and does nothing). An id without an entry gets a plain one.
+ */
+export const DECOR: Record<string, { name: string; line: string }> = {
+  negroni: { name: "Negroni", line: "Negroni. Mine, not the boss's. Bitter enough to keep the regulars honest. Not on the menu." },
+  mojito: { name: "Mojito", line: "A mojito, for looks. The mint's real, the rest is dust by now. The boss keeps saying it'll be a project someday." },
+  margarita: { name: "Margarita", line: "Salt rim, no tequila in it. A display piece. The real drinks are on the menu." },
+  oldfashioned: { name: "Old Fashioned", line: "Old fashioned, like the code the boss swears never to write again. Decor." },
+  lagoon: { name: "Blue Lagoon", line: "The blue one. Nobody ever orders it, so it stays up there glowing. Not for sale." },
+};
+export const decorNode = (id: string) => `decor:${id}`;
+export const decorName = (id: string) => DECOR[id]?.name ?? id[0].toUpperCase() + id.slice(1);
+
 /** The arcade corner's things (`Arcade` hotspots), and her line when the camera turns there. */
 export const ARCADE = {
   corner: "arcade",
@@ -131,12 +146,15 @@ function drinkLines(tier: number): string[] {
  */
 export function bartenderScript({
   greeting,
+  firstVisit = false,
   tipsy,
   musicOn,
   projects,
   served,
 }: {
   greeting: string;
+  /** No visit before this one: her first lines point at the menu, the bottles and the board (roadmap phase 11b). */
+  firstVisit?: boolean;
   tipsy: number;
   musicOn: boolean;
   /** Every project on the menu; each gets its order nodes. */
@@ -169,7 +187,13 @@ export function bartenderScript({
       lines: [
         greeting,
         `I'm ${bartender.name}. I pour, the boss writes the recipes.`,
-        "Look around. Everything behind me is on the menu.",
+        ...(firstVisit
+          ? [
+              "First time? The menu on the counter is the boss's projects, one drink each.",
+              "The bottles behind me are what the boss works with, strongest on top. The chalkboard has the house signatures.",
+              "Point at anything that catches your eye. Hold Space if you want to see it all.",
+            ]
+          : ["Look around. Everything behind me is on the menu."]),
       ],
       choices: main,
     },
@@ -367,6 +391,16 @@ export function bartenderScript({
       next: MORE,
       pose: "laugh",
     },
+    ...Object.keys(SHOWPIECES_ART)
+      .filter((id) => !projects.some((p) => p.showpiece === id))
+      .map((id) => ({
+        id: decorNode(id),
+        lines: [DECOR[id]?.line ?? `${decorName(id)}. Just for show; the boss's drinks are on the menu.`],
+        choices: [
+          { label: "What's on the menu?", to: "menu" },
+          { label: "Something else", to: MORE },
+        ] satisfies DialogChoice[],
+      })),
     { id: REMARK.blindsDown, lines: ["Fine, no city tonight. Just us and the neon."], next: MORE },
     { id: REMARK.blindsUp, lines: ["There she is. Still raining."], next: MORE },
     { id: REMARK.blindsHalf, lines: ["Halfway. Just enough city to know it's still out there."], next: MORE },

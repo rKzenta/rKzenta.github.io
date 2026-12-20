@@ -21,6 +21,8 @@ export function GameFrame({
   frame = 1,
   hidden = false,
   onHidden,
+  revealed = false,
+  onReveal,
   dialogMode = "open",
   onDialogMode,
   className = "",
@@ -33,6 +35,9 @@ export function GameFrame({
   frame?: number;
   hidden?: boolean;
   onHidden?: (hidden: boolean) => void;
+  /** With `onReveal`, a `?` toggle that shows every hotspot at once (`reveal.ts`); `revealed` is the current state. */
+  revealed?: boolean;
+  onReveal?: (revealed: boolean) => void;
   dialogMode?: DialogMode;
   onDialogMode?: (mode: DialogMode) => void;
   className?: string;
@@ -66,23 +71,9 @@ export function GameFrame({
 
   return (
     <div ref={root} className={`absolute inset-0 overflow-hidden ${className}`} style={style}>
-      {scene}
-      {/* the frame: a bevel inset around the screen, with rivets in the corners; it is there only while the dialog is
-          open, the focus on the conversation (lowered, closed or hidden, the scene goes edge to edge) */}
-      <div
-        data-frame
-        className={`pointer-events-none absolute inset-2 transition-opacity duration-300 motion-reduce:transition-none sm:inset-3 ${hidden || !boxOpen ? "opacity-0!" : ""}`}
-        style={{ opacity: (0.35 + 0.65 * hud) * frame }}
-        aria-hidden
-      >
-        <div className="pixel-bevel absolute inset-0 bg-transparent" />
-        {["top-1 left-1", "top-1 right-1", "bottom-1 left-1", "bottom-1 right-1"].map((pos) => (
-          <span key={pos} className={`absolute ${pos} size-2 bg-edge-2 shadow-[inset_-1px_-1px_0_#120818]`} />
-        ))}
-      </div>
-
-      {/* the layer itself lets clicks through to the scene; only its boxes take them */}
-      <div className="pointer-events-none absolute inset-0" style={{ opacity: hud }} inert={!live}>
+      {/* the HUD comes first in the DOM, so Tab reaches the conversation before the room; it is drawn over the scene
+          (z-20, the scene isolated under it). The layer itself lets clicks through to the scene; only its boxes take them */}
+      <div className="pointer-events-none absolute inset-0 z-20" style={{ opacity: hud }} inert={!live}>
         <div className={`absolute inset-0 transition-opacity duration-300 ${hidden ? "opacity-0" : ""}`} inert={!shown}>
           <div className="absolute right-5 bottom-5 left-5 sm:right-7 sm:bottom-7 sm:left-7">
             {/* low: slid down until only the top edge with the speaker plate is left on screen; closed: all the way out */}
@@ -143,7 +134,34 @@ export function GameFrame({
               {hidden ? "◑ show ui" : "◐ hide ui"}
             </button>
           )}
+          {onReveal && (
+            <button
+              type="button"
+              onClick={() => onReveal(!revealed)}
+              aria-pressed={revealed}
+              aria-label="Show everything you can click"
+              title="Show everything you can click (hold Space)"
+              className={`pixel-bevel cursor-pointer px-3 py-2 font-pixel text-xs hover:text-hot ${revealed ? "bg-cell text-hot" : "bg-cell text-text"}`}
+            >
+              ?
+            </button>
+          )}
         </div>
+      </div>
+
+      <div className="absolute inset-0 isolate">{scene}</div>
+      {/* the frame: a bevel inset around the screen, with rivets in the corners; it is there only while the dialog is
+          open, the focus on the conversation (lowered, closed or hidden, the scene goes edge to edge) */}
+      <div
+        data-frame
+        className={`pointer-events-none absolute inset-2 z-10 transition-opacity duration-300 motion-reduce:transition-none sm:inset-3 ${hidden || !boxOpen ? "opacity-0!" : ""}`}
+        style={{ opacity: (0.35 + 0.65 * hud) * frame }}
+        aria-hidden
+      >
+        <div className="pixel-bevel absolute inset-0 bg-transparent" />
+        {["top-1 left-1", "top-1 right-1", "bottom-1 left-1", "bottom-1 right-1"].map((pos) => (
+          <span key={pos} className={`absolute ${pos} size-2 bg-edge-2 shadow-[inset_-1px_-1px_0_#120818]`} />
+        ))}
       </div>
     </div>
   );

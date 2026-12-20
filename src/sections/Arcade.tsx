@@ -182,13 +182,14 @@ export const ArcadeWall = memo(function ArcadeWall({ live }: { live: boolean }) 
         rect={arcadeRect("cabinet-teal")}
         label="play Memory Leak"
         live={live}
+        data-key=""
         onClick={() => say(ARCADE.leak)}
       >
         <Marquee box={arcadeBack.marquees["cabinet-teal"]} frame={arcadeBox("cabinet-teal")} color="rgb(94 234 212 / 0.7)" />
         <AttractScreen scene={arcadeWall} quad={screens["cabinet-teal"]} frame={arcadeBox("cabinet-teal")} game="memory-leak" className={SCREEN} />
       </Hotspot>
       <Regulars live={live} />
-      <Hotspot rect={arcadeBack.arch} label="back to the bar" tagAt="inside" live={live} onClick={() => goRoom("bar")}>
+      <Hotspot rect={arcadeBack.arch} label="back to the bar" tagAt="inside" live={live} onClick={() => goRoom("bar")} data-key="">
         <span className={`absolute inset-0 bg-[linear-gradient(90deg,transparent,rgba(255,95,184,0.25))] ${SHOW}`} />
       </Hotspot>
       <div className="scanlines pointer-events-none absolute inset-0" />

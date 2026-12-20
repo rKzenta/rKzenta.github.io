@@ -10,7 +10,7 @@ import { drawSmall, smallWidth } from "../bar/pixelFont";
 import { seeded } from "../bar/random";
 import { useReducedMotion } from "../bar/useScrollProgress";
 import { Bottle, BOTTLE_H, BOTTLE_W, type BottleSpec } from "../bar/Bottle";
-import { REMARK, toolNode } from "../data/dialog";
+import { decorName, decorNode, REMARK, toolNode } from "../data/dialog";
 import { signatures, topOrdered } from "../data/popularity";
 import { barTools, cocktailAbv, shelves, TOOL_NAMES, type BarToolKind, type Skill } from "../data/skills";
 import { projects, type Project } from "../data/projects";
@@ -156,6 +156,7 @@ function ProjectGlass({ project, i, live }: { project: Project; i: number; live:
       tag={<NamePlate name={project.name} />}
       onClick={() => order(project.slug)}
       data-dock=""
+      data-key=""
       live={live && !busy}
     >
       <span
@@ -185,6 +186,7 @@ function Decanter({ project, i, live }: { project: Project; i: number; live: boo
       tag={<NamePlate name={project.name} abv={`${cocktailAbv(project)}%`} />}
       onClick={() => order(project.slug)}
       data-dock=""
+      data-key=""
       live={live && !busy}
     >
       <span
@@ -204,6 +206,30 @@ function Decanter({ project, i, live }: { project: Project; i: number; live: boo
             />
           </>
         )}
+      </span>
+    </Hotspot>
+  );
+}
+
+/**
+ * One of the bar's own show cocktails, not on the menu: it lifts with its neon outline like the bottles, and a click
+ * gets her line about it.
+ */
+function ShowDecor({ id, i, live }: { id: string; i: number; live: boolean }) {
+  const { say } = useHub();
+  const art = SHOWPIECES_ART[id];
+  const name = decorName(id);
+  return (
+    <Hotspot
+      rect={showRect(i, art.w, art.h)}
+      label={`${name}, a show cocktail, not on the menu`}
+      tag={<NamePlate name={`${name} · decor`} />}
+      onClick={() => say(decorNode(id))}
+      data-dock=""
+      live={live}
+    >
+      <span className="absolute inset-0 transition-[translate] duration-150 group-hover:-translate-y-[2.2%] group-focus-visible:-translate-y-[2.2%]">
+        <ArtImg art={art} lit litClassName="opacity-0 drop-shadow-[0_0_4px_#ff5fb8] group-hover:opacity-100 group-focus-visible:opacity-100" />
       </span>
     </Hotspot>
   );
@@ -286,14 +312,15 @@ function SkillBottle({ skill, rect, live }: { skill: Skill; rect: ReturnType<typ
   );
 }
 
-/** The skill bottles on both cabinet shelves. */
-const SkillShelves = memo(function SkillShelves({ live }: { live: boolean }) {
+/** The skill bottles on one of the cabinet's shelves (0 the top one). */
+const SkillShelves = memo(function SkillShelves({ live, shelf }: { live: boolean; shelf: number }) {
+  const row = shelves[shelf] ?? [];
+  const rects = shelfRects(row, shelf);
   return (
     <>
-      {shelves.map((row, shelf) => {
-        const rects = shelfRects(row, shelf);
-        return row.map((skill, i) => <SkillBottle key={skill.id} skill={skill} rect={rects[i]} live={live} />);
-      })}
+      {row.map((skill, i) => (
+        <SkillBottle key={skill.id} skill={skill} rect={rects[i]} live={live} />
+      ))}
     </>
   );
 });
@@ -539,6 +566,7 @@ export const CardHolder = memo(function CardHolder({ live }: { live: boolean }) 
     <Hotspot
       rect={barBack.cardHolder}
       label="The owner's business cards: take one"
+      data-key=""
       tag={<NamePlate tone="action" name="▸ take a card" />}
       onClick={() => openPanel("contacts")}
       live={live}
@@ -555,6 +583,7 @@ export const MenuBooklet = memo(function MenuBooklet({ live }: { live: boolean }
     <Hotspot
       rect={barBack.booklet}
       label="The menu: every drink in the house"
+      data-key=""
       tag={<NamePlate tone="action" name="▸ menu" />}
       onClick={() => openPanel("projects")}
       live={live}
@@ -764,6 +793,7 @@ function TvSet({ live }: { live: boolean }) {
     <Hotspot
       rect={TV_RECT}
       label="Switch the TV channel"
+      data-key=""
       tag={<NamePlate tone="action" name="▸ switch channel" />}
       tagAt="bottom"
       onClick={() => tv.current?.next()}
@@ -774,16 +804,13 @@ function TvSet({ live }: { live: boolean }) {
   );
 }
 
-/** Everything clickable on the wall. `live`: the HUD is up and the room can be clicked. */
-export const BackBar = memo(function BackBar({ live }: { live: boolean }) {
-  const { blinds, toggleBlinds, radio, say, served, making, putBack, bottle, shelveBottle, openPanel } = useHub();
+/**
+ * The wall left of her: the window's blinds and the jukebox under it. Split from `BackBar` so the keyboard goes round
+ * the room left to right: this, then her, then the cabinet and the rest (`BarWall`).
+ */
+export const WindowWall = memo(function WindowWall({ live }: { live: boolean }) {
+  const { blinds, toggleBlinds, radio } = useHub();
   const { on } = useMixer();
-  // Leaving the bar (scrolling back out), the glass or the bottle goes back on its shelf, and an order is called off.
-  useEffect(() => {
-    if (live) return;
-    if (served || making) putBack();
-    if (bottle) shelveBottle();
-  }, [live, served, making, putBack, bottle, shelveBottle]);
   const [cover, setCover] = useState(0);
   const next = { half: "close", down: "raise", up: "lower" }[blinds];
   const win = barBack.window;
@@ -800,6 +827,7 @@ export const BackBar = memo(function BackBar({ live }: { live: boolean }) {
         tagAt="inside"
         onClick={toggleBlinds}
         live={live}
+        data-key=""
       />
       <Hotspot
         rect={barBack.radio}
@@ -810,35 +838,32 @@ export const BackBar = memo(function BackBar({ live }: { live: boolean }) {
         pressed={on}
         data-sound-toggle=""
         data-jukebox=""
+        data-key=""
       />
-      <TvSet live={live} />
-      <Hotspot
-        rect={barBack.board}
-        label="Chalkboard: house signatures and the most ordered drinks"
-        tag={<NamePlate tone="action" name="▸ specials" />}
-        onClick={() => {
-          say(REMARK.board);
-          openPanel("board");
-        }}
-        live={live}
-      >
-        <Chalkboard />
-      </Hotspot>
-      <SkillShelves live={live} />
-      <BarTools live={live} />
+    </>
+  );
+});
+
+/**
+ * Everything clickable on the wall right of her, in reading order: the cabinet's top shelf, the display shelf, the
+ * bottom shelf, the bar tools, the TV and the chalkboard. `live`: the HUD is up and the room can be clicked.
+ */
+export const BackBar = memo(function BackBar({ live }: { live: boolean }) {
+  const { say, served, making, putBack, bottle, shelveBottle, openPanel } = useHub();
+  // Leaving the bar (scrolling back out), the glass or the bottle goes back on its shelf, and an order is called off.
+  useEffect(() => {
+    if (live) return;
+    if (served || making) putBack();
+    if (bottle) shelveBottle();
+  }, [live, served, making, putBack, bottle, shelveBottle]);
+  return (
+    <>
+      <SkillShelves live={live} shelf={0} />
       <DecanterGlows />
       {SLOTS.map((s, i) => {
         if (s.kind === "decanter") return <Decanter key={s.project.slug} project={s.project} i={i} live={live} />;
         if (s.kind === "glass") return <ProjectGlass key={s.project.slug} project={s.project} i={i} live={live} />;
-        if (s.kind === "show") {
-          const art = SHOWPIECES_ART[s.id];
-          const r = showRect(i, art.w, art.h);
-          return (
-            <span key={s.id} className="pointer-events-none absolute" style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }} aria-hidden>
-              <ArtImg art={art} />
-            </span>
-          );
-        }
+        if (s.kind === "show") return <ShowDecor key={s.id} id={s.id} i={i} live={live} />;
         const r = slotRect(i, s.spec);
         return (
           <span
@@ -851,6 +876,22 @@ export const BackBar = memo(function BackBar({ live }: { live: boolean }) {
           </span>
         );
       })}
+      <SkillShelves live={live} shelf={1} />
+      <BarTools live={live} />
+      <TvSet live={live} />
+      <Hotspot
+        rect={barBack.board}
+        label="Chalkboard: house signatures and the most ordered drinks"
+        tag={<NamePlate tone="action" name="▸ specials" />}
+        onClick={() => {
+          say(REMARK.board);
+          openPanel("board");
+        }}
+        live={live}
+        data-key=""
+      >
+        <Chalkboard />
+      </Hotspot>
     </>
   );
 });

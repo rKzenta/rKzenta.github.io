@@ -29,6 +29,11 @@ function visitsBefore(): number {
   return n;
 }
 
+/** Whether this page load is the visitor's first one in the bar (the first-visit lines and the hotspot pulse). */
+export function isFirstVisit(): boolean {
+  return visitsBefore() === 0;
+}
+
 /**
  * The bartender's branching talk in the bar HUD, with replies wired to the jukebox, the drinks and the panels. The scene
  * makes her speak through the hub (`say`); what she serves stands on the counter (`CounterTop`), on phones on the
@@ -43,9 +48,10 @@ export function BartenderDialog({ active = true, className }: { active?: boolean
   const glass = projects.find((p) => p.slug === hub.served);
   // Fixed when she starts talking, so the time, visit count or a wearing-off drink doesn't rewrite her first line.
   const [greeting] = useState(() => greetingLine({ hour: new Date().getHours(), visits: visitsBefore(), tipsy: tier }));
+  const firstVisit = isFirstVisit();
   const script = useMemo(
-    () => bartenderScript({ greeting, tipsy: tier, musicOn: on, projects, served: glass }),
-    [greeting, tier, on, glass],
+    () => bartenderScript({ greeting, firstVisit, tipsy: tier, musicOn: on, projects, served: glass }),
+    [greeting, firstVisit, tier, on, glass],
   );
 
   const onAction = useCallback(

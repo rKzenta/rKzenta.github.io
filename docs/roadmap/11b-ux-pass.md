@@ -16,11 +16,17 @@ Part of the roadmap, see [README](README.md) for the decisions and the phase ord
 - Telemetry not needed.
 
 ## Checklist
-- [ ] First-visit lines and the one-time hotspot pulse
-- [ ] Hotspot reveal (Space held, `?` button); many plates at once must not cover each other
-- [ ] The decorative show cocktails on the display shelf: leave as decor, or give each a line of hers
-- [ ] Hidden semantic text, JSON-LD, OG image
+- [x] First-visit lines and the one-time hotspot pulse (her last start lines point at the menu, the bottles and the
+      board and mention Space; the bar's brackets flash twice, once a load)
+- [x] Hotspot reveal (Space held, `?` key, a `?` HUD button); plates never cover each other: the actions and drinks
+      (`data-key`) get a place first, then larger things, and a plate with no room left stays hidden (brackets shown,
+      the plate on hover)
+- [x] The decorative show cocktails on the display shelf: each gets a line of hers (user decision, 2026-12-20)
+- [x] Hidden semantic text (`SiteSummary`), JSON-LD `Person`, OG image (`public/og.png` by `tools/og.ts`)
 - [x] Lazy loading of the arcade, a first-load budget (done in [phase 20](20-loading-performance.md))
-- [ ] Tab order
-- [ ] Final pass: a first-visit test with someone who hasn't seen the site (projects and contacts in 30 s?), phone,
-      reduced motion, Lighthouse accessibility ≥ 90
+- [x] Tab order: the HUD first, then the room left to right, then the counter
+- [ ] Final pass: a first-visit test with someone who hasn't seen the site (projects and contacts in 30 s?), for the
+      user; Lighthouse accessibility ≥ 90 not run yet. Checked in the browser: desktop 1024 and 1600 wide, phone 375;
+      reduced motion only through the global CSS rule (the pulse is a CSS animation, the reveal has no motion)
+
+The plain read for recruiters that the bar can't give at a glance is [phase 11c](11c-quick-read.md).

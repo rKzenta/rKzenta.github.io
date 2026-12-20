@@ -135,6 +135,7 @@ export const CounterTop = memo(function CounterTop({ live }: { live: boolean }) 
         <Hotspot
           rect={pct(glassX - GLASS_PAD, C.y - GLASS_H, GLASS_W, GLASS_H)}
           label={`Your ${glass.drink}`}
+          data-key=""
           tag={<NamePlate name={glass.name} />}
           onClick={() => say("served")}
           live={live && gp > 0.5 && !!served}

@@ -75,10 +75,18 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   "hide ui" toggle and the H key put the dialog, drawer and bevel frame away; with `dialogMode`/`onDialogMode` the
   box has its own ▾ (lowered to its top edge with the speaker plate, ▴ raises it) and ✕ (closed: gone but mounted,
   `inert`), short slides, none under reduced motion; the bevel frame shows only while the box is open, the focus on
-  the conversation; its buttons, dialog and drawer are marked `data-hud`), `Hotspot` (a clickable region of a scene in
+  the conversation; with `revealed`/`onReveal` a `?` toggle for the hotspot reveal; its buttons, dialog and drawer are
+  marked `data-hud`; the HUD layer comes before the scene in the DOM (drawn over it at `z-20`, the scene `isolate`d
+  under it), so Tab reaches the conversation before the room), `Hotspot` (a clickable region of a scene in
   percent: a real button marked `data-hotspot` with pixel corner brackets and a name tag on hover/focus, `tagAt` top / bottom / inside,
   raised over its neighbours while hovered, `live` false lets clicks through; the tag is placed when it shows, keeping
-  off the screen edges and every `[data-hud]` element, so `tagAt` is only a preference), `SceneLayer` (a scene as
+  off the screen edges and every `[data-hud]` element, so `tagAt` is only a preference; `data-key` marks an important
+  one for the reveal), `reveal.ts` (the hotspot reveal, phase 11b: `setReveal` / `useReveal`, `data-reveal` on
+  `<html>`, the registry every `Hotspot` joins, `bindRevealKeys` (Space held, `?` toggles, never from a button, field
+  or dialog; a blur or a hidden tab ends it); `Hotspot.tsx` `placeAll` marks the live hotspots on screen
+  `data-revealed` (brackets shown, `bar.css`) and lays their tags out one by one clear of the HUD and the tags before:
+  `data-key` ones first, then by size, a tag with no room left is hidden (`data-untagged`, still shown on hover);
+  `bar.css` also has the first visit's `hotspot-pulse` under `html[data-pulse]`, brackets only), `SceneLayer` (a scene as
   layers: an empty room plate plus `SceneProp`s `{id, x, y, w, h, sx, sy, z, src?}` cut from one atlas, drawn into a
   single canvas at the art's pixel size, so a zoomed scene stays one GPU layer; `hidden` leaves props out, `src`
   swaps one for its own image; `composeLayers(scene, region?)` gives the composite, or a crop of it, as a canvas; a
