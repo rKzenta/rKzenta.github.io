@@ -36,7 +36,7 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 20 | [20-loading-performance.md](20-loading-performance.md) | first load, caching, asset compression, performance, light mode | — | done |
 | 21 | [21-counter-scenes-rethink.md](21-counter-scenes-rethink.md) | menu, business card and shot scenes, second look (discuss first) | 13 | done |
 | 22 | [22-card-animation.md](22-card-animation.md) | taking a business card, animated | 21 | done (by 21) |
-| 23 | [23-snake-swipes.md](23-snake-swipes.md) | swipe controls in Memory Leak | — | todo |
+| 23 | [23-snake-swipes.md](23-snake-swipes.md) | swipe controls in Memory Leak | — | done |
 | 24 | [24-phone-loading-train.md](24-phone-loading-train.md) | the loading train jumps and is cropped on a phone after ~1 s | 16 | todo |
 | 25 | [25-quick-loads.md](25-quick-loads.md) | first visit keeps the opening, fast later loads lay the street over the screen (discuss first) | 16, 24 | todo |
 | 14 | [14-last-call-v2.md](14-last-call-v2.md) | the shot game on the counter view | 13, 21 | done (by 21) |
@@ -136,6 +136,9 @@ touches the kit; remove it once copied. Planned: `PixelWeather` (12).
 - `Hotspot.tsx`: `data-hotspot-ui` on the brackets/tag layer; `GameFrame.tsx`: the HUD before the scene in the DOM
   (`z-20`, the scene in an `isolate` box, the frame `z-10`); `bar.css`: the first visit's `hotspot-pulse` (phase 11b).
   (The hotspot reveal, `reveal.ts`, was built and removed again on 2026-12-20: don't copy it.)
+- `arcade/useGameLoop.ts`: `swipeHandlers(input, tapOn?)` with pointer capture, a shorter threshold, an axis lock and
+  controls left alone; `arcade/ArcadeScreen.tsx`: the swipes on `ArcadeGame`'s whole box, a tap is A only on the
+  canvas (phase 23).
 
 ## References to look at (Pinterest / games)
 VA-11 Hall-A, Coffee Talk (bar + VN dialog), Necrobarista, Kathy Rain / Gemini Rue / Blackwell (2D point-and-click room changes and hotspot reveal), Thimbleweed Park (verb-free hotspots, edge exits). Pinterest searches: "pixel art bar interior", "pixel art arcade corner", "pixel liquor shelf", "pixel art chalkboard menu", "cyberpunk bar pixel crowd silhouettes", "pixel art snow street night".
