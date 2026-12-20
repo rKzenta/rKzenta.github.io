@@ -58,7 +58,7 @@ function restoreScroll() {
 }
 
 async function start() {
-  if (import.meta.env.DEV && (params.has("sprites"))) return (await import("./main")).mount();
+  if (import.meta.env.DEV && (params.has("sprites") || params.has("og"))) return (await import("./main")).mount();
   const screen = loadingScreen();
   let code = 0;
   let art = 0;

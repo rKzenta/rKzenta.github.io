@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { MixerProvider } from "./bar/audio/useMixer";
 import { SoundButton } from "./bar/SoundButton";
 import { TipsyProvider } from "./bar/tipsy";
+import { SiteSummary } from "./sections/SiteSummary";
 import { Story } from "./sections/Story";
 
 export default function App() {
@@ -16,6 +17,7 @@ export default function App() {
       <TipsyProvider>
         {/* the page ends at the bar: projects, skills, contacts and the shot game open from inside it */}
         <main className="overflow-x-clip">
+          <SiteSummary />
           <Story />
         </main>
         <SoundButton />
