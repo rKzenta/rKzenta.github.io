@@ -3,8 +3,7 @@ import { useMixer } from "../bar/audio/useMixer";
 import { ditherStyle } from "../bar/DitherDissolve";
 import { setLite, useLite, useLiteSetting } from "../bar/lite";
 import { GameFrame } from "../bar/GameFrame";
-import { Hotspot, placeAll } from "../bar/Hotspot";
-import { bindRevealKeys, setReveal, useReveal } from "../bar/reveal";
+import { Hotspot } from "../bar/Hotspot";
 import { Glow } from "../bar/Glow";
 import { Jukebox } from "../bar/Jukebox";
 import { NamePlate } from "../bar/NamePlate";
@@ -237,7 +236,7 @@ const Bartender = memo(function Bartender({ live }: { live: boolean }) {
   const pose = poseSprite(hubPose);
   return (
     <>
-      <Hotspot rect={HER} label="Talk to her" onClick={() => say(MORE)} live={live} className="peer" data-key="" />
+      <Hotspot rect={HER} label="Talk to her" onClick={() => say(MORE)} live={live} className="peer" />
       <PoseSprite
         poses={poseArt}
         pose={pose}
@@ -490,15 +489,9 @@ const PULSE_MS = 2400;
 let pulsed = false;
 
 /**
- * The guides to the room while the bar's HUD is up (roadmap phase 11b): on the first visit its hotspots flash once;
- * held Space or `?` reveals every hotspot (`reveal.ts`), laid out again as the room, the screen or the camera changes.
+ * The guide to the room while the bar's HUD is up (roadmap phase 11b): on the first visit its hotspots flash once.
  */
-function useBarGuides(active: boolean, room: string) {
-  const revealed = useReveal();
-  useEffect(() => {
-    if (!active) return;
-    return bindRevealKeys();
-  }, [active]);
+function useBarGuides(active: boolean) {
   useEffect(() => {
     if (!active || pulsed || !isFirstVisit()) return;
     const html = document.documentElement;
@@ -513,21 +506,6 @@ function useBarGuides(active: boolean, room: string) {
       html.removeAttribute("data-pulse");
     };
   }, [active]);
-  useEffect(() => {
-    placeAll();
-    if (!revealed) return;
-    // the camera may still be turning (450 ms) or a panel opening: lay them out again once it has settled
-    const later = setTimeout(placeAll, 500);
-    // a phone's look-around moves the camera inside the room: keep up with it
-    const every = setInterval(placeAll, 700);
-    addEventListener("resize", placeAll);
-    return () => {
-      clearTimeout(later);
-      clearInterval(every);
-      removeEventListener("resize", placeAll);
-    };
-  }, [revealed, room]);
-  return revealed;
 }
 
 function StoryStage() {
@@ -553,7 +531,7 @@ function StoryStage() {
     phase === "entering" ? span(ms, ...IN.dissolve) : phase === "leaving" ? 1 - span(ms, ...OUT.dissolve) : phase === "bar" ? 1 : 0;
   const hud =
     reduced || phase === "bar" ? 1 : phase === "entering" ? span(ms, ...IN.hud) : phase === "leaving" ? 1 - span(ms, ...OUT.hud) : 0;
-  const revealed = useBarGuides((reduced || phase === "bar") && !out && !open && !label, room);
+  useBarGuides((reduced || phase === "bar") && !out && !open && !label);
 
   // The rain is heard muffled once inside, more so with the blinds down; not at all after a blackout, out in it.
   const inside = reduced ? 1 : Math.round(dissolve * 10) / 10;
@@ -623,8 +601,6 @@ function StoryStage() {
             panel={panel}
             hidden={uiHidden}
             onHidden={setUiHidden}
-            revealed={revealed}
-            onReveal={setReveal}
             dialogMode={talk}
             onDialogMode={setTalk}
           />
@@ -658,8 +634,6 @@ function StoryStage() {
             hud={hud}
             hidden={uiHidden}
             onHidden={setUiHidden}
-            revealed={revealed}
-            onReveal={setReveal}
             dialogMode={talk}
             onDialogMode={setTalk}
           />

@@ -133,10 +133,9 @@ touches the kit; remove it once copied. Planned: `PixelWeather` (12).
 - `GameFrame.tsx`: `data-frame` on the bevel frame (phase 21, phone pass).
 - `audio/train.ts` (new): a train going by, `passBy({seconds, pan, level, clacks, horn})`; `audio/rain.ts`:
   `Rain.outside`, the muffle's input for other street sounds; `audio/useMixer.ts`: `passBy` (phase 16).
-- `reveal.ts` (new): the hotspot reveal store, registry and keys; `Hotspot.tsx`: registers itself, `placeAll`,
-  `data-hotspot-ui`, `placeTag` takes obstacles; `GameFrame.tsx`: `revealed` / `onReveal` (`?` button), the HUD before
-  the scene in the DOM (`z-20`, the scene in an `isolate` box, the frame `z-10`); `bar.css`: the reveal's
-  `data-revealed` / `data-untagged` rules and the first visit's `hotspot-pulse` (phase 11b).
+- `Hotspot.tsx`: `data-hotspot-ui` on the brackets/tag layer; `GameFrame.tsx`: the HUD before the scene in the DOM
+  (`z-20`, the scene in an `isolate` box, the frame `z-10`); `bar.css`: the first visit's `hotspot-pulse` (phase 11b).
+  (The hotspot reveal, `reveal.ts`, was built and removed again on 2026-12-20: don't copy it.)
 
 ## References to look at (Pinterest / games)
 VA-11 Hall-A, Coffee Talk (bar + VN dialog), Necrobarista, Kathy Rain / Gemini Rue / Blackwell (2D point-and-click room changes and hotspot reveal), Thimbleweed Park (verb-free hotspots, edge exits). Pinterest searches: "pixel art bar interior", "pixel art arcade corner", "pixel liquor shelf", "pixel art chalkboard menu", "cyberpunk bar pixel crowd silhouettes", "pixel art snow street night".

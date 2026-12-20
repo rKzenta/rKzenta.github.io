@@ -191,7 +191,7 @@ export function bartenderScript({
           ? [
               "First time? The menu on the counter is the boss's projects, one drink each.",
               "The bottles behind me are what the boss works with, strongest on top. The chalkboard has the house signatures.",
-              "Point at anything that catches your eye. Hold Space if you want to see it all.",
+              "Point at anything that catches your eye.",
             ]
           : ["Look around. Everything behind me is on the menu."]),
       ],

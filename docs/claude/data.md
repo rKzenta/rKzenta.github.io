@@ -5,7 +5,7 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
 `src/data/`: `profile.ts` (the owner's texts, `about` the quick read's third-person About, `bartender` (her name and the dialog's aside), and `contacts` for the
 owner's business card), `dialog.ts` (the bartender's script: `greetingLine` by local hour, localStorage
 `bar.visits` and tipsy tier, a first visit hears whose bar it is and (`firstVisit`) where the menu, the bottles and the
-board are, and that Space shows everything; `DECOR` her lines on the show cocktails no project is served as
+board are; `DECOR` her lines on the show cocktails no project is served as
 (`decor:<id>` nodes, `decorName`); `bartenderScript` with the branches: the root always offers "What's on the menu?"
 (projects), "What do you pour?" (skills), "Who are you?" (her), "Who owns this place?" (`owner`: the about path),
 "How do I reach the owner?" (contacts), music while it is off and

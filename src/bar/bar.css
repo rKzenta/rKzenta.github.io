@@ -220,13 +220,6 @@ html[data-lite] :is(.glow-flicker, .glow-pulse, .glow-blink) { animation: none; 
   100% { opacity: 1; }
 }
 
-/* The hotspot reveal (reveal.ts, Hotspot.tsx `placeAll`): held Space or the HUD's `?` shows every live hotspot's
-   brackets and tag at once, raised over the scene like a hovered one. */
-[data-hotspot][data-revealed] { z-index: 30; }
-[data-hotspot][data-revealed] > [data-hotspot-ui] { opacity: 1; }
-/* no room left for its tag: the brackets only, the tag still on hover or focus */
-[data-hotspot][data-untagged]:not(:hover, :focus-visible) [data-tag] { visibility: hidden; }
-
 /* The first visit (Story.tsx): the bar's hotspots flash their brackets twice, once, without their tags. Reduced motion
    stops it (the rule above ends it at once, on an unlit frame). */
 html[data-pulse] [data-bar-wall] [data-hotspot]:not([tabindex="-1"]) > [data-hotspot-ui] {

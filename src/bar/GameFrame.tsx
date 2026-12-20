@@ -21,8 +21,6 @@ export function GameFrame({
   frame = 1,
   hidden = false,
   onHidden,
-  revealed = false,
-  onReveal,
   dialogMode = "open",
   onDialogMode,
   className = "",
@@ -35,9 +33,6 @@ export function GameFrame({
   frame?: number;
   hidden?: boolean;
   onHidden?: (hidden: boolean) => void;
-  /** With `onReveal`, a `?` toggle that shows every hotspot at once (`reveal.ts`); `revealed` is the current state. */
-  revealed?: boolean;
-  onReveal?: (revealed: boolean) => void;
   dialogMode?: DialogMode;
   onDialogMode?: (mode: DialogMode) => void;
   className?: string;
@@ -132,18 +127,6 @@ export function GameFrame({
               className={`pixel-bevel cursor-pointer px-3 py-2 font-pixel text-xs hover:text-hot ${hidden ? "bg-cell/70 text-dim" : "bg-cell text-text"}`}
             >
               {hidden ? "◑ show ui" : "◐ hide ui"}
-            </button>
-          )}
-          {onReveal && (
-            <button
-              type="button"
-              onClick={() => onReveal(!revealed)}
-              aria-pressed={revealed}
-              aria-label="Show everything you can click"
-              title="Show everything you can click (hold Space)"
-              className={`pixel-bevel cursor-pointer px-3 py-2 font-pixel text-xs hover:text-hot ${revealed ? "bg-cell text-hot" : "bg-cell text-text"}`}
-            >
-              ?
             </button>
           )}
         </div>

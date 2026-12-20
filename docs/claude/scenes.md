@@ -110,8 +110,7 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
 
   The bar's guides (phase 11b, `useBarGuides` in `Story.tsx`, while the bar's HUD is up and no panel is open): on the
   first visit (`isFirstVisit()`, `bar.visits` was 0) `data-pulse` on `<html>` for 2.4 s from 1.2 s in, once a load, the
-  bar's hotspots flashing their brackets; held Space, `?` or the HUD's `?` reveal every hotspot (`reveal.ts`), laid
-  out again on resize, a room turn and every 0.7 s (a phone's look-around). `BarWall`'s children are in reading order
+  bar's hotspots flashing their brackets (there is no show-all-hotspots toggle: removed 2026-12-20). `BarWall`'s children are in reading order
   for the keyboard: `WindowWall` (blinds, jukebox), her, `BackBar` (top shelf, display shelf, bottom shelf, bar tools,
   TV, board), the counter, `MenuBooklet`, `CounterTop`, `CardHolder`; the HUD comes before all of it (`GameFrame`).
 - `SiteSummary` (first in `<main>`, `sr-only`): the page's one `<h1>` (name, handle, role), a sentence on what the bar

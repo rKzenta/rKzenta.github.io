@@ -156,7 +156,6 @@ function ProjectGlass({ project, i, live }: { project: Project; i: number; live:
       tag={<NamePlate name={project.name} />}
       onClick={() => order(project.slug)}
       data-dock=""
-      data-key=""
       live={live && !busy}
     >
       <span
@@ -186,7 +185,6 @@ function Decanter({ project, i, live }: { project: Project; i: number; live: boo
       tag={<NamePlate name={project.name} abv={`${cocktailAbv(project)}%`} />}
       onClick={() => order(project.slug)}
       data-dock=""
-      data-key=""
       live={live && !busy}
     >
       <span
@@ -566,7 +564,6 @@ export const CardHolder = memo(function CardHolder({ live }: { live: boolean }) 
     <Hotspot
       rect={barBack.cardHolder}
       label="The owner's business cards: take one"
-      data-key=""
       tag={<NamePlate tone="action" name="▸ take a card" />}
       onClick={() => openPanel("contacts")}
       live={live}
@@ -583,7 +580,6 @@ export const MenuBooklet = memo(function MenuBooklet({ live }: { live: boolean }
     <Hotspot
       rect={barBack.booklet}
       label="The menu: every drink in the house"
-      data-key=""
       tag={<NamePlate tone="action" name="▸ menu" />}
       onClick={() => openPanel("projects")}
       live={live}
@@ -793,7 +789,6 @@ function TvSet({ live }: { live: boolean }) {
     <Hotspot
       rect={TV_RECT}
       label="Switch the TV channel"
-      data-key=""
       tag={<NamePlate tone="action" name="▸ switch channel" />}
       tagAt="bottom"
       onClick={() => tv.current?.next()}
@@ -827,7 +822,6 @@ export const WindowWall = memo(function WindowWall({ live }: { live: boolean }) 
         tagAt="inside"
         onClick={toggleBlinds}
         live={live}
-        data-key=""
       />
       <Hotspot
         rect={barBack.radio}
@@ -838,7 +832,6 @@ export const WindowWall = memo(function WindowWall({ live }: { live: boolean }) 
         pressed={on}
         data-sound-toggle=""
         data-jukebox=""
-        data-key=""
       />
     </>
   );
@@ -888,7 +881,6 @@ export const BackBar = memo(function BackBar({ live }: { live: boolean }) {
           openPanel("board");
         }}
         live={live}
-        data-key=""
       >
         <Chalkboard />
       </Hotspot>
