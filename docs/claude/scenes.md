@@ -15,7 +15,10 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
     8 fps while on screen, not before the loading screen is gone (`ready.ts` `whenScreenGone`)) moved by a Web
     Animation on one timetable
     (`trainRuns.ts`: the opening run, then a run every 1-2 minutes at `SPEED` (140 street px/s), none started in a
-    hidden tab; under reduced motion it stays parked where the art had it, no runs; `__train.run()` in dev);
+    hidden tab; under reduced motion it stays parked where the art had it, no runs; `__train.run()` in dev; the
+    opening's end is stored (`localStorage` `bar.opening`, `openingSeen()`), and a quick load after that skips the
+    move: `skipOpening` starts a steady run with the train's tail just in from the left edge, camera at the street,
+    `__train.skip()` in dev);
     `useTrainSound` (in `StoryStage`) plays each run, panned across the street. The opening move (`Opening.tsx`,
     numbers from `trainPlace.ts` `opening(vw, vh)` for the street's own viewport, `useLayoutViewport` /
     `layoutViewport()`: CSS `100vh`, not `innerHeight`, which `StreetScene` also uses for the rain's floor): the street's layers start shifted right (`OpeningShift`, each by

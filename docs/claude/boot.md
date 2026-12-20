@@ -13,6 +13,13 @@ mounts the app under it (`main.tsx` `mount`; the last 10% stands for it) and wai
 pictures queue on load is done; 3 s at most). A page that opens on the street (no hash, no restored scroll) holds the
 street in the opening shot under the screen (`holdTrain`), the screen is taken away (the same picture) and the
 opening move starts (`departTrain`); otherwise the screen's train rolls off to the right and the screen dithers away.
+Quick loads (phase 25): on the street, for someone who has seen the opening (`openingSeen()`, storage blocked counts
+as seen) and not under reduced motion, the screen's drawing waits `QUICK_MS` (600 ms from navigation) instead of
+0.2 s, and if `boot:art` comes before it (`boot:quick`) there is no hold: the bar is put up, `skipOpening` starts a
+train already crossing the street, and the screen dithers off it with no camera move (its plain dark, or its train if
+putting the bar up ran past `QUICK_MS`). A slower load reveals the screen at `QUICK_MS` and plays the whole opening.
+Measured (`tools/perf.ts`, warm loads): desktop `art` 256-284 ms, street by 0.7-1.5 s; the throttled phone profile
+(4x CPU, 150 ms latency) 3.6 s, so it keeps the opening.
 Then it loads `LATER`
 (arcade, counter view).
 A "quick read ▸" link to `/cv/` stands in the bottom right corner while the screen is up (a sibling of the

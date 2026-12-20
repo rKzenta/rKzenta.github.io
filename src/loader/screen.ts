@@ -35,7 +35,8 @@ function place(el: HTMLElement, r: Rect, shown: boolean) {
     `image-rendering:pixelated;visibility:${shown ? "visible" : "hidden"}`;
 }
 
-export function loadingScreen() {
+/** `revealMs`: the drawing stays hidden this long, so a load done sooner never shows it. */
+export function loadingScreen({ revealMs = 200 }: { revealMs?: number } = {}) {
   const root = document.createElement("div");
   root.dataset.loader = "";
   root.setAttribute("role", "progressbar");
@@ -112,7 +113,7 @@ export function loadingScreen() {
     seen = true;
     quick.style.visibility = "visible";
     fit();
-  }, 200);
+  }, revealMs);
   root.append(layers.far.c, layers.near.c, layers.mid.c, layers.fog.c, layers.cityfog.c, canvas);
   document.body.append(root, quick);
   drawCityFog(layers.cityfog.c.getContext("2d")!, vw, vh);

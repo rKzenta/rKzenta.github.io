@@ -1,11 +1,12 @@
 /*
  * The first thing that runs: puts up the loading screen, fetches the app and the pictures of the first scenes, mounts
  * the app under the screen, waits for the bar to be up and takes the screen away, and the train on the viaduct pulls
- * away. The arcade and the counter view follow in the background.
+ * away. A quick load for someone who has seen that opening skips it: the screen dissolves off the street (its dark, or
+ * its train if the bar took a moment) and a train is already crossing it, no camera move. The arcade and the counter view follow in the background.
  */
 import { loadingScreen } from "./loader/screen";
 import { layoutViewport } from "./data/trainPlace";
-import { departTrain, holdTrain } from "./sections/trainRuns";
+import { departTrain, holdTrain, openingSeen, skipOpening } from "./sections/trainRuns";
 
 /** Waiting longer than this, the visitor goes in with whatever has arrived. */
 const PATIENCE_MS = 15000;
@@ -18,6 +19,9 @@ const SETUP_MAX_MS = 3000;
 const SCROLL = "bar.scroll";
 /** A moment between the screen going and the train setting off. */
 const DEPART_MS = 150;
+/** A load done this soon after the navigation started (the app, the first pictures, the fonts) skips the opening for
+ * someone who has seen it. */
+const QUICK_MS = 600;
 
 const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
@@ -60,7 +64,11 @@ function restoreScroll() {
 
 async function start() {
   if (import.meta.env.DEV && (params.has("sprites") || params.has("og"))) return (await import("./main")).mount();
-  const screen = loadingScreen();
+  // A page that opens on the street, for someone who has seen the opening: a load done within `QUICK_MS` skips it, so
+  // the screen's drawing waits that long before it shows (a slower load then gets the whole opening, with no flash).
+  const street = opensOnStreet();
+  const skippable = street && openingSeen() && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const screen = loadingScreen({ revealMs: skippable ? QUICK_MS : 200 });
   let code = 0;
   let art = 0;
   let shown = 0;
@@ -94,14 +102,26 @@ async function start() {
 
   // The bar is put up under the screen, with its pictures processed, so the street walk and the way in have nothing
   // left to set up; the train's board and headlights come on once it is.
+  // the screen still shows its drawing at `QUICK_MS` if putting the bar up takes longer, and the street dissolves in over it
+  const quick = skippable && !trial && performance.now() < QUICK_MS;
+  if (quick) performance.mark("boot:quick");
   const { whenBarReady, loadingScreenGone } = await import("./ready");
   // On the street, the screen's shot is the street's opening shot: the street waits under the screen in it, and once the
   // screen is gone the train and the camera set off (`trainPlace.ts`).
-  const street = opensOnStreet();
-  if (street) holdTrain();
+  if (street && !quick) holdTrain();
   mount();
   await Promise.race([whenBarReady(), sleep(SETUP_MAX_MS)]);
   performance.mark("boot:bar");
+  if (quick) {
+    // the street in its own shot with a train already crossing it, the screen (its dark, or its train if it had to
+    // show) dissolving off it, no camera move
+    skipOpening(...layoutViewport());
+    restoreScroll();
+    await fadeOut(screen.root);
+    screen.remove();
+    loadingScreenGone();
+    return later(pictures);
+  }
   if (street) screen.follow();
   await screen.finish();
   performance.mark("boot:lit");
@@ -118,7 +138,11 @@ async function start() {
     screen.remove();
     loadingScreenGone();
   }
+  await later(pictures);
+}
 
+/** After the screen: the pictures for later, then the lite-mode probe. */
+async function later(pictures: Promise<typeof import("./data/preload")>) {
   const { preload, LATER } = await pictures;
   await preload(LATER);
   // with everything in, a look at how the scene runs decides whether lite mode is needed (once per device)

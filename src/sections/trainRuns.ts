@@ -5,12 +5,14 @@
  *
  * A page that opens on the street starts with the opening move (`trainPlace.ts`): `holdTrain` (from `boot.ts`, before
  * the app mounts) keeps the camera out in the dark with the train standing on the viaduct, as the loading screen draws
- * it; `departTrain` (once the screen is gone) starts the train and the camera together. Otherwise the first train comes
+ * it; `departTrain` (once the screen is gone) starts the train and the camera together, and the end of the move is
+ * remembered (`openingSeen`). A quick load of someone who has seen it skips it: `skipOpening` puts a train on the
+ * street already crossing it, the camera never moves. Otherwise the first train comes
  * by after a while. After each run the next one comes 1-2 minutes later; none starts in a hidden tab, and none at all
  * under reduced motion (the train then stays parked where the art had it).
  */
 import { TRAIN } from "../data/trainArt";
-import { ACCEL_S, BEAM, layoutViewport, opening, SPEED, STREET_W, type Opening } from "../data/trainPlace";
+import { ACCEL_S, BEAM, layoutViewport, opening, PARALLAX, SPEED, STREET_W, streetBox, type Opening } from "../data/trainPlace";
 
 /** A run that doesn't start on the viaduct comes in from past the left edge and leaves past the right one. */
 const FROM = -TRAIN.w - BEAM - 8;
@@ -111,7 +113,38 @@ export function departTrain(vw: number, vh: number) {
   const start = performance.now();
   set({ intro: { phase: "run", start, o } });
   begin(makeRun(start, o.x0, true));
-  window.setTimeout(() => set({ intro: null }), o.total * 1000);
+  window.setTimeout(() => {
+    set({ intro: null });
+    try {
+      localStorage.setItem(SEEN, "1");
+    } catch {
+      // storage blocked: `openingSeen` says yes anyway
+    }
+  }, o.total * 1000);
+}
+
+const SEEN = "bar.opening";
+
+/** Whether this browser has watched the opening to its end; with storage blocked, yes (no one waits for it every time). */
+export function openingSeen() {
+  try {
+    return localStorage.getItem(SEEN) === "1";
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * A quick load of a visitor who has seen the opening: no camera move, the street in its own shot with a train already
+ * crossing it at its cruising speed, its tail just in from the screen's left edge (all of it in view where it fits).
+ */
+export function skipOpening(vw: number, vh: number) {
+  if (reduced()) return;
+  started = true;
+  const { px, cam } = streetBox(vw, vh);
+  const from = Math.round((vw * 0.03 + PARALLAX.mid * cam) / px);
+  set({ intro: null });
+  begin(makeRun(performance.now(), from, false));
 }
 
 if (import.meta.env.DEV) {
@@ -121,6 +154,8 @@ if (import.meta.env.DEV) {
     // the opening again: `__train.hold()` puts the camera back out in the dark, `__train.go()` sets off
     hold: () => set({ intro: { phase: "hold" }, run: null }),
     go: () => departTrain(...layoutViewport()),
+    // the quick load's train: `__train.skip()`
+    skip: () => skipOpening(...layoutViewport()),
     state: () => state,
   };
 }
