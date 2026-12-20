@@ -65,7 +65,8 @@ export function ArcadeGame({
   const canvas = useRef<HTMLCanvasElement>(null);
   const input = useMemo(() => new GameInput(), []);
   const coarse = useCoarsePointer();
-  const swipe = useMemo(() => swipeHandlers(input), [input]);
+  // swipes anywhere in the game's box (a thumb near the d-pad steers too); only a tap on the screen is A
+  const swipe = useMemo(() => swipeHandlers(input, () => canvas.current), [input]);
   const [mod, setMod] = useState<GameModule | null>(null);
   const [failed, setFailed] = useState(false);
   const [score, setScore] = useState(0);
@@ -191,11 +192,11 @@ export function ArcadeGame({
 
   const best = Math.max(score, table[0]?.score ?? 0);
   return (
-    <div className={`flex h-full min-h-0 flex-col gap-3 font-pixel text-text ${className}`}>
+    <div className={`flex h-full min-h-0 flex-col gap-3 font-pixel text-text ${className}`} style={{ touchAction: "none" }} {...swipe}>
       {cabinet ? (
-        cabinet(<Crt canvasRef={canvas} bezel={false} className="h-full w-full" aria-label={entry ? `${entry.name}, arcade game` : "Arcade game"} role="img" {...swipe} />)
+        cabinet(<Crt canvasRef={canvas} bezel={false} className="h-full w-full" aria-label={entry ? `${entry.name}, arcade game` : "Arcade game"} role="img" />)
       ) : (
-        <Crt canvasRef={canvas} className="min-h-0 flex-1" aria-label={entry ? `${entry.name}, arcade game` : "Arcade game"} role="img" {...swipe} />
+        <Crt canvasRef={canvas} className="min-h-0 flex-1" aria-label={entry ? `${entry.name}, arcade game` : "Arcade game"} role="img" />
       )}
       <div className={`flex flex-wrap items-start justify-center gap-x-8 gap-y-2 text-xs ${infoClassName}`}>
         <div className="flex gap-4" aria-live="off">

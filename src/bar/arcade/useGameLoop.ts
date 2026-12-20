@@ -92,24 +92,50 @@ export function useKeyboard(input: GameInput) {
   }, [input]);
 }
 
-/** Pointer handlers for the screen: a swipe is a direction, a tap is A. Spread them on the screen element. */
-export function swipeHandlers(input: GameInput) {
-  let start: { x: number; y: number; id: number; moved: boolean } | null = null;
+/** Controls inside the swipe area that keep their own taps (the d-pad, links, the close button). */
+const OWN_TAPS = "button, a, input, [data-hud]";
+/** The larger axis of a swipe must beat the other by this much, so a diagonal flick doesn't pick a random turn... */
+const AXIS_LOCK = 1.3;
+/** ...unless it has gone this many thresholds: then the larger axis wins. */
+const AXIS_GIVE_UP = 3;
+
+/** How far a finger goes before it is a swipe (CSS px): short on a phone, never a twitch. */
+const swipeThreshold = () => Math.min(20, Math.max(12, Math.min(innerWidth, innerHeight) * 0.035));
+
+/**
+ * Pointer handlers for a swipe area: a swipe is a direction, a tap is A. Spread them on an element with
+ * `touch-action: none` (the whole game view on a phone, so a thumb can swipe anywhere). A drag keeps coming after it
+ * leaves the element (pointer capture), and a long drag turns again from where the last turn was taken. Presses that
+ * start on a control (`OWN_TAPS`) are left to it; with `tapOn`, only a tap inside that element counts as A.
+ */
+export function swipeHandlers(input: GameInput, tapOn?: () => Element | null) {
+  let start: { x: number; y: number; id: number; moved: boolean; tap: boolean } | null = null;
   return {
     onPointerDown: (e: PointerEvent) => {
-      start = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false };
+      if (e.target instanceof Element && e.target.closest(OWN_TAPS)) return;
+      const area = tapOn?.();
+      const tap = !tapOn || (!!area && e.target instanceof Node && area.contains(e.target));
+      start = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false, tap };
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // the pointer is gone already
+      }
     },
     onPointerMove: (e: PointerEvent) => {
       if (!start || e.pointerId !== start.id) return;
       const dx = e.clientX - start.x;
       const dy = e.clientY - start.y;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
-      // a long drag turns again from where the last turn was taken
-      input.tap(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up");
-      start = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: true };
+      const [ax, ay] = [Math.abs(dx), Math.abs(dy)];
+      const big = Math.max(ax, ay);
+      const step = swipeThreshold();
+      if (big < step) return;
+      if (big < AXIS_LOCK * Math.min(ax, ay) && big < AXIS_GIVE_UP * step) return;
+      input.tap(ax > ay ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up");
+      start = { ...start, x: e.clientX, y: e.clientY, moved: true };
     },
     onPointerUp: (e: PointerEvent) => {
-      if (start && e.pointerId === start.id && !start.moved) input.tap("a");
+      if (start && e.pointerId === start.id && !start.moved && start.tap) input.tap("a");
       start = null;
     },
     onPointerCancel: () => {

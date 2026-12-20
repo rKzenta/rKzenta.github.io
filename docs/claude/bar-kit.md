@@ -102,8 +102,10 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   drawn cabinet and `infoClassName` places the score and table; a canvas that mounts after the module starts the game
   on the next tick. `useGameLoop.ts`: the `Game` / `GameModule` contract (`create(ctx, input, onEnd)`
   returns `{update, draw, score, playing}`), a fixed 60 Hz loop on rAF (stopped in a hidden tab), `GameInput`
-  (`events` in order since the last update, `held`), keys (arrows/WASD, Space/Enter, P) and `swipeHandlers` (a swipe
-  is a direction, a tap A). `games/memoryLeak.ts`: a snake on a 40x26 field of 4 px cells under a 16 px HUD; the
+  (`events` in order since the last update, `held`), keys (arrows/WASD, Space/Enter, P) and `swipeHandlers(input, tapOn?)`
+  (a swipe is a direction, a tap A; `ArcadeGame` spreads them on its whole box with `touch-action: none`, so a thumb
+  by the d-pad steers too, and only a tap on the canvas is A; pointer capture, a 12-20 px threshold, an axis lock of
+  1.3x that gives up after 3 thresholds, presses on `button, a, input, [data-hud]` left to them). `games/memoryLeak.ts`: a snake on a 40x26 field of 4 px cells under a 16 px HUD; the
   contribution year from `src/data/contributions.json` (a seeded fake year without it) in two bands of weeks as
   GitHub draws them; a lit day scores its level (x the round) and grows the snake by it, walls (the outer ring) and
   the tail are a SEGFAULT, the whole year eaten is "heap exhausted" and a faster round. `Attract.tsx`:

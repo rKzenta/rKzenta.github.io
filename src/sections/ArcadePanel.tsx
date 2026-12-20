@@ -104,7 +104,7 @@ export function ArcadePanel() {
   const entry = gameById(game ?? "");
   if (!game || !entry) return null;
   return (
-    <div className="relative flex h-full w-full flex-col items-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_45%,#24123a,#05030a_75%)] px-3 pt-14 pb-4 sm:pt-6">
+    <div className="relative flex h-full w-full touch-none flex-col items-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_45%,#24123a,#05030a_75%)] px-3 pt-14 pb-4 sm:pt-6">
       <h2 id="arcade-title" className="sr-only">
         {entry.name}
       </h2>
