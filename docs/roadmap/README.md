@@ -37,6 +37,8 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 21 | [21-counter-scenes-rethink.md](21-counter-scenes-rethink.md) | menu, business card and shot scenes, second look (discuss first) | 13 | done |
 | 22 | [22-card-animation.md](22-card-animation.md) | taking a business card, animated | 21 | done (by 21) |
 | 23 | [23-snake-swipes.md](23-snake-swipes.md) | swipe controls in Memory Leak | — | todo |
+| 24 | [24-phone-loading-train.md](24-phone-loading-train.md) | the loading train jumps and is cropped on a phone after ~1 s | 16 | todo |
+| 25 | [25-quick-loads.md](25-quick-loads.md) | first visit keeps the opening, fast later loads lay the street over the screen (discuss first) | 16, 24 | todo |
 | 14 | [14-last-call-v2.md](14-last-call-v2.md) | the shot game on the counter view | 13, 21 | done (by 21) |
 | 11b | [11b-ux-pass.md](11b-ux-pass.md) | #13 (principles apply from phase 03 on; final pass here) | 11, 14 | todo |
 | 16 | [16-train.md](16-train.md) | a train on the viaduct, in the street and the bar window, with sound; the loading screen is the train | 10 | done |
@@ -48,7 +50,7 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 
 The rows are in the order of work, not by number (user decision, 2026-12-15): after 11 come 13, 14, 11b, 16, 17, 18,
 09c, 12; 15 was not placed yet and stands last until the user decides. Phases 19-23 were added before 14 (user
-decision, 2026-12-17).
+decision, 2026-12-17). Phases 24 and 25 (loading fixes) follow 23 (user, 2026-12-20).
 
 Phases 06 and 07 can run in parallel with 04/05 (different files). Phase 09c (the right room) is deferred until after 18
 (user decision, 2026-12-14): a whole new room costs more image API calls than the budget allows for now. Phase 15 starts with a discussion that compares
