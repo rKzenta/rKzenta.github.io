@@ -10,7 +10,7 @@
  * under reduced motion (the train then stays parked where the art had it).
  */
 import { TRAIN } from "../data/trainArt";
-import { ACCEL_S, BEAM, opening, SPEED, STREET_W, type Opening } from "../data/trainPlace";
+import { ACCEL_S, BEAM, layoutViewport, opening, SPEED, STREET_W, type Opening } from "../data/trainPlace";
 
 /** A run that doesn't start on the viaduct comes in from past the left edge and leaves past the right one. */
 const FROM = -TRAIN.w - BEAM - 8;
@@ -120,7 +120,7 @@ if (import.meta.env.DEV) {
     run: () => begin(makeRun(performance.now(), FROM, false)),
     // the opening again: `__train.hold()` puts the camera back out in the dark, `__train.go()` sets off
     hold: () => set({ intro: { phase: "hold" }, run: null }),
-    go: () => departTrain(innerWidth, innerHeight),
+    go: () => departTrain(...layoutViewport()),
     state: () => state,
   };
 }

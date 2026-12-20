@@ -8,7 +8,7 @@
  * the train roll off to the right and the screen fade.
  */
 import { TRAIN } from "../data/trainArt";
-import { darkRect, darkSpan, STREET_H, TRAIN_BOX, trainRect, type DarkLayer } from "../data/trainPlace";
+import { darkRect, darkSpan, layoutViewport, STREET_H, TRAIN_BOX, trainRect, type DarkLayer } from "../data/trainPlace";
 import { CANVAS_H, CANVAS_W, drawTrain, loadTile, loadTrainArt, WINDOW_COUNT, type TrainArt } from "../sections/trainDraw";
 import { CITY_FOG, drawCityFog, drawDarkMid, drawFog, drawSkyline } from "../sections/voidDraw";
 
@@ -22,6 +22,8 @@ const WINDOWS_SHARE = 0.9;
 const LIT_MS = 550;
 /** Rolling off the screen when the page doesn't open on the street. */
 const LEAVE_MS = 1400;
+/** The street's train is followed only within this many CSS px of where the screen has it. */
+const FOLLOW_PX = 2;
 /** The street's own background: the dark the viaduct runs through. */
 const DARK_BG = "linear-gradient(#05030c,#140a26 60%,#1d0f33)";
 
@@ -41,8 +43,9 @@ export function loadingScreen() {
   root.setAttribute("aria-valuemin", "0");
   root.setAttribute("aria-valuemax", "100");
   root.style.cssText = `position:fixed;inset:0;z-index:100;overflow:hidden;background:#05030c ${DARK_BG} no-repeat`;
-  const vw = innerWidth;
-  const vh = innerHeight;
+  // the street's own viewport (CSS 100vh, not `innerHeight`: on a phone they differ while the address bar shows), so
+  // the shot drawn here is the street's; re-read on a resize (a turned phone), the strips keep the first one's size
+  let [vw, vh] = layoutViewport();
   const span = (layer: DarkLayer) => darkSpan(vw, vh, layer);
   const make = (w: number, h: number) => {
     const c = document.createElement("canvas");
@@ -71,15 +74,23 @@ export function loadingScreen() {
   let art: TrainArt | null = null;
   let tiled = false;
   const fit = () => {
+    [vw, vh] = layoutViewport();
     rect = trainRect(vw, vh);
     const at: Record<string, Rect> = {};
     for (const [name, l] of Object.entries(layers)) at[name] = l.est();
+    // the street's background is as tall as its stage (100vh), which on a phone isn't the window
+    root.style.backgroundSize = `100% ${vh}px`;
     if (follow) {
-      for (const [name, el] of Object.entries(follow)) {
-        const r = el.getBoundingClientRect();
-        if (r.width > 0) (name === "train" ? (rect = r) : (at[name] = r));
-      }
-      // the street's background is as tall as its stage, which on a phone isn't the window
+      // the street's elements are taken over only where they stand where this screen has them: a street laid out
+      // from other numbers must never make the shot jump (it would be cut off on a phone)
+      const t = follow.train.getBoundingClientRect();
+      const off = Math.max(Math.abs(t.left - rect.left), Math.abs(t.top - rect.top), Math.abs(t.width - rect.width));
+      if (t.width > 0 && off <= FOLLOW_PX) {
+        for (const [name, el] of Object.entries(follow)) {
+          const r = el.getBoundingClientRect();
+          if (r.width > 0) (name === "train" ? (rect = r) : (at[name] = r));
+        }
+      } else if (import.meta.env.DEV) console.warn(`loading screen: the street's train is ${off.toFixed(1)} px off, not followed`);
       const s = follow.street.getBoundingClientRect();
       if (s.height > 0) root.style.backgroundSize = `100% ${s.height}px`;
       root.style.backgroundPosition = `0 ${s.top}px`;

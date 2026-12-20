@@ -21,7 +21,7 @@ import { bartender, profile } from "../data/profile";
 import { POSE_SIZE, poseArt, type PoseName } from "../data/poseArt";
 import { barBack, barWall, street } from "../data/scenes";
 import { MID_DROP, PARALLAX, STREET_ZOOM } from "../data/trainPlace";
-import { CityFog, DarkMid, DarkSkyline, OpeningFade, OpeningShift, OpeningZoom, useEdgeMask, useOpening } from "./Opening";
+import { CityFog, DarkMid, DarkSkyline, OpeningFade, OpeningShift, OpeningZoom, useEdgeMask, useLayoutViewport, useOpening } from "./Opening";
 import { Train, useTrainSound } from "./Train";
 import { BackBar, CardHolder, MenuBooklet, WallLights, WindowWall } from "./BackBar";
 import { BarHub, poseSprite, useHub } from "./BarHub";
@@ -30,7 +30,7 @@ import { BartenderDialog, isFirstVisit } from "./BartenderDialog";
 import { CounterTop } from "./CounterTop";
 import { Outside } from "./Outside";
 import { Passerby } from "./Passerby";
-import { Rooms, useViewport } from "./Rooms";
+import { Rooms } from "./Rooms";
 import { useEntrance } from "./useEntrance";
 
 /*
@@ -100,7 +100,8 @@ function Pose({ src, pose, alt, style }: { src: string; pose: { x: number; feetY
  * (percent of it). `q` is the scroll in `vh` (`T`); `onIn` goes into the bar.
  */
 const StreetScene = memo(function StreetScene({ q, standalone = false, onIn, children }: { q: number; standalone?: boolean; onIn?: () => void; children?: ReactNode }) {
-  const [vw, vh] = useViewport();
+  // the stage's own size (CSS 100vh: on a phone not `innerHeight`), which the layers are laid out in
+  const [vw, vh] = useLayoutViewport();
   const pan = span(q, ...T.pan);
   const cam = camera(pan);
   // The walkway line in viewport units, for the rain splashes.

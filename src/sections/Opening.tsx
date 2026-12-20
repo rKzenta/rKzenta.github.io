@@ -1,9 +1,8 @@
-import { memo, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ticker } from "../bar/ticker";
 import { whenScreenGone } from "../ready";
 import { VIADUCT } from "../data/trainArt";
-import { DARK, darkSpan, MID_DROP, opening, PARALLAX, SHIFT_K, STREET_H, STREET_W, type DarkLayer, type Opening } from "../data/trainPlace";
-import { useViewport } from "./Rooms";
+import { DARK, darkSpan, layoutViewport, MID_DROP, opening, PARALLAX, SHIFT_K, STREET_H, STREET_W, type DarkLayer, type Opening } from "../data/trainPlace";
 import { SPEED_UP, useTrain } from "./Train";
 import { loadTile } from "./trainDraw";
 import { CITY_FOG, drawCityFog, drawDarkMid, drawFog, drawSkyline, FOG_FPS, type Span } from "./voidDraw";
@@ -19,10 +18,27 @@ import { CITY_FOG, drawCityFog, drawDarkMid, drawFog, drawSkyline, FOG_FPS, type
 /** 1-(1-t)², exactly: the camera slowing down to a stop. */
 const EASE_OUT = "cubic-bezier(0.333, 0.667, 0.667, 1)";
 
+/**
+ * The viewport the street is laid out in (`layoutViewport`: CSS 100vh, not `innerHeight`), so the opening's numbers
+ * match the street's CSS and the loading screen's shot; it doesn't change while a phone's address bar comes and goes.
+ */
+export function useLayoutViewport() {
+  const [v, setV] = useState(layoutViewport);
+  useEffect(() => {
+    const on = () => {
+      const next = layoutViewport();
+      setV((old) => (old[0] === next[0] && old[1] === next[1] ? old : next));
+    };
+    addEventListener("resize", on);
+    return () => removeEventListener("resize", on);
+  }, []);
+  return v;
+}
+
 /** The opening now: its numbers (fixed once under way, else this screen's) and whether it is waiting or moving. */
 export function useOpening(): { phase: "hold" | "run"; o: Opening; start: number } | null {
   const { intro } = useTrain();
-  const [vw, vh] = useViewport();
+  const [vw, vh] = useLayoutViewport();
   if (!intro) return null;
   if (intro.phase === "run") return intro;
   return { phase: "hold", o: opening(vw, vh), start: 0 };
@@ -169,7 +185,7 @@ function stripStyle(span: Span): CSSProperties {
 
 /** This screen's span of a dark layer (fixed once the opening is under way). */
 function useSpan(layer: DarkLayer): Span {
-  const [vw, vh] = useViewport();
+  const [vw, vh] = useLayoutViewport();
   const { intro } = useTrain();
   const fixed = useRef<{ key: string; span: Span } | null>(null);
   // while waiting it follows the screen; under way it keeps the numbers the move started with
@@ -227,7 +243,7 @@ export const DarkMid = memo(function DarkMid() {
 /** The fog over the city's left edge, inside the mid layer, lifting while the camera slows down. */
 export const CityFog = memo(function CityFog() {
   const ref = useRef<HTMLCanvasElement>(null);
-  const [vw, vh] = useViewport();
+  const [vw, vh] = useLayoutViewport();
   useEffect(() => {
     const ctx = ref.current?.getContext("2d");
     if (ctx) drawCityFog(ctx, vw, vh);

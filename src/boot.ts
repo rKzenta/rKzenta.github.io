@@ -4,6 +4,7 @@
  * away. The arcade and the counter view follow in the background.
  */
 import { loadingScreen } from "./loader/screen";
+import { layoutViewport } from "./data/trainPlace";
 import { departTrain, holdTrain } from "./sections/trainRuns";
 
 /** Waiting longer than this, the visitor goes in with whatever has arrived. */
@@ -110,7 +111,7 @@ async function start() {
     screen.remove();
     loadingScreenGone();
     await sleep(DEPART_MS);
-    departTrain(innerWidth, innerHeight);
+    departTrain(...layoutViewport());
   } else {
     await screen.leave();
     if (screen.seen()) await fadeOut(screen.root);

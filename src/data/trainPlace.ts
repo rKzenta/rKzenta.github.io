@@ -38,6 +38,27 @@ export const SPEED = 140;
 export const ACCEL_S = 3;
 export const EASE_S = 2.6;
 
+let laid: [number, number] | null = null;
+
+/**
+ * The viewport the street is laid out in: `[innerWidth, the px height of CSS 100vh]`. The street sizes itself in CSS
+ * `vh` (`Story.tsx`), and on a phone `100vh` is the height with the address bar hidden, not `innerHeight`; the
+ * opening's numbers have to come from the same height or the loading screen's shot and the street's differ. It is
+ * also steady while the address bar comes and goes. Measured with a hidden probe (works before any stylesheet),
+ * again after a resize.
+ */
+export function layoutViewport(): [number, number] {
+  if (laid) return laid;
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:fixed;top:0;left:0;width:0;height:100vh;visibility:hidden;pointer-events:none";
+  document.documentElement.append(probe);
+  const h = probe.getBoundingClientRect().height;
+  probe.remove();
+  laid = [innerWidth, h > 0 ? h : innerHeight];
+  return laid;
+}
+addEventListener("resize", () => (laid = null));
+
 /** The street's box for a viewport: its width and the size of one street px, in CSS px; the camera at the top. */
 export function streetBox(vw: number, vh: number) {
   const sw = Math.max(3 * STREET_ZOOM * vh, vw);

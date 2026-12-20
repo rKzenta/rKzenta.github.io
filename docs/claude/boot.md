@@ -17,5 +17,11 @@ Then it loads `LATER`
 (arcade, counter view).
 A "quick read ▸" link to `/cv/` stands in the bottom right corner while the screen is up (a sibling of the
 progress bar, not in it, shown with the picture, removed with the screen).
+All the opening's numbers (the screen, the street's hold, `departTrain`) come from `trainPlace.ts`
+`layoutViewport()`: `innerWidth` and the px height of CSS `100vh` (a probe), not `innerHeight`. The street is laid
+out in `vh` and on a phone `100vh` is the height with the address bar hidden; with `innerHeight` the screen's shot
+and the street's differed and the train jumped at `follow()` (phase 24). `follow()` also takes the street's
+elements over only when its train is within 2 px (`FOLLOW_PX`) of the screen's; otherwise it keeps its own shot (a
+warning in dev).
 15 s at most; nothing visible if it takes under 0.2 s; a reload restores the scroll (`bar.scroll`). `?loader` in dev
 slows it down to be seen. With `LATER` in, `probeLite` measures 2 s of frames to decide lite mode.

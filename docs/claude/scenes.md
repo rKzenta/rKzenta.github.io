@@ -17,7 +17,8 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
     (`trainRuns.ts`: the opening run, then a run every 1-2 minutes at `SPEED` (140 street px/s), none started in a
     hidden tab; under reduced motion it stays parked where the art had it, no runs; `__train.run()` in dev);
     `useTrainSound` (in `StoryStage`) plays each run, panned across the street. The opening move (`Opening.tsx`,
-    numbers from `trainPlace.ts` `opening(vw, vh)`): the street's layers start shifted right (`OpeningShift`, each by
+    numbers from `trainPlace.ts` `opening(vw, vh)` for the street's own viewport, `useLayoutViewport` /
+    `layoutViewport()`: CSS `100vh`, not `innerHeight`, which `StreetScene` also uses for the rain's floor): the street's layers start shifted right (`OpeningShift`, each by
     its parallax's share) so only the dark shows, the train standing mid-screen. The dark (`voidDraw.ts`, mounted
     only while the opening is on, drawn alike by the loading screen; Bayer dither throughout): `DarkMid` in the mid
     layer (the viaduct's tile repeated left of x=0 and dissolving into the fog behind the train, its pillars into the
