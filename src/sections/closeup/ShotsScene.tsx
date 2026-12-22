@@ -1,10 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MutableRefObject } from "react";
+import { createPortal } from "react-dom";
 import { useMixer } from "../../bar/audio/useMixer";
 import { useTipsy } from "../../bar/tipsy";
 import { bartender } from "../../data/profile";
 import { SHOT } from "../../data/skills";
 import meta from "../../data/closeupArt.json";
 import { calmFor, CloseRoom, framing, quick, room, roomView, SoftShadow, walk, type Pose } from "./closeup";
+import { HoldOn } from "./HoldOn";
 import { clamp01, G, HER_X, lerp, part, type Camera, type StageView } from "./stage";
 import { useReducedMotion } from "../../bar/useScrollProgress";
 
@@ -120,8 +122,10 @@ const PUSH_MS = 350;
 /** A drink, ms: reach, lift, tip, set down, draw back. */
 const D = { take: 260, up: 640, tip: 720, down: 1150, put: 1550, end: 1800 };
 const CRASH_MS = 1100;
-/** The spiked shot puts you out at least this drunk, so the door stays locked for a little while. */
+/** The spiked shot puts you out at least this drunk, past what you keep on waking (`WAKE_BAC`). */
 const SPIKED_BAC = 0.6;
+/** A spiked shot you hold down counts double, but never lifts the level past this: short of a blackout. */
+const CAUGHT_MAX = 0.95;
 
 function layout(W: number, H: number) {
   const narrow = 1.5 * H > 1.2 * W;
@@ -179,12 +183,36 @@ function holding(art: { w: number; h: number; glass: number[] }, box: Box): CSSP
   return { left: box.x - (gx + gw / 2) * g, top: box.y - (gy + gh / 2) * g, width: art.w * g, height: art.h * g };
 }
 
-export function ShotsScene({ W, H, t, out, pointer }: { W: number; H: number; t: number; out: number; pointer: [number, number] }) {
+/** The spiked shot: the skill check running, won, or lost (in sober mode straight to lost). */
+type Hit = null | "holding" | "caught" | "out";
+
+export function ShotsScene({
+  W,
+  H,
+  t,
+  out,
+  pointer,
+  layer,
+  guard,
+  leaving,
+}: {
+  W: number;
+  H: number;
+  t: number;
+  out: number;
+  pointer: [number, number];
+  /** Where the line of text and the skill check are drawn: over the scene, still. */
+  layer: HTMLDivElement | null;
+  /** Set here: called before a way out, true keeps the scene. */
+  guard: MutableRefObject<(() => boolean) | null>;
+  /** On the way out: the drink's timers still run, but open nothing. */
+  leaving: boolean;
+}) {
   const m = moment(W, H, t, out, pointer);
   const { ms, u, end } = m;
   const { rattle, ratchet, bang, slam, slide, gulp, ring } = useMixer();
   const reduced = useReducedMotion();
-  const { drink, blackout, sober } = useTipsy();
+  const { drink, water, blackout, sober } = useTipsy();
   const ready = t >= 1 && out === 0;
 
   const [round, setRound] = useState(1);
@@ -193,7 +221,17 @@ export function ShotsScene({ W, H, t, out, pointer }: { W: number; H: number; t:
   const [drinking, setDrinking] = useState<number | null>(null);
   const holdPx = usePixels(holdArt);
   const tipPx = usePixels(tipArt);
-  const [crashed, setCrashed] = useState(false);
+  const [hit, setHit] = useState<Hit>(null);
+  // the same, at once: two presses before the next render settle it only once
+  const hitNow = useRef<Hit>(null);
+  const mark = (h: Hit) => {
+    hitNow.current = h;
+    setHit(h);
+  };
+  // a blackout is due: it comes even if the scene is torn down first
+  const owed = useRef(false);
+  const leavingNow = useRef(leaving);
+  leavingNow.current = leaving;
   const [cheek, setCheek] = useState(false);
   // where the tray stands after the spin and the steps since, radians
   const [rest, setRest] = useState({ from: BASE, to: BASE, id: 0 });
@@ -245,10 +283,17 @@ export function ShotsScene({ W, H, t, out, pointer }: { W: number; H: number; t:
         ? [
             after(D.tip, gulp),
             after(D.down - 150, () => {
+              if (leavingNow.current) return;
               bang();
-              setCrashed(true);
+              if (sober) {
+                water();
+                mark("out");
+              } else {
+                owed.current = true;
+                mark("holding");
+              }
             }),
-            after(D.down + 100, () => ring(2, 0.5)),
+            after(D.down + 100, () => !leavingNow.current && ring(2, 0.5)),
           ]
         : [
             after(D.tip, gulp),
@@ -271,14 +316,14 @@ export function ShotsScene({ W, H, t, out, pointer }: { W: number; H: number; t:
     return () => clearTimeout(id);
   }, [cheek]);
 
-  const survived = gone.length === N - 1 && !crashed;
+  const survived = gone.length === N - 1 && !hit;
   // the last one she takes for herself
   const takeTime = reduced ? 0 : 900;
   const taking = useRun(survived ? round : null, takeTime);
   const took = survived ? (takeTime ? quick(taking, 250, 800) : 1) : 0;
 
   const take = (i: number) => {
-    if (!ready || !spun || lock.current || crashed || survived || gone.includes(i)) return;
+    if (!ready || !spun || lock.current || hit || survived || gone.includes(i)) return;
     lock.current = true;
     setCheek(false);
     setDrinking(i);
@@ -287,7 +332,8 @@ export function ShotsScene({ W, H, t, out, pointer }: { W: number; H: number; t:
     lock.current = false;
     setRound(round + 1);
     setGone([]);
-    setCrashed(false);
+    owed.current = false;
+    mark(null);
     setDrinking(null);
     setSpun(false);
     setRest({ from: BASE, to: BASE, id: 0 });
@@ -302,6 +348,30 @@ export function ShotsScene({ W, H, t, out, pointer }: { W: number; H: number; t:
     addEventListener("keydown", on);
     return () => removeEventListener("keydown", on);
   }, []);
+
+  /** The skill check's end: a hit on the last mark keeps you in, anything else is the blackout. */
+  const settle = (won: boolean) => {
+    if (hitNow.current !== "holding") return;
+    if (!won) return mark("out");
+    owed.current = false;
+    mark("caught");
+    drink({ dose: SHOT * 2, max: CAUGHT_MAX });
+    if (drinking !== null) setGone((g) => [...g, drinking]);
+    setDrinking(null);
+  };
+  // closing the scene during the check is giving up, and the blackout after it is not to be closed away
+  const settleRef = useRef(settle);
+  settleRef.current = settle;
+  useEffect(() => {
+    guard.current = () => {
+      if (hitNow.current === "holding") {
+        settleRef.current(false);
+        return true;
+      }
+      return hitNow.current === "out" && !sober;
+    };
+    return () => void (guard.current = null);
+  }, [guard, sober]);
 
   // the look goes up to the bar as the glass tips
   const look = drinking === null || reduced ? 0 : Math.round(Math.sin(Math.PI * clamp01((d - D.tip + 80) / (D.down - D.tip))) * H * 0.09);
@@ -324,11 +394,13 @@ export function ShotsScene({ W, H, t, out, pointer }: { W: number; H: number; t:
       ? took < 1
         ? "far"
         : "cheek"
-      : crashed || drinking === spiked.current || N - gone.length <= 2
-        ? "arms"
-        : cheek
-          ? "cheek"
-          : "chin";
+      : hit === "caught"
+        ? "cheek"
+        : hit || drinking === spiked.current || N - gone.length <= 2
+          ? "arms"
+          : cheek
+            ? "cheek"
+            : "chin";
   const pose = ready ? playing : POSES[entry][1];
 
   // the tray: it flies in from the right, empty; leaving, it goes back the way it came
@@ -417,26 +489,44 @@ export function ShotsScene({ W, H, t, out, pointer }: { W: number; H: number; t:
     }
   }
 
-  const message = crashed
-    ? `Segmentation fault (core dumped). ${sober ? `${bartender.name} hands you water.` : "The lights go out…"}`
-    : survived
-      ? "You found every clean shot. Respect. The spiked one stays with me."
-      : !spun
-        ? "Six shots. One of them is spiked."
-        : gone.length
-          ? "Clean. Another?"
-          : "Six shots. One of them is spiked. Pick one.";
-  const crashTime = reduced ? 0 : CRASH_MS;
-  const dark = useRun(crashed ? round : null, crashTime);
+  const message =
+    hit === "holding"
+      ? "Segmentation fault. Hold on! Tap or press Space when the stick is on the amber."
+      : hit === "caught"
+        ? "Segfault caught. That one counts double."
+        : hit === "out"
+          ? `Segmentation fault (core dumped). ${sober ? `${bartender.name} hands you water.` : "The lights go out…"}`
+          : survived
+            ? "You found every clean shot. Respect. The spiked one stays with me."
+            : !spun
+              ? "Six shots. One of them is spiked."
+              : gone.length
+                ? "Clean. Another?"
+                : "Six shots. One of them is spiked. Pick one.";
+  // the crash's shake and glitch, for its first moments
+  const dark = useRun(hit ? round : null, CRASH_MS);
+  const crashing = hit !== null && dark < CRASH_MS;
   // leaving a blackout, your eyes open again on the way out
-  const lids = crashed && sober ? (crashTime ? part(dark, 350, CRASH_MS) : 1) * (1 - part(u, 0, 400)) : 0;
-  // the spiked shot puts you out: after a beat of the crash the bar blacks you out (nothing in sober mode)
+  const lids = hit === "out" && sober ? (reduced ? 1 : part(dark, 350, CRASH_MS)) * (1 - part(u, 0, 400)) : 0;
+  // losing to the spiked shot puts you out: after a beat of it the bar blacks you out (nothing in sober mode)
   useEffect(() => {
-    if (!crashed || sober) return;
-    const id = window.setTimeout(() => blackout(SPIKED_BAC), reduced ? 400 : 650);
+    if (hit !== "out" || sober) return;
+    const id = window.setTimeout(() => {
+      owed.current = false;
+      blackout(SPIKED_BAC);
+    }, reduced ? 400 : 650);
     return () => clearTimeout(id);
-  }, [crashed, sober, reduced, blackout]);
-  const busy = drinking !== null && !crashed;
+  }, [hit, sober, reduced, blackout]);
+  // torn down with it still due (the dialog forced shut)
+  useEffect(
+    () => () => {
+      if (!owed.current) return;
+      owed.current = false;
+      blackout(SPIKED_BAC);
+    },
+    [blackout],
+  );
+  const busy = (drinking !== null && !hit) || hit === "holding" || (hit === "out" && !sober);
   const glove = "pixelated absolute max-w-none";
 
   return (
@@ -444,7 +534,7 @@ export function ShotsScene({ W, H, t, out, pointer }: { W: number; H: number; t:
       <h2 id="last-title" className="sr-only">
         Last call: six shots, one of them spiked
       </h2>
-      <div className="absolute inset-0" style={{ translate: crashed && lids < 0.4 ? `${Math.round(Math.sin(dark / 23) * 9)}px ${Math.round(Math.cos(dark / 17) * 5)}px` : undefined }}>
+      <div className="absolute inset-0" style={{ translate: crashing && !reduced && lids < 0.4 ? `${Math.round(Math.sin(dark / 23) * 9)}px ${Math.round(Math.cos(dark / 17) * 5)}px` : undefined }}>
         <CloseRoom W={W} H={H} m={m} end={end} pose={pose} poses={ALL} deep>
           <div
             data-menu
@@ -458,7 +548,7 @@ export function ShotsScene({ W, H, t, out, pointer }: { W: number; H: number; t:
               const drunk = gone.includes(i) || (emptied && drinking === i);
               const last = survived && !drunk;
               const lift = last ? took : 0;
-              const can = ready && spun && drinking === null && !drunk && !crashed && !survived;
+              const can = ready && spun && drinking === null && !drunk && !hit && !survived;
               // not yet put on the tray, or on its way down onto it
               const loadedIn = x >= N || i < landed || (loading && i === j);
               const dropping = loading && i === j ? (1 - fall) * 150 : 0;
@@ -502,30 +592,52 @@ export function ShotsScene({ W, H, t, out, pointer }: { W: number; H: number; t:
       <img src={gloveDown} alt="" draggable={false} className={glove} style={downStyle ?? { visibility: "hidden" }} />
       <img src={gloveReach} alt="" draggable={false} className={glove} style={reachStyle ?? { visibility: "hidden" }} />
 
-      {crashed && (
+      {crashing && (
         <div aria-hidden className="absolute inset-0 overflow-clip">
           <div className="glitch absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(255,95,184,0.16)_0_2px,transparent_2px_7px)]" />
           <p className="glitch absolute inset-x-0 text-center font-pixel text-4xl neon-text" style={{ top: H * 0.36 }}>
             SIGSEGV
           </p>
-          {/* your eyelids */}
+        </div>
+      )}
+      {/* your eyelids (sober mode; a lost check's are its own) */}
+      {lids > 0 && (
+        <div aria-hidden className="absolute inset-0 overflow-clip">
           <div className="absolute inset-x-0 top-0 bg-black" style={{ height: `${lids * 51}%` }} />
           <div className="absolute inset-x-0 bottom-0 bg-black" style={{ height: `${lids * 51}%` }} />
         </div>
       )}
 
-      {ready && (
-        <div data-menu className="absolute inset-x-4 bottom-4 flex flex-col items-center gap-3 text-center">
-          <p className="rounded bg-bg/80 px-3 py-1 font-mono text-sm" aria-live="polite">
-            <span className={crashed ? "text-pink" : ""}>{message}</span>
-          </p>
-          {(lids >= 1 || took >= 1) && (
-            <button type="button" onClick={again} className="pointer-events-auto cursor-pointer rounded bg-pink px-4 py-2 font-pixel text-xs text-bg hover:bg-hot">
-              another round
-            </button>
-          )}
-        </div>
-      )}
+      {/* out of the drinks' and the look's reach, so it stays on the screen; over the check's dark and your eyelids */}
+      {layer &&
+        ready &&
+        createPortal(
+          <div className="absolute inset-x-4 bottom-4 z-1 flex flex-col items-center gap-3 text-center">
+            <p className="rounded bg-bg/80 px-3 py-1 font-mono text-sm" aria-live="polite">
+              <span className={hit ? "text-pink" : ""}>{message}</span>
+            </p>
+            {(lids >= 1 || took >= 1 || (hit === "caught" && !crashing)) && (
+              <button
+                type="button"
+                onClick={again}
+                // the key that made the last hit may still be down
+                onKeyDown={(e) => e.repeat && e.preventDefault()}
+                autoFocus={hit === "caught"}
+                className="pointer-events-auto cursor-pointer rounded bg-pink px-4 py-2 font-pixel text-xs text-bg hover:bg-hot"
+              >
+                another round
+              </button>
+            )}
+          </div>,
+          layer,
+        )}
+      {/* it stays mounted after a loss, for the eyelids */}
+      {layer &&
+        !sober &&
+        !crashing &&
+        drinking !== null &&
+        (hit === "holding" || hit === "out") &&
+        createPortal(<HoldOn key={round} W={W} H={H} drink={DRINKS[drinking % DRINKS.length]} over={hit === "out"} onEnd={settle} />, layer)}
     </div>
   );
 }

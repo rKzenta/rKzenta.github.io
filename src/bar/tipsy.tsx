@@ -76,8 +76,11 @@ export type Tipsy = {
   clock(): string;
   /** Called with the level whenever it or the clock changes; returns the unsubscribe. */
   subscribe(fn: (bac: number) => void): () => void;
-  /** One drink: `dose` is the level it adds; `effect` starts a signature effect for `ms`. */
-  drink(d: { dose: number; effect?: { id: string; ms: number } }): void;
+  /**
+   * One drink: `dose` is the level it adds, never lifting it past `max` (and never lowering it); `effect` starts a
+   * signature effect for `ms`.
+   */
+  drink(d: { dose: number; max?: number; effect?: { id: string; ms: number } }): void;
   water(): void;
   /** Out cold at once (the spiked shot), at least at `minBac`; nothing in sober mode. */
   blackout(minBac?: number): void;
@@ -226,9 +229,10 @@ export function TipsyProvider({ children }: { children: ReactNode }) {
   }, [commit, endHangover]);
 
   const drink = useCallback(
-    ({ dose, effect: fx }: { dose: number; effect?: { id: string; ms: number } }) => {
+    ({ dose, max, effect: fx }: { dose: number; max?: number; effect?: { id: string; ms: number } }) => {
       const { sober: s } = live.current;
-      level.current = Math.min(s ? SOBER_CAP : MAX_BAC, level.current + dose);
+      const cap = Math.min(s ? SOBER_CAP : MAX_BAC, max ?? Infinity);
+      level.current = Math.max(level.current, Math.min(cap, level.current + dose));
       minutes.current = later(minutes.current, DRINK_MINUTES);
       const n = live.current.drinks + 1;
       live.current.drinks = n;

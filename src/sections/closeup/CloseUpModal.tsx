@@ -95,8 +95,10 @@ function CloseUp({ scene, leaving }: { scene: CloseUpScene; leaving: MutableRefO
   const gone = useTween(!open && leftAt !== null ? 1 : 0, reduced ? 0 : EXIT_MS * pace);
   const out = gone;
 
+  // while the skill check or its loss is on, the scene answers a way out itself (true: stay)
+  const guard = useRef<(() => boolean) | null>(null);
   const leave = (then?: () => void) => {
-    if (!open) return;
+    if (!open || guard.current?.()) return;
     after.current = then ?? null;
     setLeftAt(walked);
     setOpen(false);
@@ -120,6 +122,12 @@ function CloseUp({ scene, leaving }: { scene: CloseUpScene; leaving: MutableRefO
   }, [open, leftAt, gone, closePanel, say]);
 
   const pointer = usePointer();
+  // the shots' line of text and skill check: a layer beside `TipsyScene`, so they stay put and on the screen
+  const [layer, setLayer] = useState<HTMLDivElement | null>(null);
+  // a hit takes the check's button (`data-check`) away under the finger: the click that follows must not land on what is
+  // under it
+  const onCheck = (e: { target: EventTarget }) => !!(e.target as Element).closest("[data-check]");
+  const through = useRef(false);
   const stage =
     scene === "card" ? cardStage(W, H, walked, out, pointer)
     : scene === "menu" ? menuStage(W, H, walked, out, pointer)
@@ -131,6 +139,11 @@ function CloseUp({ scene, leaving }: { scene: CloseUpScene; leaving: MutableRefO
       ref={root}
       className="absolute inset-0 overflow-clip text-text"
       style={{ visibility: ready ? undefined : "hidden" }}
+      onPointerDownCapture={(e) => (through.current = onCheck(e))}
+      onClickCapture={(e) => {
+        // `detail` 0 is a click from the keyboard
+        if (through.current && e.detail && !onCheck(e)) e.stopPropagation();
+      }}
       onClick={(e) => {
         if (!open || (e.target as Element).closest("[data-card], [data-menu]") || document.querySelector("[data-busy]")) return;
         // the shots: only the bar above the table takes you out, the table and the tray do not
@@ -139,20 +152,22 @@ function CloseUp({ scene, leaving }: { scene: CloseUpScene; leaving: MutableRefO
         else leave();
       }}
     >
-      {/* `--look`: the shots tilt your head up to the bar as you drink */}
-      <div className="absolute inset-0" style={{ translate: "0 var(--look, 0px)" }}>
-        {/* the drinks act on the whole room, her and the counter too, as they do on the bar this is */}
-        <TipsyScene>
-          <Stage W={W} H={H} {...stage} live={ready} />
+      {/* the room's dim: over the real bar, still, so its edge never shows */}
+      <Stage W={W} H={H} {...stage} live={ready} />
+      {/* the drinks act on the whole room, her and the counter too, as they do on the bar this is */}
+      <TipsyScene>
+        {/* `--look`: the shots tilt your head up to the bar as you drink */}
+        <div className="absolute inset-0" style={{ translate: "0 var(--look, 0px)" }}>
           {scene === "card" ? (
             <CardScene W={W} H={H} t={walked} out={out} pointer={pointer} />
           ) : scene === "menu" ? (
             <MenuScene W={W} H={H} t={walked} out={out} pointer={pointer} order={(slug) => leave(() => hub.order(slug))} />
           ) : (
-            <ShotsScene W={W} H={H} t={walked} out={out} pointer={pointer} />
+            <ShotsScene W={W} H={H} t={walked} out={out} pointer={pointer} layer={layer} guard={guard} leaving={!open && leftAt !== null} />
           )}
-        </TipsyScene>
-      </div>
+        </div>
+      </TipsyScene>
+      {scene === "shots" && <div ref={setLayer} data-menu className="pointer-events-none absolute inset-0" />}
     </div>
   );
 }
