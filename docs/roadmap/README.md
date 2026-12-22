@@ -155,6 +155,11 @@ touches the kit; remove it once copied. Planned: `PixelWeather` (12).
   positioned box of the scene's size (phase 15b).
 - `behindModal.ts` (new): `VnDialog.tsx`'s digit keys and `GameFrame.tsx`'s H are off under a modal dialog;
   `arcade/ArcadeScreen.tsx`: the initials' storage is guarded (review fixes, 2026-12-22).
+- `loadImage.ts` (new), used by `SceneLayer.tsx`, `tint.ts`, `outline.ts`, `TipsyScene.tsx`; `audio/useMixer.ts`:
+  `useVolumes` apart from the mixer (`Jukebox.tsx`), a remembered "on" resumes on a key too; `arcade/useGameLoop.ts`:
+  Space and Enter are left to a focused button; `arcade/ArcadeScreen.tsx`: takes the dialog's focus; `lite.ts`: a
+  "slow" is measured again after a week; `pixelFont.ts`: `/`; `bar.css`: lighter `--color-dim`; `PoseSprite.tsx`:
+  `name` (review fixes, 2026-12-22).
 
 ## References to look at (Pinterest / games)
 VA-11 Hall-A, Coffee Talk (bar + VN dialog), Necrobarista, Kathy Rain / Gemini Rue / Blackwell (2D point-and-click room changes and hotspot reveal), Thimbleweed Park (verb-free hotspots, edge exits). Pinterest searches: "pixel art bar interior", "pixel art arcade corner", "pixel liquor shelf", "pixel art chalkboard menu", "cyberpunk bar pixel crowd silhouettes", "pixel art snow street night".

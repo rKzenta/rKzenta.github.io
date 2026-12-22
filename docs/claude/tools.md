@@ -33,3 +33,6 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   names; `prerender.ts` writes `render()`'s markup and `Person` JSON-LD into `dist/cv/index.html` in place of
   `<!--cv-->` and `<!--cv-head-->` and fails if either is missing. `public/robots.txt` and `public/sitemap.xml` list
   `/` and `/cv/`.
+
+`tools/*.ts` are type-checked by `tools/tsconfig.json` in `npm run build`. A pull request runs the same build
+(`.github/workflows/check.yml`).

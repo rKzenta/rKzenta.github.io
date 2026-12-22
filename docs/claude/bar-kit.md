@@ -3,6 +3,12 @@
 Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
 
 `src/bar/`: the shared neon bar kit. **Source of truth**; `NeoDock/site/src/bar/` is a copy, keep them in step.
+`PixelSprite` and `DitherIn` have no user on this site; NeoDock uses them.
+
+- Load a picture with `loadImage` (`loadImage.ts`: cached, a failure is forgotten); a cache built on top of it drops its
+  entry on failure too.
+- A window-level shortcut checks `behindModal(el)`, so it is off under a modal dialog that isn't its own.
+- Slider positions are `useVolumes()`, apart from `useMixer()`, so a slider only renders the faders.
 
 - `bar.css`: Tailwind `@theme` (colors, fonts, keyframes) and utilities (`neon-text`, `neon-box`, `neon-glow`,
   `scanlines`, `pixelated`), rain, the whip-pan (`whipping` smear, `[data-whip-lead]`), the drink effects (scene sway and vignette from `--bac`, ghost drift
