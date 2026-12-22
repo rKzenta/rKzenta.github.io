@@ -20,8 +20,8 @@ export interface Room {
   slide(seconds: number, vel?: number): void;
   /** A shot swallowed: two gulps and a breath out. */
   gulp(): void;
-  /** Ringing ears for `seconds`, after the gunshot. */
-  ring(seconds: number): void;
+  /** Ringing ears for `seconds`, after the gunshot; `vel` 0..1. */
+  ring(seconds: number, vel?: number): void;
   /** Move the listener: the crowd and the arcade's bloops change level and side. */
   setPlace(place: Place): void;
   /** One of the room's sounds right now, to hear or measure it (dev: `window.__barAudio.room.sample("laugh")`). */
@@ -292,11 +292,11 @@ export function createRoom(engine: Engine): Room {
   };
 
   // Ringing ears after the blast: a high whine with a slow waver and a fainter one over it, rising, held, fading.
-  const ring = (t: number, seconds: number) => {
+  const ring = (t: number, seconds: number, vel = 1) => {
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.05, t + 0.4);
-    g.gain.setValueAtTime(0.05, t + seconds * 0.45);
+    g.gain.exponentialRampToValueAtTime(0.05 * vel, t + 0.4);
+    g.gain.setValueAtTime(0.05 * vel, t + seconds * 0.45);
     g.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
     g.connect(buses.room);
     const lfo = ctx.createOscillator();
@@ -459,8 +459,8 @@ export function createRoom(engine: Engine): Room {
     gulp() {
       gulp(ctx.currentTime + 0.01);
     },
-    ring(seconds) {
-      ring(ctx.currentTime + 0.01, seconds);
+    ring(seconds, vel) {
+      ring(ctx.currentTime + 0.01, seconds, vel);
     },
     sample(kind) {
       const t = ctx.currentTime + 0.02;
@@ -472,7 +472,7 @@ export function createRoom(engine: Engine): Room {
       else if (kind === "slam") slam(t, 1);
       else if (kind === "slide") slide(t, 0.6, 0.8);
       else if (kind === "gulp") gulp(t);
-      else if (kind === "ring") ring(t, 4);
+      else if (kind === "ring") ring(t, 2, 0.5);
       else clink(t, 0.9);
     },
     setPlace(next) {

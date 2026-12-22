@@ -1,10 +1,10 @@
 /**
  * The bar's one shared AudioContext. Graph:
  *
- *   music ┐
- *   rain  ├─> master (volume) ─> fade (on/off) ─> soft limiter ─> speakers
- *   neon  │
- *   room  ┘
+ *   music ─> daze (lowpass, gain) ┐
+ *   rain                          ├─> master (volume) ─> fade (on/off) ─> soft limiter ─> speakers
+ *   neon                          │
+ *   room                          ┘
  *
  * plus a dead-end tap, music ─> analyser, for the jukebox's equalizer.
  *
@@ -22,6 +22,8 @@ export interface Engine {
   /** On/off fade, kept apart from the master volume. */
   fade: GainNode;
   buses: Record<Channel, GainNode>;
+  /** The drinks on the music, after its bus: a lowpass and a gain, open until `useMixer` `setDaze` shuts them. */
+  daze: { tone: BiquadFilterNode; level: GainNode };
   /** Reads the music bus (after its fader) for a spectrum; nothing is heard through it. */
   analyser: AnalyserNode;
   /** 2 s of white noise and 4 s of pink noise, shared by every noisy voice. */
@@ -101,16 +103,19 @@ function createEngine(): Engine {
   const master = gain(ctx, 0);
   master.connect(fade);
 
+  const daze = { tone: filter(ctx, "lowpass", 18000), level: gain(ctx, 1) };
+  daze.tone.connect(daze.level).connect(master);
+
   const buses = {} as Record<Channel, GainNode>;
   for (const ch of CHANNELS) {
     buses[ch] = gain(ctx, 0);
-    buses[ch].connect(master);
+    buses[ch].connect(ch === "music" ? daze.tone : master);
   }
   const analyser = ctx.createAnalyser();
   analyser.fftSize = 256;
   analyser.smoothingTimeConstant = 0.6;
   buses.music.connect(analyser);
-  return { ctx, master, fade, buses, analyser, white: whiteNoise(ctx, 2), pink: pinkNoise(ctx, 4) };
+  return { ctx, master, fade, buses, daze, analyser, white: whiteNoise(ctx, 2), pink: pinkNoise(ctx, 4) };
 }
 
 function whiteNoise(ctx: BaseAudioContext, seconds: number) {

@@ -248,7 +248,7 @@ export function ShotsScene({ W, H, t, out, pointer }: { W: number; H: number; t:
               bang();
               setCrashed(true);
             }),
-            after(D.down + 100, () => ring(4)),
+            after(D.down + 100, () => ring(2, 0.5)),
           ]
         : [
             after(D.tip, gulp),

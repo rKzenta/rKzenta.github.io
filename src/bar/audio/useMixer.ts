@@ -21,6 +21,8 @@ export interface Mixer {
   tune: number;
   /** 0..1: muffle the rain, as if heard from inside (up to 1.25: blinds down too). */
   setMuffle(amount: number): void;
+  /** 0..1: the music goes dull (18 kHz down to 700 Hz) and up to 30% quieter, as the drinks have it. */
+  setDaze(amount: number): void;
   /** The `SoundButton` popover, so something in a scene (a radio) can open it. */
   jukeboxOpen: boolean;
   setJukeboxOpen(open: boolean): void;
@@ -36,7 +38,7 @@ export interface Mixer {
   slam(vel?: number): void;
   slide(seconds: number, vel?: number): void;
   gulp(): void;
-  ring(seconds: number): void;
+  ring(seconds: number, vel?: number): void;
   /** A train going by outside (on the `rain` bus, muffled inside), if the sound is on. */
   passBy(p: PassBy): void;
   /**
@@ -96,7 +98,7 @@ interface Rig {
 let rig: Rig | null = null;
 let suspendTimer = 0;
 
-function getRig(volumes: Volumes, muffle: number, place: Place): Rig {
+function getRig(volumes: Volumes, muffle: number, place: Place, daze: number): Rig {
   if (rig) return rig;
   const engine = getEngine();
   const rain = createRain(engine);
@@ -104,9 +106,10 @@ function getRig(volumes: Volumes, muffle: number, place: Place): Rig {
   for (const f of FADERS) applyVolume(f, volumes[f]);
   rig.rain.setMuffle(muffle);
   rig.room.setPlace(place);
+  applyDaze(daze);
   if (import.meta.env.DEV) {
-    const { ctx, master, fade, buses } = engine;
-    window.__barAudio = { ctx, master, fade, buses, lofi: rig.lofi.stats, rain: rig.rain, room: rig.room };
+    const { ctx, master, fade, buses, daze } = engine;
+    window.__barAudio = { ctx, master, fade, buses, daze, lofi: rig.lofi.stats, rain: rig.rain, room: rig.room };
   }
   return rig;
 }
@@ -115,6 +118,14 @@ function applyVolume(f: Fader, v: number) {
   const e = peekEngine();
   if (!e) return;
   glide(f === "master" ? e.master.gain : e.buses[f].gain, taper(v), e.ctx);
+}
+
+function applyDaze(d: number) {
+  const e = peekEngine();
+  if (!e) return;
+  // in octaves, so it closes evenly by ear
+  glide(e.daze.tone.frequency, 18000 * (700 / 18000) ** d, e.ctx, 0.4);
+  glide(e.daze.level.gain, 1 - 0.3 * d, e.ctx, 0.4);
 }
 
 function play(r: Rig) {
@@ -154,6 +165,7 @@ declare global {
       master: GainNode;
       fade: GainNode;
       buses: Record<Channel, GainNode>;
+      daze: Engine["daze"];
       lofi: Lofi["stats"];
       rain: Rain;
       room: Room;
@@ -176,11 +188,12 @@ export function MixerProvider({ children }: { children: ReactNode }) {
   const volumesRef = useRef(volumes);
   const muffleRef = useRef(0);
   const placeRef = useRef<Place>("street");
+  const dazeRef = useRef(0);
 
   const turn = useCallback((next: boolean) => {
     onRef.current = next;
     setOn(next);
-    if (next) play(getRig(volumesRef.current, muffleRef.current, placeRef.current));
+    if (next) play(getRig(volumesRef.current, muffleRef.current, placeRef.current, dazeRef.current));
     else if (rig) pause(rig);
   }, []);
 
@@ -209,6 +222,13 @@ export function MixerProvider({ children }: { children: ReactNode }) {
     rig?.rain.setMuffle(amount);
   }, []);
 
+  const setDaze = useCallback((amount: number) => {
+    const d = Math.max(0, Math.min(1, amount));
+    if (d === dazeRef.current) return;
+    dazeRef.current = d;
+    applyDaze(d);
+  }, []);
+
   const clink = useCallback((opts?: { vel?: number; pan?: number }) => {
     if (onRef.current) rig?.room.clink(opts?.vel, opts?.pan);
   }, []);
@@ -231,8 +251,8 @@ export function MixerProvider({ children }: { children: ReactNode }) {
   const gulp = useCallback(() => {
     if (onRef.current) rig?.room.gulp();
   }, []);
-  const ring = useCallback((seconds: number) => {
-    if (onRef.current) rig?.room.ring(seconds);
+  const ring = useCallback((seconds: number, vel?: number) => {
+    if (onRef.current) rig?.room.ring(seconds, vel);
   }, []);
   const slide = useCallback((seconds: number, vel?: number) => {
     if (onRef.current) rig?.room.slide(seconds, vel);
@@ -261,8 +281,8 @@ export function MixerProvider({ children }: { children: ReactNode }) {
   }, [turn]);
 
   const value = useMemo<Mixer>(
-    () => ({ on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, setJukeboxOpen, clink, setPlace, rattle, ratchet, bang, slam, slide, gulp, ring, passBy, spectrum }),
-    [on, toggle, volumes, setVolume, next, tune, setMuffle, jukeboxOpen, clink, setPlace, rattle, ratchet, bang, slam, slide, gulp, ring, passBy, spectrum],
+    () => ({ on, toggle, volumes, setVolume, next, tune, setMuffle, setDaze, jukeboxOpen, setJukeboxOpen, clink, setPlace, rattle, ratchet, bang, slam, slide, gulp, ring, passBy, spectrum }),
+    [on, toggle, volumes, setVolume, next, tune, setMuffle, setDaze, jukeboxOpen, clink, setPlace, rattle, ratchet, bang, slam, slide, gulp, ring, passBy, spectrum],
   );
   return createElement(MixerContext.Provider, { value }, children);
 }
