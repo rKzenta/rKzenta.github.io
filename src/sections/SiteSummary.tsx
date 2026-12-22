@@ -33,14 +33,17 @@ export function SiteSummary() {
             <p>{p.description}</p>
             <p>
               <a href={p.url ?? p.repo} tabIndex={-1}>
-                  {p.name} project page
-                </a>
-                ,{" "}
-                <a href={p.repo} tabIndex={-1}>
-                  source on GitHub
-                </a>
-                ,{" "}
-                <a href={`#drink/${p.slug}`} tabIndex={-1}>its page in the bar's menu ({p.drink})</a>.
+                {p.name} project page
+              </a>
+              ,{" "}
+              <a href={p.repo} tabIndex={-1}>
+                source on GitHub
+              </a>
+              ,{" "}
+              <a href={`#drink/${p.slug}`} tabIndex={-1}>
+                its page in the bar's menu ({p.drink})
+              </a>
+              .
             </p>
           </li>
         ))}
