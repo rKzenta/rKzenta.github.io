@@ -179,7 +179,8 @@ html[data-hangover] .hangover-veil {
 .eyes-close { animation: eyes-close 0.9s steps(4, end) forwards; }
 .eyes-wake { animation: eyes-wake 2.2s steps(12, end) forwards; }
 @keyframes eyes-close {
-  from { height: 0; }
+  /* from where they already are: the skill check's misses leave them half closed */
+  from { height: var(--lids, 0); }
   to { height: 50.5%; }
 }
 @keyframes eyes-wake {

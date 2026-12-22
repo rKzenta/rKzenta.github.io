@@ -9,35 +9,67 @@ import { REMARK } from "../data/dialog";
 import { bartender } from "../data/profile";
 import { street } from "../data/scenes";
 import { useHub } from "./BarHub";
+import { RetroCrash } from "./RetroCrash";
 
 /*
  * Blacking out: the eyes close, and you wake up outside on the gallery in the rain, in front of the bar's door. You
  * have slept most of it off (`wake`), the bar clock has moved on, and the door is open: she lets you back in. The page
- * does not scroll meanwhile: it is still at the bar, under this.
+ * does not scroll meanwhile: it is still at the bar, under this. Now and then the bar crashes on the way down
+ * (`RetroCrash`), once a tab session at most.
  */
 
-type Phase = "closing" | "dark" | "street" | "leaving";
+type Phase = "closing" | "crash" | "dark" | "street" | "leaving";
 const CLOSE_MS = 900;
 const DARK_MS = 1100;
 const LEAVE_MS = 700;
+const CRASHED = "bar.crash";
+/** Shown already, kept here too in case storage is blocked. */
+let crashShown = false;
+
+/** Whether this blackout takes the bar down: one in three, until it has happened once (dev: `?crash` forces it). */
+function crashes() {
+  const forced = import.meta.env.DEV && new URLSearchParams(location.search).has("crash");
+  if (!forced) {
+    try {
+      crashShown ||= sessionStorage.getItem(CRASHED) !== null;
+    } catch {
+      // storage blocked: once a page load
+    }
+    if (crashShown || Math.random() >= 1 / 3) return false;
+  }
+  crashShown = true;
+  try {
+    sessionStorage.setItem(CRASHED, "1");
+  } catch {
+    // the same
+  }
+  return true;
+}
 
 export function Outside({ street: renderStreet }: { street: (door: ReactNode) => ReactNode }) {
   const { out, comeBack } = useTipsy();
   const { say } = useHub();
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<Phase | null>(null);
+  /** This blackout's crash, decided once. */
+  const crash = useRef<boolean | null>(null);
 
   useEffect(() => {
-    if (!out) return;
-    if (reduced) return setPhase("street");
-    setPhase("closing");
-    const a = window.setTimeout(() => setPhase("dark"), CLOSE_MS);
-    const b = window.setTimeout(() => setPhase("street"), CLOSE_MS + DARK_MS);
-    return () => {
-      clearTimeout(a);
-      clearTimeout(b);
-    };
-  }, [out, reduced]);
+    if (!out) {
+      crash.current = null;
+      return;
+    }
+    crash.current ??= crashes();
+    setPhase(reduced ? (crash.current ? "crash" : "street") : "closing");
+  }, [out]);
+  useEffect(() => {
+    // the street: the lids the skill check left have done their part
+    if (phase === "street") document.documentElement.style.removeProperty("--lids");
+    if (phase !== "closing" && phase !== "dark") return;
+    const next: Phase = phase === "dark" ? "street" : crash.current ? "crash" : "dark";
+    const id = window.setTimeout(() => setPhase(next), phase === "closing" ? CLOSE_MS : DARK_MS);
+    return () => clearTimeout(id);
+  }, [phase, reduced]);
 
   // the page stays where it is, under the street
   const shown = phase !== null;
@@ -64,13 +96,14 @@ export function Outside({ street: renderStreet }: { street: (door: ReactNode) =>
   return (
     <div role="dialog" aria-modal="true" aria-label="Outside the bar" className={`fixed inset-0 z-50 overflow-hidden ${phase === "closing" ? "" : "bg-black"}`}>
       {(phase === "street" || phase === "leaving") && <Street render={renderStreet} leaving={phase === "leaving"} onIn={goIn} />}
+      {phase === "crash" && <RetroCrash onDone={() => setPhase(reduced ? "street" : "dark")} />}
       {phase === "dark" && (
         <p className="absolute inset-0 flex items-center justify-center font-pixel text-sm text-dim" aria-live="polite">
           …
         </p>
       )}
       {/* the eyelids: closing over the bar, opening on the street */}
-      {phase !== "leaving" && (
+      {phase !== "leaving" && phase !== "crash" && (
         <div className="pointer-events-none absolute inset-0" aria-hidden>
           {(["top-0", "bottom-0"] as const).map((side) => (
             <div
@@ -91,6 +124,8 @@ function Street({ render, leaving, onIn }: { render: (door: ReactNode) => ReactN
   // the time you woke, not the running clock: a live region would be read out again every bar minute
   const [time, setTime] = useState(clock);
   const button = useRef<HTMLButtonElement>(null);
+  /** A key went down on the button itself, not one still held from skipping the crash. */
+  const pressed = useRef(false);
   const [fade, setFade] = useState(1);
 
   useEffect(() => {
@@ -135,6 +170,9 @@ function Street({ render, leaving, onIn }: { render: (door: ReactNode) => ReactN
               ref={button}
               type="button"
               onClick={onIn}
+              // a held key is not a press: not its repeats (Enter), not its release (Space)
+              onKeyDown={(e) => (e.repeat ? e.preventDefault() : (pressed.current = true))}
+              onKeyUp={(e) => e.key === " " && !pressed.current && e.preventDefault()}
               disabled={leaving}
               className="pixel-bevel cursor-pointer bg-pink px-3 py-2 font-pixel text-xs text-bg hover:bg-hot"
             >
