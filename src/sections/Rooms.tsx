@@ -151,7 +151,8 @@ export const Rooms = memo(function Rooms({ live, bar }: { live: boolean; bar: Re
       e.preventDefault();
       back();
     };
-    const onStart = (e: TouchEvent) => (y0 = e.touches[0].clientY);
+    // a swipe that began in a dialog or a field is theirs
+    const onStart = (e: TouchEvent) => (y0 = e.touches.length === 1 && ours(e.target) ? e.touches[0].clientY : null);
     const onMove = (e: TouchEvent) => {
       if (y0 === null || state.current.panel || !ours(e.target)) return;
       if (e.touches[0].clientY - y0 > 8 && away()) e.preventDefault();
@@ -174,7 +175,7 @@ export const Rooms = memo(function Rooms({ live, bar }: { live: boolean; bar: Re
     };
   }, [live, goRoom]);
 
-  const touch = useRef<number | null>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
   // the part of the room's wall the camera centers: on phones the view, else her in the bar and the middle elsewhere
   const focus = narrow || room === "bar" ? views[v] : 50;
   const look = `clamp(calc((100vw - ${BW}) / 2), calc(${BW} * ${(0.5 - focus / 100).toFixed(3)}), calc((${BW} - 100vw) / 2))`;
@@ -185,13 +186,15 @@ export const Rooms = memo(function Rooms({ live, bar }: { live: boolean; bar: Re
   return (
     <div
       className="absolute inset-0 overflow-hidden bg-bg [contain:paint]"
-      onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
+      // one finger, and more across than down: not a pinch, not a diagonal
+      onTouchStart={(e) => (touch.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null)}
       onTouchEnd={(e) => {
-        const x0 = touch.current;
+        const from = touch.current;
         touch.current = null;
-        if (x0 === null || !live) return;
-        const dx = e.changedTouches[0].clientX - x0;
-        if (Math.abs(dx) > 50) (narrow ? go : turn)(dx < 0 ? 1 : -1);
+        if (!from || !live) return;
+        const dx = e.changedTouches[0].clientX - from.x;
+        const dy = e.changedTouches[0].clientY - from.y;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > 1.3 * Math.abs(dy)) (narrow ? go : turn)(dx < 0 ? 1 : -1);
       }}
       onPointerMove={(e) => {
         if (!live || narrow || !fine || panel || pan || e.pointerType !== "mouse") return;

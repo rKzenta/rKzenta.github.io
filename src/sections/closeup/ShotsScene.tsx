@@ -340,6 +340,7 @@ export function ShotsScene({
   };
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   keys.current = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const n = Number(e.key);
     if (n >= 1 && n <= N) take(n - 1);
   };

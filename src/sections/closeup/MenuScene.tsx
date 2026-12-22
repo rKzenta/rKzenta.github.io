@@ -232,14 +232,17 @@ export function MenuScene({ W, H, t, out, pointer, order }: { W: number; H: numb
     const want = named(card);
     if (ready && want !== page) go(want);
   }, [card]);
-  const touch = useRef<number | null>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  // one finger, and more across than down: not a pinch, not a diagonal
   const swipe = {
-    onTouchStart: (e: TouchEvent) => (touch.current = e.touches[0].clientX),
+    onTouchStart: (e: TouchEvent) => (touch.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null),
     onTouchEnd: (e: TouchEvent) => {
-      const x0 = touch.current;
+      const from = touch.current;
       touch.current = null;
-      const dx = x0 === null ? 0 : e.changedTouches[0].clientX - x0;
-      if (Math.abs(dx) > 50) go(page + (dx < 0 ? 1 : -1));
+      if (!from) return;
+      const dx = e.changedTouches[0].clientX - from.x;
+      const dy = e.changedTouches[0].clientY - from.y;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > 1.3 * Math.abs(dy)) go(page + (dx < 0 ? 1 : -1));
     },
   };
 
