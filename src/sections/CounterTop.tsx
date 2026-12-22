@@ -9,7 +9,7 @@ import { barBack } from "../data/scenes";
 import { skillById } from "../data/skills";
 import { GlassArt } from "./BackBar";
 import { GLASS_H, GLASS_W } from "./GlassSprite";
-import { useHub } from "./BarHub";
+import { useFill, useHub } from "./BarHub";
 import { NamePlate } from "../bar/NamePlate";
 
 const G = barBack.grid;
@@ -119,7 +119,8 @@ function useCounterSpot(w: number): number | null {
  * with the box lowered or closed, on the counter in front of her.
  */
 export const CounterTop = memo(function CounterTop({ live }: { live: boolean }) {
-  const { served, handing, fill, bottle, say, openLabel } = useHub();
+  const { served, handing, bottle, say, openLabel } = useHub();
+  const fill = useFill();
   const glassX = useCounterSpot(GLASS_SPOT);
   const bottleX = useCounterSpot(BOTTLE_SPOT);
   const [glassSlug, gp] = useSetDown(served && !handing ? served : null);
@@ -171,7 +172,8 @@ const ON_THE_BOX = "pointer-events-none absolute right-6 bottom-full -mb-1 flex 
  * dialog box's top edge with its name plate. Rendered by `BartenderDialog`.
  */
 export function OnTheBox() {
-  const { served, handing, fill, bottle } = useHub();
+  const { served, handing, bottle } = useHub();
+  const fill = useFill();
   const glassX = useCounterSpot(GLASS_SPOT);
   const bottleX = useCounterSpot(BOTTLE_SPOT);
   const [glassSlug, gp] = useSetDown(served && !handing ? served : null);

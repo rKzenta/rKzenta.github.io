@@ -93,7 +93,6 @@ export type Hub = {
   setTalk(mode: TalkMode): void;
   /** The project glass she served, and how full it still is. */
   served: string | null;
-  fill: number;
   /**
    * She still holds the served glass out (the serve pose) until the dialog moves past `served:<slug>`; then it stands
    * on the counter.
@@ -152,6 +151,8 @@ export type Hub = {
 };
 
 const HubContext = createContext<Hub | null>(null);
+/** How full the served glass is, apart from the hub: it changes every frame of a sip. */
+const FillContext = createContext(1);
 
 function loadBlinds(): BlindsState {
   try {
@@ -406,18 +407,24 @@ export function BarHub({ children }: { children: ReactNode }) {
   const pose = useSettledPose(target, !!making || handing);
   const value = useMemo<Hub>(
     () => ({
-      uiHidden, setUiHidden, talk: talkMode, setTalk, served, fill, handing, order, making, putBack, sip, bottle, takeBottle, shelveBottle, blinds,
+      uiHidden, setUiHidden, talk: talkMode, setTalk, served, handing, order, making, putBack, sip, bottle, takeBottle, shelveBottle, blinds,
       toggleBlinds, radio, say, dialog, panel, card, openPanel, openCard, turnTo, closePanel, label, openLabel, closeLabel,
       view, setView, pose, setDialogState, room, goRoom, game, openGame,
     }),
     [
-      uiHidden, talkMode, served, fill, handing, order, making, putBack, sip, bottle, takeBottle, shelveBottle, blinds, toggleBlinds, radio,
+      uiHidden, talkMode, served, handing, order, making, putBack, sip, bottle, takeBottle, shelveBottle, blinds, toggleBlinds, radio,
       say, panel, card, openPanel, openCard, turnTo, closePanel, label, openLabel, closeLabel, view, pose, room, goRoom, game,
       openGame,
     ],
   );
-  return <HubContext.Provider value={value}>{children}</HubContext.Provider>;
+  return (
+    <HubContext.Provider value={value}>
+      <FillContext.Provider value={fill}>{children}</FillContext.Provider>
+    </HubContext.Provider>
+  );
 }
+
+export const useFill = () => useContext(FillContext);
 
 export function useHub(): Hub {
   const h = useContext(HubContext);

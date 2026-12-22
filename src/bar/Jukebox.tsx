@@ -1,5 +1,5 @@
 import { useId, type CSSProperties } from "react";
-import { FADERS, useMixer, type Fader } from "./audio/useMixer";
+import { FADERS, useMixer, useVolumes, type Fader } from "./audio/useMixer";
 
 const LABEL: Record<Fader, string> = { master: "master", music: "music", rain: "rain", neon: "neon", room: "room" };
 
@@ -9,6 +9,7 @@ const LABEL: Record<Fader, string> = { master: "master", music: "music", rain: "
  */
 export function Jukebox({ className = "" }: { className?: string }) {
   const mix = useMixer();
+  const volumes = useVolumes();
   const id = useId();
   return (
     <div data-sound-toggle className={`font-pixel text-xs text-text ${className}`} role="group" aria-label="Jukebox">
@@ -38,7 +39,7 @@ export function Jukebox({ className = "" }: { className?: string }) {
       </div>
       <div className="grid gap-2">
         {FADERS.map((f) => {
-          const pct = Math.round(mix.volumes[f] * 100);
+          const pct = Math.round(volumes[f] * 100);
           return (
             <div key={f} className="grid grid-cols-[4.5rem_1fr_2.2rem] items-center gap-2">
               <label htmlFor={`${id}-${f}`} className={f === "master" ? "text-lilac-2" : "text-dim"}>

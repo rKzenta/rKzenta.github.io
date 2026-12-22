@@ -12,8 +12,7 @@ export interface Mixer {
   /** Sound is playing. Off by default; a remembered "on" starts at the visitor's first click. */
   on: boolean;
   toggle(): void;
-  /** Slider positions, 0..1. */
-  volumes: Volumes;
+  /** Moves a fader, 0..1 (`useVolumes` has where they stand). */
   setVolume(fader: Fader, value: number): void;
   /** Reseed the lofi: a new progression from the next bar. */
   next(): void;
@@ -176,6 +175,8 @@ declare global {
 // --- React side.
 
 const MixerContext = createContext<Mixer | null>(null);
+/** Apart from the mixer: they change with every step of a slider, and only the faders show them. */
+const VolumesContext = createContext<Volumes | null>(null);
 
 export function MixerProvider({ children }: { children: ReactNode }) {
   const [saved] = useState(load);
@@ -268,27 +269,40 @@ export function MixerProvider({ children }: { children: ReactNode }) {
     return true;
   }, []);
 
-  // A remembered "on" waits for the first click that isn't on a sound control (that click would toggle it off).
+  // A remembered "on" waits for the first click or key that isn't on a sound control (that one would toggle it off).
   useEffect(() => {
     if (!wantOn.current) return;
-    const first = (e: PointerEvent) => {
-      if ((e.target as Element | null)?.closest?.("[data-sound-toggle]")) return;
+    const stop = () => {
       window.removeEventListener("pointerdown", first);
+      window.removeEventListener("keydown", first);
+    };
+    const first = (e: Event) => {
+      // Tab and Esc don't count as a gesture the browser lets sound start on
+      if (e instanceof KeyboardEvent && (e.key === "Tab" || e.key === "Escape")) return;
+      if ((e.target as Element | null)?.closest?.("[data-sound-toggle]")) return;
+      stop();
       if (wantOn.current && !onRef.current) turn(true);
     };
     window.addEventListener("pointerdown", first);
-    return () => window.removeEventListener("pointerdown", first);
+    window.addEventListener("keydown", first);
+    return stop;
   }, [turn]);
 
   const value = useMemo<Mixer>(
-    () => ({ on, toggle, volumes, setVolume, next, tune, setMuffle, setDaze, jukeboxOpen, setJukeboxOpen, clink, setPlace, rattle, ratchet, bang, slam, slide, gulp, ring, passBy, spectrum }),
-    [on, toggle, volumes, setVolume, next, tune, setMuffle, setDaze, jukeboxOpen, clink, setPlace, rattle, ratchet, bang, slam, slide, gulp, ring, passBy, spectrum],
+    () => ({ on, toggle, setVolume, next, tune, setMuffle, setDaze, jukeboxOpen, setJukeboxOpen, clink, setPlace, rattle, ratchet, bang, slam, slide, gulp, ring, passBy, spectrum }),
+    [on, toggle, setVolume, next, tune, setMuffle, setDaze, jukeboxOpen, clink, setPlace, rattle, ratchet, bang, slam, slide, gulp, ring, passBy, spectrum],
   );
-  return createElement(MixerContext.Provider, { value }, children);
+  return createElement(MixerContext.Provider, { value }, createElement(VolumesContext.Provider, { value: volumes }, children));
 }
 
 export function useMixer(): Mixer {
   const m = useContext(MixerContext);
   if (!m) throw new Error("useMixer needs a <MixerProvider> above it");
   return m;
+}
+
+export function useVolumes(): Volumes {
+  const v = useContext(VolumesContext);
+  if (!v) throw new Error("useVolumes needs a <MixerProvider> above it");
+  return v;
 }
