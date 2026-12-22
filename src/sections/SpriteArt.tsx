@@ -24,7 +24,10 @@ export function ArtImg({
   litClassName = "",
   className = "",
   style,
+  sink = false,
 }: {
+  /** One of the counter's things a close-up takes down out of its way (`closeup.css`, `data-sink`). */
+  sink?: boolean;
   art: SpriteArt;
   px?: number;
   lit?: boolean;
@@ -35,7 +38,7 @@ export function ArtImg({
   const outlined = useOutlined(lit ? art.src : undefined, LIT);
   const size: CSSProperties = px ? { width: art.w * px, height: art.h * px } : { width: "100%", height: "100%" };
   return (
-    <span className={`relative block ${className}`} style={{ ...size, ...style }} aria-hidden>
+    <span data-sink={sink ? "" : undefined} className={`relative block ${className}`} style={{ ...size, ...style }} aria-hidden>
       <img src={art.src} alt="" draggable={false} className="pixelated block h-full w-full" />
       {outlined && <img src={outlined} alt="" draggable={false} className={`pixelated absolute inset-0 h-full w-full ${litClassName}`} />}
     </span>

@@ -1,3 +1,4 @@
+import { ticker } from "../bar/ticker";
 import { memo, useEffect, useRef, useState } from "react";
 import { useMixer } from "../bar/audio/useMixer";
 import { Cocktail, cocktailGrid, SPRITE_H, SPRITE_W, type CocktailSpec } from "../bar/Cocktail";
@@ -539,10 +540,12 @@ function Chalkboard() {
   const b = barBack.board;
   const w = Math.round((b.w / 100) * G.w);
   const h = Math.round((b.h / 100) * G.h);
+  // an order can change which drinks are the most ordered
+  const { served } = useHub();
   useEffect(() => {
     const ctx = ref.current?.getContext("2d");
     if (ctx) drawBoard(ctx, w, h);
-  }, [w, h]);
+  }, [w, h, served]);
   return (
     <canvas
       ref={ref}
@@ -569,7 +572,7 @@ export const CardHolder = memo(function CardHolder({ live }: { live: boolean }) 
       onClick={() => openPanel("contacts")}
       live={live}
     >
-      <ArtImg art={counterArt.barCardHolder} className={`pointer-events-none absolute inset-0 ${LIFT}`} />
+      <ArtImg art={counterArt.barCardHolder} sink className={`pointer-events-none absolute inset-0 ${LIFT}`} />
     </Hotspot>
   );
 });
@@ -585,7 +588,7 @@ export const MenuBooklet = memo(function MenuBooklet({ live }: { live: boolean }
       onClick={() => openPanel("projects")}
       live={live}
     >
-      <ArtImg art={counterArt.barBooklet} className={`pointer-events-none absolute inset-0 ${LIFT}`} />
+      <ArtImg art={counterArt.barBooklet} sink className={`pointer-events-none absolute inset-0 ${LIFT}`} />
     </Hotspot>
   );
 });
@@ -724,12 +727,7 @@ function Equalizer() {
     if (reduced) return drawEq(ctx, EQ_STILL, EQ_STILL);
     const bins = new Uint8Array(32);
     const peaks = EQ_BANDS.map(() => 0);
-    let raf = 0;
-    let last = 0;
-    const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
-      if (now - last < 1000 / EQ_FPS || document.hidden) return;
-      last = now;
+    const loop = ticker(1000 / EQ_FPS, () => {
       if (!spectrum(bins)) bins.fill(0);
       const levels = EQ_BANDS.map(([a, b], i) => {
         let sum = 0;
@@ -738,9 +736,14 @@ function Equalizer() {
       });
       levels.forEach((v, i) => (peaks[i] = Math.max(v, peaks[i] - 0.06)));
       drawEq(ctx, levels, peaks);
+    });
+    // nothing to draw for while the bar is off the screen
+    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? loop.start() : loop.stop()));
+    io.observe(ctx.canvas);
+    return () => {
+      io.disconnect();
+      loop.stop();
     };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
   }, [spectrum, reduced]);
   return (
     <canvas

@@ -3,20 +3,19 @@
  * it leave downward as the close-up brings its counter up.
  */
 [data-bar-camera][data-closeup] img[data-whip-lead],
-[data-bar-camera][data-closeup] img[src*="bar-card-holder"],
-[data-bar-camera][data-closeup] img[src*="bar-booklet"],
+[data-bar-camera][data-closeup] [data-sink],
 [data-bar-camera][data-closeup] [data-counter-things] > * {
   translate: 0 calc(var(--gone, 0) * 40%);
   opacity: calc(1 - var(--gone, 0));
 }
 
-[data-bar-camera][data-closeup-moving] canvas[aria-label*="bartender"] {
+[data-bar-camera][data-closeup-moving] canvas[data-sprite="bartender"] {
   transform: translate(var(--hx), var(--hy)) scale(var(--hk));
   /* her head on the canvas of her poses */
   transform-origin: 61.67% 20%;
 }
 
-[data-bar-camera][data-closeup-nobody] canvas[aria-label*="bartender"] {
+[data-bar-camera][data-closeup-nobody] canvas[data-sprite="bartender"] {
   opacity: 0;
 }
 

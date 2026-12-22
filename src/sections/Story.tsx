@@ -244,6 +244,7 @@ const Bartender = memo(function Bartender({ live }: { live: boolean }) {
         pose={pose}
         size={POSE_SIZE}
         alt={POSE_ALT[pose]}
+        name="bartender"
         className="pointer-events-none absolute bottom-[16%] h-[66%] -translate-x-1/2 transition-[filter] duration-150 peer-hover:brightness-125 peer-focus-visible:brightness-125"
         style={{ left: `${barBack.bartender.x}%` }}
       />
@@ -572,6 +573,15 @@ function StoryStage() {
     wasOut.current = onStreet;
   }, [onStreet, room, goRoom]);
 
+  // reduced motion has no timeline: she starts talking once you have come to the bar, not while you're on the street
+  const barRef = useRef<HTMLDivElement>(null);
+  const [cameIn, setCameIn] = useState(false);
+  useEffect(() => {
+    if (!barRef.current) return;
+    const io = new IntersectionObserver(([e]) => e.intersectionRatio >= 0.5 && setCameIn(true), { threshold: 0.5 });
+    io.observe(barRef.current);
+    return () => io.disconnect();
+  }, [reduced]);
   // the door, once the camera has reached it; going in by keys carries the focus on to the dialog
   const byKey = useRef(false);
   const comeIn = useMemo(
@@ -610,10 +620,10 @@ function StoryStage() {
             <StreetScene q={0} />
           </TipsyScene>
         </div>
-        <div id="inside" className="relative h-screen">
+        <div id="inside" ref={barRef} className="relative h-screen">
           <GameFrame
             scene={barSceneLive}
-            dialog={dialog}
+            dialog={cameIn ? dialog : null}
             panel={panel}
             hidden={uiHidden}
             onHidden={setUiHidden}

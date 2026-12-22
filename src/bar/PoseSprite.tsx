@@ -45,6 +45,7 @@ export function PoseSprite({
   className = "",
   style,
   still = false,
+  name,
 }: {
   poses: Record<string, PoseArt>;
   pose: string;
@@ -53,6 +54,8 @@ export function PoseSprite({
   className?: string;
   style?: CSSProperties;
   still?: boolean;
+  /** Who this is, as `data-sprite` on the canvas, for a stylesheet to find. */
+  name?: string;
 }) {
   const reduced = useReducedMotion();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -164,6 +167,7 @@ export function PoseSprite({
     <div ref={box} className={className} style={{ aspectRatio: `${w} / ${h}`, ...style }}>
       <canvas
         ref={canvas}
+        data-sprite={name}
         role="img"
         aria-label={alt}
         className="absolute bottom-0 left-0"

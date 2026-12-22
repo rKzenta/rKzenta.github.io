@@ -28,6 +28,9 @@ const MS: Record<CloseUpScene, number> = { card: CARD_TIME, menu: MENU_TIME, sho
 /** The heading each dialog is named by (the scene draws it). */
 const TITLE: Record<CloseUpScene, string> = { card: "contacts-title", menu: "menu-title", shots: "last-title" };
 
+/** Close-ups mounted: going from one to another, the next is up before the last has gone. */
+let mounted = 0;
+
 /** A panel of the hub that is one of the close-ups: `open` while the hub has it open. */
 export function CloseUpModal({ scene, open }: { scene: CloseUpScene; open: boolean }) {
   const { closePanel } = useHub();
@@ -48,8 +51,13 @@ function CloseUp({ scene, leaving }: { scene: CloseUpScene; leaving: MutableRefO
 
   // the HUD is put away while a close-up is open (`closeup.css`)
   useEffect(() => {
+    mounted++;
     document.documentElement.toggleAttribute("data-closeup-open", true);
-    return () => document.documentElement.removeAttribute("data-closeup-open");
+    return () => {
+      if (--mounted) return;
+      document.documentElement.removeAttribute("data-closeup-open");
+      forgetStanding();
+    };
   }, []);
 
   // in, in your hands, out: a scene is not wound back on leaving, its clock stops where it was and a second one takes it out
@@ -81,7 +89,6 @@ function CloseUp({ scene, leaving }: { scene: CloseUpScene; leaving: MutableRefO
     });
     return () => {
       live = false;
-      forgetStanding();
     };
     // once, as the scene comes
   }, []);
