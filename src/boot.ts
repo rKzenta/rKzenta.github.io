@@ -69,6 +69,8 @@ function restoreScroll() {
 /** The app didn't arrive (a flaky network, a page older than the last deploy): one reload, then say so. */
 function giveUp(error: unknown) {
   console.error(error);
+  // a mount that threw must not leave the page out of reach
+  document.getElementById("root")?.removeAttribute("inert");
   try {
     if (!sessionStorage.getItem(RETRIED)) {
       sessionStorage.setItem(RETRIED, "1");
@@ -140,6 +142,14 @@ async function start() {
   // On the street, the screen's shot is the street's opening shot: the street waits under the screen in it, and once the
   // screen is gone the train and the camera set off (`trainPlace.ts`).
   if (street && !quick) holdTrain();
+  // under the screen the app is out of reach: no key or click lands on what can't be seen
+  const root = document.getElementById("root")!;
+  root.inert = true;
+  const uncover = () => {
+    screen.remove();
+    root.inert = false;
+    loadingScreenGone();
+  };
   mount();
   try {
     await Promise.race([whenBarReady(), sleep(SETUP_MAX_MS)]);
@@ -150,8 +160,7 @@ async function start() {
       skipOpening(...layoutViewport());
       restoreScroll();
       await fadeOut(screen.root);
-      screen.remove();
-      loadingScreenGone();
+      uncover();
     } else {
       if (street) screen.follow();
       await screen.finish();
@@ -159,22 +168,19 @@ async function start() {
       restoreScroll();
       if (street) {
         // the street under the screen shows the same shot: take the screen away and set off
-        screen.remove();
-        loadingScreenGone();
+        uncover();
         await sleep(DEPART_MS);
         departTrain(...layoutViewport());
       } else {
         await screen.leave();
         if (screen.seen()) await fadeOut(screen.root);
-        screen.remove();
-        loadingScreenGone();
+        uncover();
       }
     }
   } catch (error) {
     // the app is up, only the way in went wrong: no reload, just the page without the screen
     console.error(error);
-    screen.remove();
-    loadingScreenGone();
+    uncover();
     if (street) skipOpening(...layoutViewport());
   }
   // only now, so whatever still fails above reloads the page once and not for ever

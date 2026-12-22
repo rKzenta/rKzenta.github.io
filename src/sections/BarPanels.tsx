@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { gameById } from "../bar/arcade/games";
 import { ArcadePanel } from "./ArcadePanel";
 import { projects } from "../data/projects";
@@ -8,6 +8,7 @@ import { ChalkboardPanel } from "./ChalkboardPanel";
 import { CloseUpModal } from "./closeup/CloseUpModal";
 import { LabelCard } from "./LabelCard";
 import { skillById } from "../data/skills";
+import { whenScreenGone } from "../ready";
 import { SkillsPanel } from "./SkillsPanel";
 
 /*
@@ -46,9 +47,14 @@ const ours = (h: string) => h in ROUTES || DRINK.test(h) || BOTTLE.test(h) || h 
 export function BarPanels() {
   const { panel, card, label, openPanel, openCard, openLabel, closePanel, room, goRoom, game, openGame } = useHub();
 
+  // a link's panel waits for the loading screen to go; the address is left as it is meanwhile
+  const pending = useRef(false);
+
   // Links in: go to the bar, then open what the hash names. On a fresh load the browser looks for the anchor before the
-  // page is rendered, so the jump is done here.
+  // page is rendered, so the jump is done here. The panel itself opens only once the loading screen is gone: a modal
+  // escapes the `inert` under the screen, and Esc would close it unseen.
   useEffect(() => {
+    let live = true;
     const fromHash = () => {
       const h = location.hash;
       const slug = decoded(h.match(DRINK)?.[1]);
@@ -63,21 +69,31 @@ export function BarPanels() {
       if (h === "#inside") return document.getElementById("inside")?.scrollIntoView({ behavior: "instant", block: "start" });
       if (!project && !skill && !kind && !arcade) return;
       document.getElementById("inside")?.scrollIntoView({ behavior: "instant", block: "start" });
-      if (skill) openLabel(skill.id);
-      else if (project) openCard(project.slug);
-      else if (kind) openPanel(kind);
-      else {
+      if (arcade) {
         goRoom("arcade");
-        if (arcadeGame) openGame(arcadeGame.id);
+        if (!arcadeGame) return;
       }
+      pending.current = true;
+      whenScreenGone().then(() => {
+        if (!live) return;
+        pending.current = false;
+        if (skill) openLabel(skill.id);
+        else if (project) openCard(project.slug);
+        else if (kind) openPanel(kind);
+        else if (arcadeGame) openGame(arcadeGame.id);
+      });
     };
     fromHash();
     addEventListener("hashchange", fromHash);
-    return () => removeEventListener("hashchange", fromHash);
+    return () => {
+      live = false;
+      removeEventListener("hashchange", fromHash);
+    };
   }, [openPanel, openCard, openLabel, goRoom, openGame]);
 
   // What is open is kept in the address, so it can be linked; replaced, not pushed, so Back still leaves the page.
   useEffect(() => {
+    if (pending.current) return;
     const want = label
       ? `#bottle/${label}`
       : panel === "projects" && card

@@ -8,7 +8,9 @@ where only the viaduct goes on (its tile), the train standing on it in the middl
 a phone from the first one on screen, the destination board and headlights last, a 0.55 s beat lit; no React, no
 stylesheet), loads
 and decodes (`img.decode()`) the app and `FIRST` (street and bar pictures, `src/data/preload.ts`),
-mounts the app under it (`main.tsx` `mount`; the last 10% stands for it) and waits for the bar to be up
+mounts the app under it (`main.tsx` `mount`; the last 10% stands for it), with `#root` `inert` until the screen is gone
+(no key reaches what can't be seen; the screen's quick read link is outside it; a modal `<dialog>` escapes `inert`,
+so a link's panel or label opens only after the screen is gone, `whenScreenGone` in `BarPanels`), and waits for the bar to be up
 (`src/ready.ts` `whenBarReady`, called by `BarWall` two frames and an idle moment after it mounts, so the work its
 pictures queue on load is done; 3 s at most). A page that opens on the street (no hash, no restored scroll) holds the
 street in the opening shot under the screen (`holdTrain`), the screen is taken away (the same picture) and the
