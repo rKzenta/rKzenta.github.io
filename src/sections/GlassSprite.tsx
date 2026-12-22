@@ -20,7 +20,7 @@ export function useDrinkUrl(spec: CocktailSpec, level: number): string | null {
     drinkUrl(spec, step).then((u) => {
       urls.set(key, u);
       if (live) setDone(key);
-    });
+    }, () => {}); // the art didn't come: the box stays empty, the next ask tries again
     return () => {
       live = false;
     };

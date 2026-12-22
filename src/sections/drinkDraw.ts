@@ -1,4 +1,5 @@
 import type { CocktailSpec } from "../bar/Cocktail";
+import { loadImage } from "../bar/loadImage";
 import { GARNISH_ART, GLASS_ART, type GlassSprite as Art } from "../data/glassArt";
 
 /*
@@ -10,17 +11,6 @@ import { GARNISH_ART, GLASS_ART, type GlassSprite as Art } from "../data/glassAr
 
 export const GLASS_W = 28;
 export const GLASS_H = 36;
-
-const images = new Map<string, Promise<HTMLImageElement>>();
-function load(src: string): Promise<HTMLImageElement> {
-  let p = images.get(src);
-  if (!p) {
-    const im = new Image();
-    im.src = src;
-    images.set(src, (p = im.decode().then(() => im)));
-  }
-  return p;
-}
 
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const lerp = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t);
@@ -42,10 +32,10 @@ export async function drinkUrl(spec: CocktailSpec, level: number): Promise<strin
   const garnish = spec.garnish && spec.garnish !== "none" && level > 0.5 ? spec.garnish : null;
   const iced = spec.glass === "rocks" || spec.glass === "highball";
   const [glass, liquid, extra, ice] = await Promise.all([
-    load(art.src),
-    load(art.liquid),
-    garnish ? load(GARNISH_ART[garnish].src) : null,
-    iced ? load(GARNISH_ART.ice.src) : null,
+    loadImage(art.src),
+    loadImage(art.liquid),
+    garnish ? loadImage(GARNISH_ART[garnish].src) : null,
+    iced ? loadImage(GARNISH_ART.ice.src) : null,
   ]);
 
   const canvas = document.createElement("canvas");

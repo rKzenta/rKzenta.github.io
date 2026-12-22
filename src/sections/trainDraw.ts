@@ -5,6 +5,7 @@
  * water, its lit windows mirrored as rippling streaks. Everything is a function of the time `t` (seconds), so two
  * canvases drawing the same moment show the same picture.
  */
+import { loadImage } from "../bar/loadImage";
 import { drawSmall, smallWidth } from "../bar/pixelFont";
 import { TRAIN } from "../data/trainArt";
 import { REFLECT_BOTTOM, TRAIN_BOX, WATER_Y } from "../data/trainPlace";
@@ -27,39 +28,19 @@ const LAMPS = [
 ] as const;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
-/** The pictures, loaded once for every train on the page. */
+/** The pictures, loaded once for every train on the page (`loadImage`). */
 export interface TrainArt {
   lit: HTMLImageElement;
   dark: HTMLImageElement;
 }
 
-let art: Promise<TrainArt> | null = null;
 export function loadTrainArt(): Promise<TrainArt> {
-  art ??= new Promise((done, fail) => {
-    const lit = new Image();
-    const dark = new Image();
-    let n = 0;
-    const one = () => ++n === 2 && done({ lit, dark });
-    for (const im of [lit, dark]) {
-      im.onload = one;
-      im.onerror = fail;
-    }
-    lit.src = "/art/train.png";
-    dark.src = "/art/train-dark.png";
-  });
-  return art;
+  return Promise.all([loadImage("/art/train.png"), loadImage("/art/train-dark.png")]).then(([lit, dark]) => ({ lit, dark }));
 }
 
-let tile: Promise<HTMLImageElement> | null = null;
 /** The viaduct's tile, repeated left of the street into the dark. */
 export function loadTile() {
-  tile ??= new Promise((done, fail) => {
-    const im = new Image();
-    im.onload = () => done(im);
-    im.onerror = fail;
-    im.src = "/art/viaduct-tile.png";
-  });
-  return tile;
+  return loadImage("/art/viaduct-tile.png");
 }
 
 export interface TrainLook {

@@ -1,3 +1,4 @@
+import { loadImage } from "./loadImage";
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 
 /*
@@ -36,24 +37,6 @@ export type SceneLayers = {
   hidden?: ReadonlySet<string>;
 };
 
-const images = new Map<string, Promise<HTMLImageElement>>();
-function load(src: string) {
-  let p = images.get(src);
-  if (!p) {
-    p = new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => {
-        images.delete(src);
-        reject(new Error(`cannot load ${src}`));
-      };
-      img.src = src;
-    });
-    images.set(src, p);
-  }
-  return p;
-}
-
 /** Plate, then the visible props by z (lights off). `region` crops to a part of the scene (scene pixels). */
 export async function composeLayers(
   scene: SceneLayers,
@@ -61,7 +44,7 @@ export async function composeLayers(
   into?: HTMLCanvasElement,
 ) {
   const props = scene.props.filter((p) => !scene.hidden?.has(p.id)).sort((a, b) => a.z - b.z);
-  const [plate, ...sprites] = await Promise.all([scene.plate, ...props.map((p) => p.src ?? scene.atlas)].map(load));
+  const [plate, ...sprites] = await Promise.all([scene.plate, ...props.map((p) => p.src ?? scene.atlas)].map(loadImage));
   const c = into ?? document.createElement("canvas");
   c.width = region.w;
   c.height = region.h;
@@ -152,7 +135,7 @@ export const PropLight = memo(function PropLight({
     const cell = prop?.light?.emit;
     if (!prop || !cell) return;
     let live = true;
-    load(prop.src ?? scene.atlas)
+    loadImage(prop.src ?? scene.atlas)
       .then((img) => {
         const ctx = ref.current?.getContext("2d");
         if (!live || !ctx) return;
@@ -199,7 +182,7 @@ export const PropCopy = memo(function PropCopy({ scene, id, className = "" }: { 
   useEffect(() => {
     if (!prop) return;
     let live = true;
-    load(prop.src ?? scene.atlas)
+    loadImage(prop.src ?? scene.atlas)
       .then((img) => {
         const ctx = ref.current?.getContext("2d");
         if (!live || !ctx) return;

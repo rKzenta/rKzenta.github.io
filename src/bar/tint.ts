@@ -4,6 +4,8 @@
  * is, so a crowd of a few drawn figures reads as more people.
  */
 
+import { loadImage } from "./loadImage";
+
 const cache = new Map<string, Promise<string>>();
 
 /** Pixels at least this saturated (HSL, 0..1) and this light take the new hue: the neon rim, not a purple coat. */
@@ -49,9 +51,7 @@ export function tintRim(src: string, color: string): Promise<string> {
   let done = cache.get(key);
   if (!done) {
     done = (async () => {
-      const im = new Image();
-      im.src = src;
-      await im.decode();
+      const im = await loadImage(src);
       const c = document.createElement("canvas");
       c.width = im.naturalWidth;
       c.height = im.naturalHeight;
@@ -70,6 +70,7 @@ export function tintRim(src: string, color: string): Promise<string> {
       return c.toDataURL();
     })();
     cache.set(key, done);
+    done.catch(() => cache.delete(key));
   }
   return done;
 }

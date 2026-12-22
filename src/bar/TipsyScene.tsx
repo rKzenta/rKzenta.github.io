@@ -1,3 +1,4 @@
+import { loadImage } from "./loadImage";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSignatureEffect } from "./effects";
 import { composeLayers, type SceneLayers } from "./SceneLayer";
@@ -37,9 +38,7 @@ export function TipsyScene({ children, className = "" }: { children: ReactNode; 
 export type ScenePicture = { src: string; grid: { w: number; h: number } };
 
 async function drawn({ src, grid }: ScenePicture) {
-  const im = new Image();
-  im.src = src;
-  await im.decode();
+  const im = await loadImage(src);
   const c = document.createElement("canvas");
   c.width = grid.w;
   c.height = grid.h;
@@ -53,6 +52,7 @@ function composite(scene: SceneLayers | ScenePicture) {
   if (!c) {
     c = "src" in scene ? drawn(scene) : composeLayers(scene);
     composites.set(scene, c);
+    c.catch(() => composites.delete(scene));
   }
   return c;
 }

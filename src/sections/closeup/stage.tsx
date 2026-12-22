@@ -108,7 +108,7 @@ export function Reflections({ edge, h, style }: { edge: number; h: number; style
           ctx.fillStyle = lights[at].color;
           ctx.fillRect(x, y, 1, 1);
         }
-    });
+    }, () => {});
     return () => {
       live = false;
     };
