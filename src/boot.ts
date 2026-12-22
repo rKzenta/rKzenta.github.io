@@ -142,37 +142,46 @@ async function start() {
   if (street && !quick) holdTrain();
   mount();
   try {
+    await Promise.race([whenBarReady(), sleep(SETUP_MAX_MS)]);
+    performance.mark("boot:bar");
+    if (quick) {
+      // the street in its own shot with a train already crossing it, the screen (its dark, or its train if it had to
+      // show) dissolving off it, no camera move
+      skipOpening(...layoutViewport());
+      restoreScroll();
+      await fadeOut(screen.root);
+      screen.remove();
+      loadingScreenGone();
+    } else {
+      if (street) screen.follow();
+      await screen.finish();
+      performance.mark("boot:lit");
+      restoreScroll();
+      if (street) {
+        // the street under the screen shows the same shot: take the screen away and set off
+        screen.remove();
+        loadingScreenGone();
+        await sleep(DEPART_MS);
+        departTrain(...layoutViewport());
+      } else {
+        await screen.leave();
+        if (screen.seen()) await fadeOut(screen.root);
+        screen.remove();
+        loadingScreenGone();
+      }
+    }
+  } catch (error) {
+    // the app is up, only the way in went wrong: no reload, just the page without the screen
+    console.error(error);
+    screen.remove();
+    loadingScreenGone();
+    if (street) skipOpening(...layoutViewport());
+  }
+  // only now, so whatever still fails above reloads the page once and not for ever
+  try {
     sessionStorage.removeItem(RETRIED);
   } catch {
     // storage blocked: nothing was set
-  }
-  await Promise.race([whenBarReady(), sleep(SETUP_MAX_MS)]);
-  performance.mark("boot:bar");
-  if (quick) {
-    // the street in its own shot with a train already crossing it, the screen (its dark, or its train if it had to
-    // show) dissolving off it, no camera move
-    skipOpening(...layoutViewport());
-    restoreScroll();
-    await fadeOut(screen.root);
-    screen.remove();
-    loadingScreenGone();
-    return later(pictures);
-  }
-  if (street) screen.follow();
-  await screen.finish();
-  performance.mark("boot:lit");
-  restoreScroll();
-  if (street) {
-    // the street under the screen shows the same shot: take the screen away and set off
-    screen.remove();
-    loadingScreenGone();
-    await sleep(DEPART_MS);
-    departTrain(...layoutViewport());
-  } else {
-    await screen.leave();
-    if (screen.seen()) await fadeOut(screen.root);
-    screen.remove();
-    loadingScreenGone();
   }
   await later(pictures);
 }

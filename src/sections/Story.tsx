@@ -441,13 +441,26 @@ function Panel() {
   );
 }
 
+/** The panels; one that throws is closed, so the bar isn't held behind it, and the next one opened gets a new try. */
+function Panels() {
+  const { panel, label, closePanel } = useHub();
+  const broke = () => {
+    // out of the address too, or the new try would open it again
+    history.replaceState(null, "", location.pathname + location.search);
+    closePanel();
+  };
+  return (
+    <ErrorBoundary fallback={null} onError={broke} retryKey={label ?? panel}>
+      <BarPanels />
+    </ErrorBoundary>
+  );
+}
+
 export function Story() {
   return (
     <BarHub>
       <Stage />
-      <ErrorBoundary fallback={null}>
-            <BarPanels />
-          </ErrorBoundary>
+      <Panels />
       <Outside street={outsideStreet} />
     </BarHub>
   );

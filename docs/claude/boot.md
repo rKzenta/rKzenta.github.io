@@ -34,6 +34,8 @@ warning in dev).
 slows it down to be seen. With `LATER` in, `probeLite` measures 2 s of frames to decide lite mode.
 Failed downloads: pictures (and the `preload` chunk) are gone without; anything else that fails before the app is up
 reloads the page once (`bar.retried` in `sessionStorage`), then shows a line with a link to `/cv/` over the screen
-(`giveUp`).
+(`giveUp`). Once the app is up nothing reloads: an error on the way in only takes the screen away; `bar.retried` is
+cleared after it.
 `main.tsx` wraps `App` in `ErrorBoundary` (`src/ErrorBoundary.tsx`), which shows a link to `/cv/`; `Story` wraps
-`BarPanels` in one that shows nothing, so a broken panel leaves the bar.
+`BarPanels` in one that shows nothing (`Panels`): a panel that throws is closed and its hash dropped, so the bar isn't
+held behind it, and the next panel opened gets a new try (`retryKey`).
