@@ -11,7 +11,7 @@ import { useReducedMotion } from "./useScrollProgress";
  * by `data-tipsy`, `--bac` and `data-hangover` on <html> (bar.css), so the level wearing off re-renders nothing.
  */
 
-/** A scene that the drinks get to: wrap the scene, not the HUD. */
+/** A scene that the drinks get to: wrap the scene, not the HUD, in a positioned box of the scene's size. */
 export function TipsyScene({ children, className = "" }: { children: ReactNode; className?: string }) {
   const root = useRef<HTMLDivElement>(null);
   useSignatureEffect(root);
@@ -22,11 +22,14 @@ export function TipsyScene({ children, className = "" }: { children: ReactNode; 
     for (const a of root.current?.getAnimations() ?? []) if ((a as CSSAnimation).animationName === "sway") a.startTime = 0;
   }, [tier, sober]);
   return (
-    <div ref={root} className={`tipsy-target absolute inset-0 ${className}`}>
-      {children}
+    <>
+      <div ref={root} className={`tipsy-target absolute inset-0 ${className}`}>
+        {children}
+      </div>
+      {/* beside what sways, not in it: they stay on the screen's edges, so no edge of theirs shows */}
       <div className="tipsy-vignette pointer-events-none absolute inset-0" aria-hidden />
       <div className="hangover-veil pointer-events-none absolute inset-0" aria-hidden />
-    </div>
+    </>
   );
 }
 
