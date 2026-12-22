@@ -40,6 +40,8 @@ export function BarModal({
   const close = useRef(onClose);
   close.current = onClose;
   const leave = onLeave ?? onClose;
+  // where the pointer went down: a drag that ends on the backdrop sends its click to the dialog too
+  const pressed = useRef<EventTarget | null>(null);
 
   // how far the panel has arrived, 0..1; it stays mounted while it leaves
   const reduced = useReducedMotion();
@@ -77,7 +79,8 @@ export function BarModal({
       ref={ref}
       // fired by Esc and by `close()`; only report it while the owner still thinks the modal is open
       onClose={() => open && close.current()}
-      onClick={(e) => e.target === ref.current && leave()}
+      onPointerDown={(e) => (pressed.current = e.target)}
+      onClick={(e) => e.target === ref.current && pressed.current === ref.current && leave()}
       // Esc: let the owner close it, so it can leave with its transition
       onCancel={(e) => {
         if (!arrive && !onLeave) return;
