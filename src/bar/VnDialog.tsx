@@ -39,6 +39,8 @@ type Props<A extends string> = {
   onAction: (action: A) => void;
   /** Called when the node or the speaking state changes, so the scene can pose the speaker. */
   onState?: (state: DialogState) => void;
+  /** Called as each line comes up in the box; keep it stable. */
+  onLine?: (line: string) => void;
   aside?: string;
   active?: boolean;
   speed?: number;
@@ -58,7 +60,7 @@ const CHOICE = "data-vn-choice";
  * buttons inside the box. Keys 1-9 pick a choice while the box is on screen, arrows move between them. The current line
  * is announced through a polite live region; choices are read live from `script`, so they can follow app state.
  */
-export function VnDialog<A extends string>({ ref, speaker, script, start, onAction, onState, aside, active, speed, className }: Props<A>) {
+export function VnDialog<A extends string>({ ref, speaker, script, start, onAction, onState, onLine, aside, active, speed, className }: Props<A>) {
   const root = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<At>(() => ({ id: start, lines: linesOf(script[start]), visit: 0 }));
   const [live, setLive] = useState("");
@@ -148,6 +150,7 @@ export function VnDialog<A extends string>({ ref, speaker, script, start, onActi
         {({ index, done, last }) => (
           <>
             <Announce text={`${speaker}: ${at.lines[index] ?? ""}`} onText={setLive} />
+            {onLine && <Shown line={at.lines[index] ?? ""} onLine={onLine} />}
             {onState && <Report id={at.id} pose={node?.pose} speaking={!(last && done)} onState={onState} />}
             {last && done && choices && choices.length > 0 && (
               <Choices choices={choices} onPick={choose} />
@@ -162,6 +165,11 @@ export function VnDialog<A extends string>({ ref, speaker, script, start, onActi
 /** Feeds the live region, which lives outside the keyed box so a new node doesn't remount it (and go unheard). */
 function Announce({ text, onText }: { text: string; onText: (t: string) => void }) {
   useEffect(() => onText(text), [text, onText]);
+  return null;
+}
+
+function Shown({ line, onLine }: { line: string; onLine: (line: string) => void }) {
+  useEffect(() => onLine(line), [line, onLine]);
   return null;
 }
 

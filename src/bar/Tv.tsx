@@ -166,7 +166,7 @@ const CAM_RAIN = (() => {
 })();
 
 const makeCitycam =
-  (redraw: () => void): Draw =>
+  (redraw: () => void, clock: () => string): Draw =>
   (ctx, t) => {
     const img = cityImage(redraw);
     ctx.fillStyle = "#120a1b";
@@ -184,8 +184,9 @@ const makeCitycam =
     drawText(ctx, "LIVE", 4, 4, "#f4dcea");
     if (t % 10 < 6) drawRows(ctx, [".r.", "rrr", ".r."], { r: "#ff3b3b" }, W - 8, 5);
     ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
-    ctx.fillRect(2, H - 13, textWidth("23:47") + 4, 11);
-    drawText(ctx, "23:47", 4, H - 11, "#f4dcea");
+    const time = clock();
+    ctx.fillRect(2, H - 13, textWidth(time) + 4, 11);
+    drawText(ctx, time, 4, H - 11, "#f4dcea");
   };
 
 const BAR_COLORS = ["#e9dcff", "#fde68a", "#22d3ee", "#4ade80", "#ff5fb8", "#c2185b", "#9d4edd"];
@@ -223,6 +224,9 @@ function drawNoise(ctx: CanvasRenderingContext2D) {
 
 // ---- component --------------------------------------------------------------------------------------------------
 
+/** The time on the live camera when the page keeps no clock of its own. */
+const STOPPED = () => "23:47";
+
 /** Lets a scene switch the channel from its own hotspot. */
 export type TvHandle = { next(): void };
 
@@ -237,12 +241,15 @@ export const Tv = memo(function Tv({
   interactive = true,
   handle,
   className = "",
+  clock = STOPPED,
 }: {
   quad: readonly [Pt, Pt, Pt, Pt];
   interactive?: boolean;
   handle?: Ref<TvHandle>;
   /** On the screen's canvas (e.g. a hover look from a parent `group`). */
   className?: string;
+  /** "HH:MM" for the live camera's corner, read as it draws. */
+  clock?: () => string;
 }) {
   const reduced = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
@@ -250,6 +257,9 @@ export const Tv = memo(function Tv({
   const [size, setSize] = useState<[number, number] | null>(null);
   /** Switches the channel; set by the loop effect. */
   const switchChannel = useRef<() => void>(() => {});
+  // read by the loop, which outlives a render
+  const time = useRef(clock);
+  time.current = clock;
   /** Current channel, kept across effect restarts. */
   const channel = useRef(0);
   useImperativeHandle(handle, () => ({ next: () => switchChannel.current() }), []);
@@ -272,7 +282,7 @@ export const Tv = memo(function Tv({
     let noiseStart = -1;
     let drawn = -1; // last channel tick drawn, -1 forces a redraw
     let lastNoise = -Infinity;
-    const channels: Draw[] = [ad, weather, commits, makeCitycam(() => (drawn = -1)), bars];
+    const channels: Draw[] = [ad, weather, commits, makeCitycam(() => (drawn = -1), () => time.current()), bars];
 
     const render = () => {
       if (noiseStart >= 0) {
