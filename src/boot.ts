@@ -17,6 +17,8 @@ const SETUP = 0.1;
 /** Putting the bar up keeps the visitor out no longer than this. */
 const SETUP_MAX_MS = 3000;
 const SCROLL = "bar.scroll";
+/** Set while the page reloads itself after a failed download, so it does that once. */
+const RETRIED = "bar.retried";
 /** A moment between the screen going and the train setting off. */
 const DEPART_MS = 150;
 /** A load done this soon after the navigation started (the app, the first pictures, the fonts) skips the opening for
@@ -31,7 +33,9 @@ const trial = import.meta.env.DEV && params.has("loader");
 
 async function fadeOut(root: HTMLElement) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const { ditherStyle } = await import("./bar/DitherDissolve");
+  const dither = await import("./bar/DitherDissolve").catch(() => null);
+  if (!dither) return;
+  const { ditherStyle } = dither;
   for (let i = 7; i >= 1; i--) {
     Object.assign(root.style, ditherStyle(i / 8, 6));
     await sleep(50);
@@ -62,6 +66,30 @@ function restoreScroll() {
   }
 }
 
+/** The app didn't arrive (a flaky network, a page older than the last deploy): one reload, then say so. */
+function giveUp(error: unknown) {
+  console.error(error);
+  try {
+    if (!sessionStorage.getItem(RETRIED)) {
+      sessionStorage.setItem(RETRIED, "1");
+      return location.reload();
+    }
+  } catch {
+    // storage blocked: no reload, it could go round for ever
+  }
+  const note = document.createElement("p");
+  note.setAttribute("role", "alert");
+  note.style.cssText =
+    "position:fixed;left:16px;right:16px;top:16px;z-index:102;margin:0;padding:10px;font:14px/1.5 monospace;" +
+    "text-align:center;color:#fde68a;background:#05030c;border:1px solid #3a2352";
+  const link = document.createElement("a");
+  link.href = "/cv/";
+  link.textContent = "take the quick read";
+  link.style.color = "inherit";
+  note.append("The bar didn't load. Reload the page, or ", link, ".");
+  document.body.append(note);
+}
+
 async function start() {
   if (import.meta.env.DEV && (params.has("sprites") || params.has("og"))) return (await import("./main")).mount();
   // A page that opens on the street, for someone who has seen the opening: a load done within `QUICK_MS` skips it, so
@@ -86,12 +114,15 @@ async function start() {
     return m;
   });
   const pictures = import("./data/preload");
-  const first = pictures.then(({ preload, FIRST }) =>
-    preload(FIRST, (share) => {
-      art = share;
-      show();
-    }),
-  );
+  // the pictures are not worth keeping anyone out for: the scenes ask for theirs again
+  const first = pictures
+    .then(({ preload, FIRST }) =>
+      preload(FIRST, (share) => {
+        art = share;
+        show();
+      }),
+    )
+    .catch(() => {});
   const { mount } = await app;
   // the loading's steps, printed by `tools/perf.ts`
   performance.mark("boot:app");
@@ -110,6 +141,11 @@ async function start() {
   // screen is gone the train and the camera set off (`trainPlace.ts`).
   if (street && !quick) holdTrain();
   mount();
+  try {
+    sessionStorage.removeItem(RETRIED);
+  } catch {
+    // storage blocked: nothing was set
+  }
   await Promise.race([whenBarReady(), sleep(SETUP_MAX_MS)]);
   performance.mark("boot:bar");
   if (quick) {
@@ -143,12 +179,16 @@ async function start() {
 
 /** After the screen: the pictures for later, then the lite-mode probe. */
 async function later(pictures: Promise<typeof import("./data/preload")>) {
-  const { preload, LATER } = await pictures;
-  await preload(LATER);
-  // with everything in, a look at how the scene runs decides whether lite mode is needed (once per device)
-  const { probeLite } = await import("./bar/lite");
-  await sleep(500);
-  await probeLite();
+  try {
+    const { preload, LATER } = await pictures;
+    await preload(LATER);
+    // with everything in, a look at how the scene runs decides whether lite mode is needed (once per device)
+    const { probeLite } = await import("./bar/lite");
+    await sleep(500);
+    await probeLite();
+  } catch {
+    // nothing on the page waits for this
+  }
 }
 
-start();
+start().catch(giveUp);
