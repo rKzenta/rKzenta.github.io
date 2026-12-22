@@ -63,6 +63,8 @@ export function BarModal({
       else if (!open && d.open) d.close();
     };
     if (d.open) tick();
+    // shut past us (a second Esc, Android Back): nothing to dissolve, the content goes now
+    else if (!open) setP((at.current = 0));
     return () => clearTimeout(timer);
   }, [open, ms]);
 
