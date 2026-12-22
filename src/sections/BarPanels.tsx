@@ -32,6 +32,14 @@ const ROUTES = Object.fromEntries(
 const GAME = /^#arcade\/(.+)$/;
 const DRINK = /^#drink\/(.+)$/;
 const BOTTLE = /^#bottle\/(.+)$/;
+/** A link's part as it was meant; nothing for a mangled one (`%` with no two hex digits after it throws). */
+function decoded(part: string | undefined) {
+  try {
+    return part ? decodeURIComponent(part) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 /** A hash this component owns (and may clear when the panel closes). */
 const ours = (h: string) => h in ROUTES || DRINK.test(h) || BOTTLE.test(h) || h === HASH.arcade || GAME.test(h);
 
@@ -43,13 +51,13 @@ export function BarPanels() {
   useEffect(() => {
     const fromHash = () => {
       const h = location.hash;
-      const slug = h.match(DRINK)?.[1];
-      const project = slug ? projects.find((p) => p.slug === decodeURIComponent(slug)) : undefined;
-      const id = h.match(BOTTLE)?.[1];
-      const skill = id ? skillById(decodeURIComponent(id)) : undefined;
+      const slug = decoded(h.match(DRINK)?.[1]);
+      const project = slug ? projects.find((p) => p.slug === slug) : undefined;
+      const id = decoded(h.match(BOTTLE)?.[1]);
+      const skill = id ? skillById(id) : undefined;
       const kind = ROUTES[h];
-      const playing = h.match(GAME)?.[1];
-      const arcadeGame = playing ? gameById(decodeURIComponent(playing)) : undefined;
+      const playing = decoded(h.match(GAME)?.[1]);
+      const arcadeGame = playing ? gameById(playing) : undefined;
       const arcade = h === HASH.arcade || !!arcadeGame;
       // `#inside` alone (the quick read's "come in", the summary's skip link) only goes to the bar
       if (h === "#inside") return document.getElementById("inside")?.scrollIntoView({ behavior: "instant", block: "start" });
