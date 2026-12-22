@@ -39,8 +39,9 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   hotspots marked `data-dock`, by their distance to the pointer, from their foot and with the plate at its size; reduced
   motion only the hovered one; every other highlight stays as it is, drunk or not), `useScrollProgress` (+ `useReducedMotion`, `span`), `random.ts` (seeded PRNG),
   `lite.ts` (lite mode for slow devices: `setting` `auto` / `on` / `off` in localStorage `bar.lite`, `auto` decided
-  once by `probeLite` (slow: median frame over 22 ms or one in ten over 50; a run with a frame held back 0.5 s decides
-  nothing) and kept in `bar.lite.auto`; `data-lite` on `<html>`, `useLite()`, `useLiteSetting()`, `setLite`; the
+  by `probeLite` (slow: median frame over 22 ms or one in ten over 50; a run with a frame held back 0.5 s decides
+  nothing) and kept in `bar.lite.auto`, a slow one
+  for a week, then measured again; `data-lite` on `<html>`, `useLite()`, `useLiteSetting()`, `setLite`; the
   drawer has a toggle. In lite: no `TipsyGhost`, no `Passerby`, `PixelRain` half as dense, `LensRain` still, `Glow`
   steady (`bar.css`), no close-up soft shadows or parallax; the pictures stay as they are).
 - `VnDialog`: branching VN talk on `DialogBox`. A script is `{id, lines, choices?: {label, to?, action?}[], next?,

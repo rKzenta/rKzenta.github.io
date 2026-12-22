@@ -3,8 +3,8 @@ import { useSyncExternalStore } from "react";
 /*
  * Lite mode: the costly effects off on a device that can't keep up (the drunk ghost, the passer-by, dense rain, blended
  * lights' flicker, soft shadows on moving things, the pointer parallax). The pictures stay as they are: pixel art is
- * already at its own small size. `auto` decides once, by how the first scene runs (`probeLite`), and keeps the answer;
- * the visitor can force it either way (`setLite`). The state is `data-lite` on `<html>` for CSS and `useLite()` for
+ * already at its own small size. `auto` decides by how the first scene runs (`probeLite`) and keeps the answer, a
+ * "slow" for a week (`RECHECK_MS`); the visitor can force it either way (`setLite`). The state is `data-lite` on `<html>` for CSS and `useLite()` for
  * components.
  */
 
