@@ -86,6 +86,8 @@ export function Outside({ street: renderStreet }: { street: (door: ReactNode) =>
       setPhase(null);
       comeBack();
       say(REMARK.backIn);
+      // the street's button goes with the street: hand the keyboard back to the dialog
+      requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-bar-dialog] button")?.focus({ preventScroll: true }));
     };
     if (reduced) return done();
     setPhase("leaving");
