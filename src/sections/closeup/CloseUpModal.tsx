@@ -69,7 +69,9 @@ function CloseUp({ scene, leaving }: { scene: CloseUpScene; leaving: MutableRefO
     const decoded = () =>
       Promise.all([...(root.current?.querySelectorAll("img") ?? [])].map((im) => im.decode().catch(() => {})))
         .then(() => composeLayers(barWall))
-        .then(() => frames(2));
+        .then(() => frames(2))
+        // a picture that didn't come leaves a gap in the scene, not the scene unopened
+        .catch(() => {});
     const wait = turned.current && !reduced ? 520 : 0;
     Promise.all([Promise.race([decoded(), new Promise((go) => setTimeout(go, 400))]), new Promise((go) => setTimeout(go, wait))]).then(() => {
       if (!live) return;
@@ -98,6 +100,8 @@ function CloseUp({ scene, leaving }: { scene: CloseUpScene; leaving: MutableRefO
   // while the skill check or its loss is on, the scene answers a way out itself (true: stay)
   const guard = useRef<(() => boolean) | null>(null);
   const leave = (then?: () => void) => {
+    // not there yet (its pictures are still coming): nothing to play out
+    if (!ready) return closePanel();
     if (!open || guard.current?.()) return;
     after.current = then ?? null;
     setLeftAt(walked);
