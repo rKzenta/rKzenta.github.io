@@ -20,7 +20,12 @@ type Mode =
 const pad = (n: number, w = 5) => String(n).padStart(w, "0");
 
 function lastInitials() {
-  const s = (localStorage.getItem(INITIALS_KEY) ?? "AAA").toUpperCase();
+  let s = "AAA";
+  try {
+    s = (localStorage.getItem(INITIALS_KEY) ?? s).toUpperCase();
+  } catch {
+    // storage blocked: the default initials
+  }
   return [...s.padEnd(3, "A").slice(0, 3)].map((c) => Math.max(0, LETTERS.indexOf(c)));
 }
 
@@ -130,7 +135,11 @@ export function ArcadeGame({
           if (m.slot < 2) m.slot++;
           else {
             const name = l.map((i) => LETTERS[i]).join("");
-            localStorage.setItem(INITIALS_KEY, name);
+            try {
+              localStorage.setItem(INITIALS_KEY, name);
+            } catch {
+              // storage blocked: they aren't remembered
+            }
             const list = addScore(id, name, m.score);
             setTable(list);
             mode.current = { kind: "table", steps: TABLE_STEPS, mark: list.findIndex((s) => s.name === name && s.score === m.score) };
