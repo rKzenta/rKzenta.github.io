@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import { behindModal } from "./behindModal";
 import { DialogBox } from "./DialogBox";
 
 export type DialogChoice<A extends string = string> = {
@@ -111,7 +112,7 @@ export function VnDialog<A extends string>({ ref, speaker, script, start, onActi
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !/^[1-9]$/.test(e.key)) return;
       const el = root.current;
       const t = e.target as HTMLElement | null;
-      if (!el || el.closest("[inert]") || t?.closest("input, textarea, select, [contenteditable], dialog")) return;
+      if (!el || el.closest("[inert]") || behindModal(el) || t?.closest("input, textarea, select, [contenteditable], dialog")) return;
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.bottom <= 0 || r.top >= window.innerHeight) return;
       if (pick.current(Number(e.key))) e.preventDefault();

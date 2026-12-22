@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { behindModal } from "./behindModal";
 
 /**
  * A full-screen pixel HUD over a scene, in the spirit of PC-98 adventure screens: a chunky bevel inset around the
@@ -56,8 +57,10 @@ export function GameFrame({
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.key.toLowerCase() !== "h") return;
       const t = e.target as HTMLElement | null;
       if (t?.closest("input, textarea, select, [contenteditable], dialog")) return;
-      const r = root.current?.getBoundingClientRect();
-      if (!r || r.bottom <= 0 || r.top >= innerHeight) return;
+      const el = root.current;
+      if (!el || behindModal(el)) return;
+      const r = el.getBoundingClientRect();
+      if (r.bottom <= 0 || r.top >= innerHeight) return;
       toggle.current();
     };
     addEventListener("keydown", onKey);
