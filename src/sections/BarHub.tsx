@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useMixer } from "../bar/audio/useMixer";
 import { effectOf } from "../bar/effects";
-import { CUTOFF_TIER, useTipsy } from "../bar/tipsy";
+import { tierOf, useTipsy, WARN_TIER } from "../bar/tipsy";
 import { useReducedMotion } from "../bar/useScrollProgress";
 import type { DialogState, VnDialogHandle } from "../bar/VnDialog";
 import { REMARK, servedNode, skillNode } from "../data/dialog";
@@ -9,7 +9,7 @@ import { countOrder } from "../data/popularity";
 import { poseArt, type PoseName } from "../data/poseArt";
 import { projects } from "../data/projects";
 import { HOME_VIEW, type RoomId } from "../data/rooms";
-import { projectDose } from "../data/skills";
+import { poured, projectDose } from "../data/skills";
 
 /*
  * The bar as a point-and-click hub: what is going on in the room, shared by the scene (hotspots, the back bar, the
@@ -132,7 +132,7 @@ export type Hub = {
   closePanel(): void;
   /**
    * Her pose, by priority: the order in the making (reach, shake, pour), the glass held out (serve), the conversation
-   * (the current node's `pose`, else talk; cutoff from the cutoff tier on) until `CHAT_MS` after the dialog last moved
+   * (the current node's `pose`, else talk; cutoff from `WARN_TIER` on) until `CHAT_MS` after the dialog last moved
    * or while the UI is hidden or a panel is open, else idle, now and then pouring for someone else. Settled by
    * `useSettledPose`, so she never flips back and forth.
    */
@@ -165,7 +165,7 @@ function loadBlinds(): BlindsState {
 export function BarHub({ children }: { children: ReactNode }) {
   const { on, toggle, setJukeboxOpen, clink, rattle } = useMixer();
   const reduced = useReducedMotion();
-  const { drink, tier, out } = useTipsy();
+  const { drink, bac, tier, out } = useTipsy();
   const dialog = useRef<VnDialogHandle>(null);
   const [uiHidden, setUiHidden] = useState(false);
   const [talkMode, setTalk] = useState<TalkMode>("open");
@@ -266,6 +266,8 @@ export function BarHub({ children }: { children: ReactNode }) {
 
   const sip = useCallback(() => {
     cancelAnimationFrame(sipping.current);
+    // how much was poured goes by the state you pick the glass up in, as her line does
+    const before = tierOf(bac());
     const start = performance.now();
     const step = (t: number) => {
       const f = Math.max(0, 1 - (t - start) / 900);
@@ -274,14 +276,14 @@ export function BarHub({ children }: { children: ReactNode }) {
       else {
         const p = projects.find((q) => q.slug === servedRef.current);
         const fx = effectOf(p?.effect);
-        if (p) drink({ dose: projectDose(p), effect: fx && p.effect ? { id: p.effect, ms: fx.ms } : undefined });
+        if (p) drink({ dose: poured(projectDose(p), before), effect: fx && p.effect ? { id: p.effect, ms: fx.ms } : undefined });
         // a beat with the empty glass, then she takes it away; a fresh one is back on the shelf
         takeAway.current = window.setTimeout(putBack, 800);
       }
     };
     setFill(1);
     sipping.current = requestAnimationFrame(step);
-  }, [drink, putBack]);
+  }, [drink, bac, putBack]);
 
   // One thing on the box at a time: taking a bottle puts the glass back.
   const takeBottle = useCallback(
@@ -397,7 +399,7 @@ export function BarHub({ children }: { children: ReactNode }) {
     : handing
       ? "serve"
       : talking
-        ? ((talk?.pose as BartenderPose | undefined) ?? (tier >= CUTOFF_TIER ? "cutoff" : "talk"))
+        ? ((talk?.pose as BartenderPose | undefined) ?? (tier >= WARN_TIER ? "cutoff" : "talk"))
         : elsewhere
           ? "pour"
           : "idle";

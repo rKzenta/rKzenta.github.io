@@ -45,7 +45,8 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
     can't be left halfway; a jump straight to the bar (a link, a restored scroll) is there at once; an open panel,
     or a wheel or swipe over the drawer, never takes you out. A scroll going down that stops short of the door snaps
     to it;
-  - the bar with the HUD (dialog; drawer with time, weather, your tab (drinks, tier and a meter, the signature
+  - the bar with the HUD (dialog; drawer with time (the bar's clock, not the visitor's: `useBarClock`, as on the TVs'
+    citycam), weather, your tab (drinks, tier and a meter, the signature
     effect's seconds left, sober mode) and `Jukebox`). The bar is a point-and-click hub (`BarHub`
     context: served glass or taken bottle, the order in the making, her pose, blinds, hide UI, the dialog box's `talk` mode
     (`open` / `low` / `closed`, `GameFrame`'s `dialogMode`; `say(node)` and a blackout put it back `open`, the
@@ -53,7 +54,7 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
     phone view): she is a `PoseSprite` (`Bartender`, under a "Talk to her" `Hotspot` that brightens her and says
     `MORE`; `pose` by priority:
     the order step reach / shake / pour, `serve` while she holds the glass out (`handing`, until the dialog leaves
-    `served:<slug>`), the conversation (the node's `pose` or talk, cutoff from the cutoff tier on) until 12 s after
+    `served:<slug>`), the conversation (the node's `pose` or talk, cutoff from `WARN_TIER` on) until 12 s after
     the dialog last moved, not while the UI is hidden, the box is down or a panel open, else idle wiping a glass with now and then a pour
     for someone else; `useSettledPose` lets the order steps and serve switch at once and holds anything else 300 ms
     and at least 1 s after the last switch, so she never flips; poses without art fall back through
@@ -112,6 +113,9 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
 
   Under reduced motion: two static screens, the street and the bar with its HUD.
 
+  `useDaze` (in `StoryStage`) sends the level to the music (`setDaze`): from 0.35 up to 1, at least 0.6 during a
+  hangover, none in sober mode.
+
   The bar's guides (phase 11b, `useBarGuides` in `Story.tsx`, while the bar's HUD is up and no panel is open): on the
   first visit (`isFirstVisit()`, `bar.visits` was 0) `data-pulse` on `<html>` for 2.4 s from 1.2 s in, once a load, the
   bar's hotspots flashing their brackets (there is no show-all-hotspots toggle: removed 2026-12-20). `BarWall`'s children are in reading order
@@ -160,7 +164,7 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
     after each, then spun; your glove takes a glass, tips it to you and sets it down upside down. One of the six is
     spiked: a clean shot is a drink (`drink({dose: SHOT})`), the spiked one cracks and, after a beat, blacks you out at
     bac 0.6 at least (`blackout`; in sober mode your eyelids close and she hands you water, another round). The sounds
-    are `room.ts`'s `ratchet`, `bang`, `slam`, `slide`, `gulp`, `ring`. Clicking the table or the tray does nothing
+    are `room.ts`'s `ratchet`, `bang`, `slam`, `slide`, `gulp`, `ring` (short and quiet: `ring(2, 0.5)`). Clicking the table or the tray does nothing
     (`--table-top`), clicking the bar above leaves; `data-busy` while a drink is on its way.
 - `GlassSprite`: a project's drink on the rendered glassware (`glassArt.ts`): empty glass, liquid poured into its mask
   in the spec's colors and drained by `level`, ice in rocks and highball, salt or sugar rim, garnish; `Drink` /
@@ -203,10 +207,11 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
 - `Outside` (rendered by `Story` when `useTipsy().out`): the blackout. The eyelids close over the bar, a beat of
   black, and they open (twice, groggy) on the street as its own view (`StreetScene` `standalone` at `T.door`: no
   poses, title or hints; the door `Hotspot` on `street.doorRect` in the gallery layer) with `LensRain` and a box
-  ("head clearing" meter, try the door). The page is `inert` and doesn't scroll meanwhile; the rain isn't muffled.
-  The door is locked while bac ≥ `DOOR_BAC` (she taps her wrist through the glass), then "go back in" dithers back
-  to the bar and she says `REMARK.backIn`. The hub puts everything back and closes the panels when you black out.
-  Reduced motion: straight cuts.
+  (you slept it off, and the time you woke: held still, so the live region isn't read again each bar minute). The
+  street's appearance calls `wake()`; the door is open at once
+  and "go back in" has the focus. It dithers back to the bar, the hangover starts and she says `REMARK.backIn`. The
+  page is `inert` and doesn't scroll meanwhile; the rain isn't muffled. The hub puts everything back and closes the
+  panels when you black out. Reduced motion: straight cuts.
 - `BarPanels` (rendered once inside `BarHub` by `Story`): the panels over the bar, each a `BarModal` (a native
   `<dialog>`: Esc, ✕ or the backdrop close it; content mounted only while open; `full` makes it a whole screen
   whose content draws its own room, the boxed ones don't animate): the three close-ups (`CloseUpModal`: the menu
@@ -224,6 +229,7 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   opens it.
 - `BartenderDialog`: the HUD dialog (`bartender.name` on the speaker plate), a `VnDialog` on `dialog.ts` with actions wired to `useMixer`, `useTipsy` and
   the hub (served glass, panels); its `ref` (`VnDialogHandle.go`) is the hub's `dialog`, so the scene can make her
-  speak; counts the visit in `bar.visits` once per load. While the camera is in another room (never in the bar, not even on a phone view away
+  speak; counts the visit in `bar.visits` once per load; her greeting takes the bar clock's hour, "Just a drink" is
+`poured` by the tier, and in a hangover she types at 26 chars/s instead of 40. While the camera is in another room (never in the bar, not even on a phone view away
 from her, user 2026-12-15) her bust, the `talk` pose with a light rim, stands behind the box on the right, as in a visual novel (a served glass on the box stands in front of her); not
 while the box is lowered.

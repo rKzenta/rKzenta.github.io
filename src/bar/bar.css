@@ -143,6 +143,20 @@ html[data-tipsy="5"] .tipsy-vignette {
   0%, 100% { translate: calc(var(--px) * -6) calc(var(--px) * 1); }
   50% { translate: calc(var(--px) * 6) calc(var(--px) * -1); }
 }
+/* the hangover (tipsy.tsx): the colours go flat under a grey-violet veil (no filter, so the scene isn't redrawn). It is
+   there as you walk in and lifts slowly; reduced motion cuts it (the rule above). */
+.hangover-veil {
+  /* hidden, not just clear, the rest of the time: nothing to paint */
+  visibility: hidden;
+  opacity: 0;
+  background: rgba(112, 104, 134, 0.3);
+  transition: opacity 4s, visibility 4s;
+}
+html[data-hangover] .hangover-veil {
+  visibility: visible;
+  opacity: 1;
+  transition: none;
+}
 /* the Dock Flight signature effect (effects.ts): --dock is set per thing on a shelf from the pointer; it grows from its
    foot, the name plate stays its size */
 [data-effect="dock-flight"] [data-dock] {

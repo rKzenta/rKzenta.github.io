@@ -6,9 +6,9 @@ import { useTipsy } from "./tipsy";
 import { useReducedMotion } from "./useScrollProgress";
 
 /*
- * The drinks act on the scene only: it sways, darkens at the edges, sees double and plays signature effects, while
- * the dialog, the drawer and the panels around it stay put and sharp. All of it is driven by `data-tipsy` and `--bac`
- * on <html> (bar.css), so the level wearing off re-renders nothing.
+ * The drinks act on the scene only: it sways, darkens at the edges, sees double, plays signature effects and goes
+ * flat with a hangover, while the dialog, the drawer and the panels around it stay put and sharp. All of it is driven
+ * by `data-tipsy`, `--bac` and `data-hangover` on <html> (bar.css), so the level wearing off re-renders nothing.
  */
 
 /** A scene that the drinks get to: wrap the scene, not the HUD. */
@@ -25,6 +25,7 @@ export function TipsyScene({ children, className = "" }: { children: ReactNode; 
     <div ref={root} className={`tipsy-target absolute inset-0 ${className}`}>
       {children}
       <div className="tipsy-vignette pointer-events-none absolute inset-0" aria-hidden />
+      <div className="hangover-veil pointer-events-none absolute inset-0" aria-hidden />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import type { BottleShape, BottleSpec } from "../bar/Bottle";
 import type { Glass } from "../bar/Cocktail";
+import { WARN_TIER } from "../bar/tipsy";
 import { projects, type Project } from "./projects";
 
 /*
@@ -242,6 +243,8 @@ export function cocktailAbv(p: Project): number {
 export function dose(abv: number, glass: Glass = "martini"): number {
   return (abv / 100) * (glass === "shot" ? 0.35 : 0.6);
 }
+/** What she pours of a `dose` at your `tier`: three quarters from `WARN_TIER` on. The shot game's shots stay full. */
+export const poured = (dose: number, tier: number) => (tier >= WARN_TIER ? dose * 0.75 : dose);
 /** "Just a drink": the house pour. */
 export const HOUSE_POUR = dose(30, "rocks");
 /** One shot of the last call roulette. */

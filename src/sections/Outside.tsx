@@ -3,7 +3,7 @@ import { ditherStyle } from "../bar/DitherDissolve";
 import { NamePlate } from "../bar/NamePlate";
 import { Hotspot } from "../bar/Hotspot";
 import { LensRain } from "../bar/LensRain";
-import { DOOR_BAC, useBac, useTipsy } from "../bar/tipsy";
+import { useTipsy } from "../bar/tipsy";
 import { useReducedMotion } from "../bar/useScrollProgress";
 import { REMARK } from "../data/dialog";
 import { bartender } from "../data/profile";
@@ -11,8 +11,8 @@ import { street } from "../data/scenes";
 import { useHub } from "./BarHub";
 
 /*
- * Blacking out: the eyes close, and you wake up outside on the gallery in the rain, in front of the bar's door. The
- * drinks wear off fast out here; the door opens once the level is under `DOOR_BAC`, and she lets you back in. The page
+ * Blacking out: the eyes close, and you wake up outside on the gallery in the rain, in front of the bar's door. You
+ * have slept most of it off (`wake`), the bar clock has moved on, and the door is open: she lets you back in. The page
  * does not scroll meanwhile: it is still at the bar, under this.
  */
 
@@ -87,13 +87,16 @@ export function Outside({ street: renderStreet }: { street: (door: ReactNode) =>
 
 function Street({ render, leaving, onIn }: { render: (door: ReactNode) => ReactNode; leaving: boolean; onIn: () => void }) {
   const reduced = useReducedMotion();
-  const bac = useBac(0.01);
-  const [start] = useState(() => Math.max(bac, DOOR_BAC + 0.01));
-  const open = bac < DOOR_BAC;
-  const [knocked, setKnocked] = useState(false);
+  const { wake, clock } = useTipsy();
+  // the time you woke, not the running clock: a live region would be read out again every bar minute
+  const [time, setTime] = useState(clock);
   const button = useRef<HTMLButtonElement>(null);
   const [fade, setFade] = useState(1);
 
+  useEffect(() => {
+    wake();
+    setTime(clock());
+  }, [wake, clock]);
   useEffect(() => button.current?.focus(), []);
   // going in: the street dithers away over the bar
   useEffect(() => {
@@ -109,49 +112,33 @@ function Street({ render, leaving, onIn }: { render: (door: ReactNode) => ReactN
     return () => cancelAnimationFrame(f);
   }, [leaving]);
 
-  const tryDoor = () => {
-    if (open) onIn();
-    else setKnocked(true);
-  };
-  const clearing = Math.min(1, Math.max(0, (start - bac) / (start - DOOR_BAC)));
-  const cells = 10;
-  const line = open
-    ? `The lock clicks. ${bartender.name}'s holding the door for you.`
-    : knocked
-      ? `Locked. Through the glass ${bartender.name} taps her wrist: give it a minute.`
-      : "You wake up outside, on the gallery. The rain's cold. Your head's clearing.";
-
   return (
     <div className="absolute inset-0" style={leaving ? ditherStyle(fade, 6) : undefined}>
       {render(
         <Hotspot
           rect={street.doorRect}
-          label={open ? "Go back in" : "The bar's door: locked"}
-          tag={<NamePlate tone={open ? "action" : "dim"} name={open ? "▸ go back in" : "▸ locked"} />}
-          onClick={tryDoor}
+          label="Go back in"
+          tag={<NamePlate tone="action" name="▸ go back in" />}
+          onClick={onIn}
           live={!leaving}
-          className={`transition-[filter] duration-300 ${open ? "hover:drop-shadow-[0_0_8px_#ff5fb8]" : "hover:brightness-125"}`}
+          className="transition-[filter] duration-300 hover:drop-shadow-[0_0_8px_#ff5fb8]"
         />,
       )}
       <LensRain pixel={4} count={reduced ? 18 : 26} />
       <div className="absolute right-5 bottom-5 left-5 sm:right-7 sm:bottom-7 sm:left-7">
         <div className="pixel-bevel mx-auto max-w-xl bg-[#120a1b]/95 p-4 font-mono text-sm text-text" data-hud>
-          <p aria-live="polite">{line}</p>
-          <div className="mt-3 flex items-center gap-3">
-            <span className="font-pixel text-[10px] text-dim">head clearing</span>
-            <span className="flex gap-0.5" role="meter" aria-label="Head clearing" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(clearing * 100)}>
-              {Array.from({ length: cells }, (_, i) => (
-                <span key={i} className={`h-2 w-3 ${i < Math.round(clearing * cells) ? "bg-pink" : "bg-edge"}`} />
-              ))}
-            </span>
+          <p aria-live="polite">
+            You slept it off out on the gallery, in the rain. It's {time} now, and {bartender.name}'s holding the door for you.
+          </p>
+          <div className="mt-3 flex justify-end">
             <button
               ref={button}
               type="button"
-              onClick={tryDoor}
+              onClick={onIn}
               disabled={leaving}
-              className={`pixel-bevel ml-auto cursor-pointer px-3 py-2 font-pixel text-xs ${open ? "bg-pink text-bg hover:bg-hot" : "bg-cell text-dim hover:text-text"}`}
+              className="pixel-bevel cursor-pointer bg-pink px-3 py-2 font-pixel text-xs text-bg hover:bg-hot"
             >
-              {open ? "▸ go back in" : "▸ try the door"}
+              ▸ go back in
             </button>
           </div>
         </div>

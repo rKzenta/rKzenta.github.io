@@ -130,7 +130,7 @@ const Regulars = memo(function Regulars({ live }: { live: boolean }) {
 /** The arcade wall's content, filling its positioned parent (the room's box). `live`: the room can be clicked. */
 export const ArcadeWall = memo(function ArcadeWall({ live }: { live: boolean }) {
   const { say, goRoom } = useHub();
-  const { water } = useTipsy();
+  const { water, clock } = useTipsy();
   const tv = useRef<TvHandle>(null);
   const screens = arcadeBack.screens;
   return (
@@ -164,7 +164,7 @@ export const ArcadeWall = memo(function ArcadeWall({ live }: { live: boolean }) 
         </Hotspot>
       ))}
       <Hotspot rect={arcadeRect("tv")} label="TV" live={live} onClick={() => tv.current?.next()}>
-        <Tv quad={relQuad(arcadeBack.tv, arcadeRect("tv"))} interactive={false} handle={tv} className="transition-[filter] duration-150 group-hover:brightness-125 group-focus-visible:brightness-125" />
+        <Tv quad={relQuad(arcadeBack.tv, arcadeRect("tv"))} interactive={false} handle={tv} clock={clock} className="transition-[filter] duration-150 group-hover:brightness-125 group-focus-visible:brightness-125" />
       </Hotspot>
       <Hotspot
         rect={arcadeRect("vending")}

@@ -1,10 +1,10 @@
 import { effectOf } from "../bar/effects";
-import { CUTOFF_TIER, TIPSY_LINES } from "../bar/tipsy";
+import { OUT_TIER, TIPSY_LINES, WARN_TIER } from "../bar/tipsy";
 import { bartender, profile } from "./profile";
 import type { Project } from "./projects";
 import { barTools, skills, strength } from "./skills";
 import { SHOWPIECES_ART } from "./spriteArt";
-import { drawStory, firstServe } from "./stories";
+import { drawStory, firstServe, firstTime, wasSaid } from "./stories";
 import type { DialogChoice as Choice, DialogNode as Node, DialogScript as Script } from "../bar/VnDialog";
 
 /*
@@ -19,8 +19,6 @@ export type DialogAction =
   | "drink"
   /** A glass of water: the level drops (`useTipsy().water`). */
   | "water"
-  /** A double, poured past the cutoff when you insist: enough to black out. */
-  | "double"
   /** Open a panel over the bar: the menu booklet, the chalkboard, the skills, the business card, the shot game. */
   | "projects"
   | "board"
@@ -49,7 +47,7 @@ export const START = "start";
 export const MORE = "more";
 
 export type Greeting = {
-  /** Local hour, 0..23. */
+  /** The hour by the bar's clock, 0..23: it only runs from 23:47 into the night. */
   hour: number;
   /** Visits before this one (localStorage `bar.visits`). */
   visits: number;
@@ -62,11 +60,10 @@ export type Greeting = {
  * first visit hears whose it is.
  */
 export function greetingLine({ hour, visits, tipsy }: Greeting): string {
-  if (tipsy > 0) return TIPSY_LINES[Math.min(tipsy, CUTOFF_TIER)];
+  if (tipsy > 0) return TIPSY_LINES[Math.min(tipsy, WARN_TIER)];
   if (visits > 0) return "Back again? Your stool's still warm.";
   const bar = `Welcome to ${profile.handle}'s.`;
   if (hour < 6) return `Late one, huh? ${bar} Grab a stool.`;
-  if (hour < 18) return `Bars don't really do daytime, but the door was open. ${bar} Sit.`;
   return `Evening. Rain's not letting up, huh? ${bar} Grab a stool.`;
 }
 
@@ -131,23 +128,42 @@ export const ARCADE = {
 
 /**
  * What she says as you drink another one at `tier`: the line is picked before the drink lands, so it looks one tier
- * ahead.
+ * ahead. The last one warns of a blackout, which sober mode has none of.
  */
-function drinkLines(tier: number): string[] {
+function drinkLines(tier: number, sober: boolean): string[] {
   if (tier === 0) return ["One on the house. Careful, they're stronger than they look."];
-  return [TIPSY_LINES[Math.min(tier + 1, CUTOFF_TIER)]];
+  return [TIPSY_LINES[Math.min(tier + 1, sober ? WARN_TIER : OUT_TIER)]];
+}
+
+/** She owns up to the short pours (`skills.ts` `poured`), once a session. */
+const SHORT_POUR = "Between us: I'm pouring yours at three quarters now. The boss would do the same.";
+
+const SHORT_POUR_KEY = "short-pour";
+
+/** Her lines over a drink poured at `tier`, the admission among them until it has been seen (`lineShown`). */
+function pourLines(tier: number, sober: boolean): string[] {
+  return [...drinkLines(tier, sober), ...(tier >= WARN_TIER && !wasSaid(SHORT_POUR_KEY) ? [SHORT_POUR] : [])];
 }
 
 /**
- * The bartender's script. `greeting` is fixed when she starts talking; `tipsy` (the tier), `musicOn` and `served` are
- * read live, so the drink lines and the reply list follow the room. From the cutoff tier on, every reply that would
- * pour a drink leads to `cutoff` instead (she offers water); ordering a project still makes and serves it, so its
- * pitch, stories and links stay one click away.
+ * A line of hers has come up in the box. The admission counts as made only now: a pour that knocks you out covers the box
+ * before she gets to it.
+ */
+export function lineShown(line: string) {
+  if (line === SHORT_POUR) firstTime(SHORT_POUR_KEY);
+}
+
+/**
+ * The bartender's script. `greeting` is fixed when she starts talking; `tipsy` (the tier), `hangover`, `musicOn` and
+ * `served` are read live, so the drink lines and the reply list follow the room. From `WARN_TIER` on she still pours (a
+ * little short, and says so once), and the replies after a drink offer water first.
  */
 export function bartenderScript({
   greeting,
   firstVisit = false,
   tipsy,
+  hangover = false,
+  sober = false,
   musicOn,
   projects,
   served,
@@ -156,13 +172,16 @@ export function bartenderScript({
   /** No visit before this one: her first lines point at the menu, the bottles and the board (roadmap phase 11b). */
   firstVisit?: boolean;
   tipsy: number;
+  /** The minute after a blackout: she talks softly. */
+  hangover?: boolean;
+  /** Sober mode: no blackout to warn of. */
+  sober?: boolean;
   musicOn: boolean;
   /** Every project on the menu; each gets its order nodes. */
   projects: readonly Project[];
   /** The project glass on the counter, if any (its signature effect is announced when it is drunk). */
   served?: Project | null;
 }): DialogScript {
-  const cut = tipsy >= CUTOFF_TIER;
   const water: DialogChoice = { label: "Water, please", action: "water", to: "water" };
   // The root: projects, skills, about and contacts are always one reply away (roadmap phase 11).
   const main: DialogChoice[] = [
@@ -172,11 +191,13 @@ export function bartenderScript({
     { label: "Who owns this place?", to: "owner" },
     { label: "How do I reach the owner?", to: "reach" },
     ...(musicOn ? [] : [{ label: "Put some music on", to: "music" }]),
-    ...(tipsy > 0 ? [water] : []),
-    cut ? { label: "Just a drink", to: "cutoff" } : { label: "Just a drink", action: "drink", to: "drink" },
+    // water also ends a hangover, which can outlast the drink
+    ...(tipsy > 0 || hangover ? [water] : []),
+    { label: "Just a drink", action: "drink", to: "drink" },
   ];
   const afterDrink: DialogChoice[] = [
-    cut ? { label: "Another one", to: "cutoff" } : { label: "Another one", action: "drink", to: "drink" },
+    ...(tipsy >= WARN_TIER ? [water] : []),
+    { label: "Another one", action: "drink", to: "drink" },
     { label: "Last call?", to: "lastcall" },
     { label: "Got any games?", action: "arcade", to: ARCADE.corner },
     { label: "Something else", to: MORE },
@@ -197,7 +218,7 @@ export function bartenderScript({
       ],
       choices: main,
     },
-    { id: MORE, lines: ["Anything else?"], choices: main },
+    { id: MORE, lines: [hangover ? "*softly* Anything else? No hurry." : "Anything else?"], choices: main },
     {
       id: "who",
       // about her; the owner's facts live in "owner"
@@ -264,18 +285,12 @@ export function bartenderScript({
     },
     { id: "music", lines: ["Jukebox takes no coins tonight."], action: "music", next: MORE },
     // the drink is poured by the reply that leads here, so the line is picked at the level before it
-    { id: "drink", lines: [...drinkLines(tipsy), "Last call's coming, by the way."], choices: afterDrink, pose: "laugh" },
-    {
-      id: "cutoff",
-      lines: ["Nope. You're done for now. Nothing stronger than water until the floor stops moving."],
-      pose: "cutoff",
-      choices: [water, { label: "One more. Please.", action: "double", to: "double" }, { label: "Fine", to: MORE }],
-    },
-    { id: "double", lines: ["Fine. A double, and then you're done. Your funeral."], next: MORE, pose: "cutoff" },
+    { id: "drink", lines: () => [...pourLines(tipsy, sober), "Last call's coming, by the way."], choices: afterDrink, pose: "laugh" },
     { id: "water", lines: ["Here. Water's always on the house. Drink all of it."], next: MORE },
     {
       id: REMARK.backIn,
-      lines: ["There you are. You slept it off out on the gallery, in the rain.", "Sit. Water first, then we talk."],
+      // only ever said at the start of a hangover
+      lines: ["*softly* There you are. Slept it off out in the rain, did you?", "Sit down, easy. Water first. I'll keep my voice down."],
       next: MORE,
     },
     // the arcade corner, left of the bar
@@ -337,13 +352,13 @@ export function bartenderScript({
       lines: ["Six shots. One of them is spiked with a segfault. Feeling lucky?"],
       pose: "laugh",
       choices: [
-        cut ? { label: "Line them up", to: "cutoff" } : { label: "Line them up", action: "lastcall", to: MORE },
+        { label: "Line them up", action: "lastcall", to: MORE },
         { label: "Not tonight", to: MORE },
       ],
     },
     ...projects.flatMap((p): DialogNode[] => {
       const onTheBox: DialogChoice[] = [
-        cut ? { label: "Drink it", to: "cutoff" } : { label: "Drink it", action: "sip", to: "sipped" },
+        { label: "Drink it", action: "sip", to: "sipped" },
         { label: "Tell me more", to: storyNode(p.slug) },
         { label: "Open the project", action: "open", to: "served" },
         { label: "GitHub", action: "repo", to: "served" },
@@ -380,14 +395,14 @@ export function bartenderScript({
       id: "served",
       lines: ["It's yours as long as you like."],
       choices: [
-        cut ? { label: "Drink it", to: "cutoff" } : { label: "Drink it", action: "sip", to: "sipped" },
+        { label: "Drink it", action: "sip", to: "sipped" },
         { label: "Read the recipe", action: "card", to: "served" },
         { label: "Put it back", action: "putBack", to: MORE },
       ],
     },
     {
       id: "sipped",
-      lines: [...drinkLines(tipsy), effectOf(served?.effect)?.line ?? "I'll put a fresh one on the shelf."],
+      lines: () => [...pourLines(tipsy, sober), effectOf(served?.effect)?.line ?? "I'll put a fresh one on the shelf."],
       next: MORE,
       pose: "laugh",
     },

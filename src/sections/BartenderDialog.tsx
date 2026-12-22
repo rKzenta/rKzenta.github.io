@@ -3,11 +3,11 @@ import { useMixer } from "../bar/audio/useMixer";
 import { PoseSprite } from "../bar/PoseSprite";
 import { useTipsy } from "../bar/tipsy";
 import { VnDialog } from "../bar/VnDialog";
-import { bartenderScript, greetingLine, START, type DialogAction } from "../data/dialog";
+import { bartenderScript, greetingLine, lineShown, START, type DialogAction } from "../data/dialog";
 import { bartender, profile } from "../data/profile";
 import { POSE_SIZE, poseArt } from "../data/poseArt";
 import { projects } from "../data/projects";
-import { HOUSE_POUR } from "../data/skills";
+import { HOUSE_POUR, poured } from "../data/skills";
 import { useHub } from "./BarHub";
 import { OnTheBox } from "./CounterTop";
 
@@ -41,17 +41,17 @@ export function isFirstVisit(): boolean {
  */
 export function BartenderDialog({ active = true, className }: { active?: boolean; className?: string }) {
   const { on, toggle } = useMixer();
-  const { tier, drink, water } = useTipsy();
+  const { tier, hangover, sober, clock, drink, water } = useTipsy();
   const hub = useHub();
   // in another room her bust stands behind the box; in the bar she is in the scene, or just out of a phone's view
   const away = hub.room !== "bar";
   const glass = projects.find((p) => p.slug === hub.served);
   // Fixed when she starts talking, so the time, visit count or a wearing-off drink doesn't rewrite her first line.
-  const [greeting] = useState(() => greetingLine({ hour: new Date().getHours(), visits: visitsBefore(), tipsy: tier }));
+  const [greeting] = useState(() => greetingLine({ hour: Number(clock().slice(0, 2)), visits: visitsBefore(), tipsy: tier }));
   const firstVisit = isFirstVisit();
   const script = useMemo(
-    () => bartenderScript({ greeting, firstVisit, tipsy: tier, musicOn: on, projects, served: glass }),
-    [greeting, firstVisit, tier, on, glass],
+    () => bartenderScript({ greeting, firstVisit, tipsy: tier, hangover, sober, musicOn: on, projects, served: glass }),
+    [greeting, firstVisit, tier, hangover, sober, on, glass],
   );
 
   const onAction = useCallback(
@@ -62,10 +62,7 @@ export function BartenderDialog({ active = true, className }: { active?: boolean
           if (!on) toggle();
           break;
         case "drink":
-          drink({ dose: HOUSE_POUR });
-          break;
-        case "double":
-          drink({ dose: 2 * HOUSE_POUR });
+          drink({ dose: poured(HOUSE_POUR, tier) });
           break;
         case "water":
           water();
@@ -109,7 +106,7 @@ export function BartenderDialog({ active = true, className }: { active?: boolean
           break;
       }
     },
-    [on, toggle, drink, water, glass, hub],
+    [on, toggle, tier, drink, water, glass, hub],
   );
 
   return (
@@ -134,7 +131,10 @@ export function BartenderDialog({ active = true, className }: { active?: boolean
       start={START}
       onAction={onAction}
       onState={hub.setDialogState}
+      onLine={lineShown}
       active={active && hub.talk === "open"}
+      // she talks slower to a sore head
+      speed={hangover ? 26 : undefined}
       className={className}
     />
     </div>

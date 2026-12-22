@@ -12,7 +12,7 @@ import { PixelRain } from "../bar/PixelRain";
 import { PoseSprite } from "../bar/PoseSprite";
 import { SceneLayer } from "../bar/SceneLayer";
 import { effectOf } from "../bar/effects";
-import { TIER_NAMES, useBac, useTipsy } from "../bar/tipsy";
+import { TIER_NAMES, useBac, useBarClock, useTipsy } from "../bar/tipsy";
 import { TipsyGhost, TipsyScene } from "../bar/TipsyScene";
 import { span, useReducedMotion } from "../bar/useScrollProgress";
 import { MORE } from "../data/dialog";
@@ -327,17 +327,14 @@ export const BarWall = memo(function BarWall({ live }: { live: boolean }) {
   );
 });
 
+/** The bar's own clock (`tipsy.tsx`), not the visitor's. */
 function Clock() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 15000);
-    return () => clearInterval(t);
-  }, []);
+  const [hours, minutes] = useBarClock().split(":");
   return (
     <span>
-      {String(now.getHours()).padStart(2, "0")}
+      {hours}
       <span className="animate-blink">:</span>
-      {String(now.getMinutes()).padStart(2, "0")}
+      {minutes}
     </span>
   );
 }
@@ -509,11 +506,26 @@ function useBarGuides(active: boolean) {
   }, [active]);
 }
 
+/** The music goes dull with the drinks: from tipsy up to out cold, and through a hangover; not in sober mode. */
+function useDaze() {
+  const { setDaze } = useMixer();
+  const { subscribe, sober, hangover } = useTipsy();
+  useEffect(
+    () =>
+      subscribe((bac) => {
+        const drunk = Math.min(1, Math.max(0, (bac - 0.35) / 0.65));
+        setDaze(sober ? 0 : Math.max(drunk, hangover ? 0.6 : 0));
+      }),
+    [subscribe, sober, hangover, setDaze],
+  );
+}
+
 function StoryStage() {
   const ref = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const { setMuffle, setPlace } = useMixer();
   useTrainSound();
+  useDaze();
   const { uiHidden, setUiHidden, talk, setTalk, blinds, room, goRoom, panel: open, label } = useHub();
   const { out, setOutside } = useTipsy();
   const { phase, ms, y, enter } = useEntrance(ref, {

@@ -6,7 +6,7 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
 
 - `bar.css`: Tailwind `@theme` (colors, fonts, keyframes) and utilities (`neon-text`, `neon-box`, `neon-glow`,
   `scanlines`, `pixelated`), rain, the whip-pan (`whipping` smear, `[data-whip-lead]`), the drink effects (scene sway and vignette from `--bac`, ghost drift
-  and Dock Flight's `--dock` scale on `[data-dock]`, the blackout eyelids), glitch.
+  and Dock Flight's `--dock` scale on `[data-dock]`, the blackout eyelids, the hangover veil), glitch.
 - `pixelFont.ts`: the 5x7 `GLYPHS` table (6 px advance) and `drawText(ctx, text, x, y, color)` / `textWidth` for
   canvas, `drawTight` / `tightWidth` the same font with proportional spacing; the 3x5 `SMALL_GLYPHS` (4 px advance, capitals and digits) with `drawSmall(ctx, text, x, y, color, pixel?)`
   (`pixel(x, y)` may skip a pixel or recolor it: chalk) / `smallWidth`. `NeonSign` (the font as a glowing SVG word), `DialogBox` (VN typewriter; plain `lines` loop, `onEnd` ends
@@ -14,10 +14,17 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   sprites), `tipsy.tsx` (how drunk: `bac` 0..1.2 in a
   ref, each drink adds its `dose`, wearing off every second, 3.6x faster outside (`setOutside`); written to `--bac`
   and `data-tipsy` (the tier, 0 in sober mode) on `<html>`, so only tier changes re-render; tiers sober / buzzed
-  0.15 / tipsy 0.35 / drunk 0.55 / cut off 0.8 / out 1 (`blackout`, `comeBack`, the door opens under `DOOR_BAC`);
-  `water()`, signature `effect {id, until}`, `drinks`; sober mode (localStorage `bar.sober`) turns every effect and
-  the blackout off; sessionStorage `bar.tipsy`; `useBac(step)` for meters; `TIPSY_LINES` by tier),
-  `TipsyScene` (wrap a scene, never the HUD, in it; every one's sway starts at the document timeline's zero, so scenes laid over each other sway as one: the sway, the vignette and the signature effect's root;
+  0.15 / tipsy 0.35 / drunk 0.55 / hammered 0.8 (`WARN_TIER`) / out 1 (`blackout`; `wake()` on the street, once a
+  blackout, leaves at most `WAKE_BAC` 0.35; `comeBack()` starts the hangover);
+  `water()`, signature `effect {id, until}`, `drinks`; the bar clock, minutes since 23:47 stopping at 04:50 (+1 per
+  10 s with the tab visible, level or not, +10 a drink, +120 a blackout; `clock()`, `useBarClock()` "HH:MM");
+  `hangover`, 60 s from `comeBack`, ended early by water or sober mode, `data-hangover` on `<html>`; sober mode
+  (localStorage `bar.sober`) turns every effect, the blackout and the hangover off; sessionStorage `bar.tipsy` (with
+  `minutes`, `asleep`, `woken`, `hangoverUntil`, all optional; a reload while asleep counts as woken, and like one on
+  the street it lands back in the bar with the hangover);
+  `subscribe(fn)` fires on a level or clock change; `useBac(step)` for meters; `TIPSY_LINES` by tier),
+  `TipsyScene` (wrap a scene, never the HUD, in it; every one's sway starts at the document timeline's zero, so scenes laid over each other sway as one: the sway, the vignette, the hangover's grey-violet veil (`.hangover-veil`, a
+  plain overlay that fades out, no filter) and the signature effect's root;
   `TipsyGhost` over a `SceneLayer`: red and cyan copies a scene pixel aside from tipsy on, a drifting double from
   drunk on, from `composeLayers`; nothing under reduced motion), `effects.ts` (signature effects: `EFFECTS` id →
   `{name, ms, line, start(root, reduced)}`, `useSignatureEffect`; `dock-flight` scales the things on the shelves, the
@@ -33,7 +40,7 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   screen, arrows move focus, the current line goes to an `aria-live` region. Lines freeze on entering a node, choices
   are read live; `lines` may be a function, called once per entry (a line drawn fresh each visit). Actions go to
   `onAction`. A node's `pose` is a hint for the scene; `onState({id, pose, speaking})` reports the node and whether
-  its lines are still being said.
+  its lines are still being said; `onLine(line)` is called as each line comes up.
 - `PoseSprite`: a character in a scene from poses on one shared canvas (`PoseArt` `{src, blink?}`). Each frame is
   put together at sprite size (the pose, the old one dithering out in Bayer cells, or the closed eyes, a transparent
   layer of the same size) and scaled up in code, nearest neighbour, into a `<canvas>` whose buffer and CSS size are
@@ -69,7 +76,8 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   a rect-to-quad CSS `matrix3d`, and `pixelated`; channels are draw functions at 10 fps (ad, weather, commits,
   citycam from `street-far.png`, bars), static between them, auto-advance 6.5 s, click to switch; paused offscreen or
   in a hidden tab, one still frame per channel under reduced motion; with `interactive={false}` a scene drives it
-  through `handle` (`TvHandle.next`), and `className` goes on its picture),
+  through `handle` (`TvHandle.next`), `className` goes on its picture, and `clock` gives the citycam its time,
+  "23:47" without it),
   `GameFrame` (full-screen HUD over a scene: bevel inset, dialog at the bottom, the panel in a `▸ bar` drawer on
   every screen size so nothing covers the scene for good; `hud`/`frame` fade it; with `hidden`/`onHidden` a
   "hide ui" toggle and the H key put the dialog, drawer and bevel frame away; with `dialogMode`/`onDialogMode` the
@@ -116,23 +124,25 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   weeks of the graph, Merge Conflict's falling blocks), no text and cells of 2-4 px so the mapping keeps shapes
   whole; no game code loads for it.
 - `audio/`: all sound, synthesized with WebAudio (no audio files). `engine.ts`: one lazy `AudioContext`, master gain ->
-  on/off fade -> soft limiter, four channel buses `music`/`rain`/`neon`/`room`, and a dead-end `analyser` on `music`. `lofi.ts`: procedural lofi (76 BPM,
+  on/off fade -> soft limiter, four channel buses `music`/`rain`/`neon`/`room`, the `daze` pair (a lowpass and a gain)
+  between `music` and master, and a dead-end `analyser` on `music`, ahead of the daze. `lofi.ts`: procedural lofi (76 BPM,
   swung 16ths, jazzy progressions picked by the seeded PRNG every 8 bars, FM Rhodes, sine bass, synth drums, vinyl
   crackle, tape wow; look-ahead scheduler; `next()` reseeds). `rain.ts`: rain + drips with `setMuffle(0..1)`
   (lowpass for "heard from inside"). `room.ts`: neon hum/buzz on `neon`; on `room` the crowd (the guests' murmur,
   a laugh every 15-45 s, a chair creaking every 20-60 s, each about the murmur's level while it sounds) on its own gain and panner, glass clinks (`clink(vel, pan)`),
-  the shaker's ice `rattle`, a revolver drum's click `ratchet(vel)`, a gunshot `bang()` (overdriven, with an echo), a glass slammed on the wood `slam(vel)` a tray pushed over it `slide(seconds, vel)`, a shot swallowed `gulp()` and ringing ears `ring(seconds)` (the shot game's lab), and the arcade cabinets' bloops (blips, a coin, a lost life) through a lowpass and a
+  the shaker's ice `rattle`, a revolver drum's click `ratchet(vel)`, a gunshot `bang()` (overdriven, with an echo), a glass slammed on the wood `slam(vel)` a tray pushed over it `slide(seconds, vel)`, a shot swallowed `gulp()` and ringing ears `ring(seconds, vel)` (the shot game's lab), and the arcade cabinets' bloops (blips, a coin, a lost life) through a lowpass and a
   panner; `setPlace(street | bar | arcade)` glides them (`PLACES`): outside the crowd is faint and the bloops off, at
   the bar the bloops are faint and on the left, in the arcade they are near and the bar's crowd comes from the right. `sample(kind)`
   plays one of them now (in dev `window.__barAudio.room.sample("laugh")`), to hear or measure it.
   `train.ts`: a train going by, `passBy({seconds, pan, level, clacks, horn})` (a rumble that follows its level, rail
   joint clacks, a far two-tone horn), into the rain's muffle (`Rain.outside`), so it is on the rain fader and heard
   muffled from inside.
-  `useMixer.ts`: `MixerProvider` (in `App`) + `useMixer()` = `{on, toggle, volumes, setVolume, next, tune, setMuffle,
+  `useMixer.ts`: `MixerProvider` (in `App`) + `useMixer()` = `{on, toggle, volumes, setVolume, next, tune, setMuffle, setDaze,
   jukeboxOpen, setJukeboxOpen, clink, setPlace, rattle, ratchet, bang, slam, slide, gulp, ring, passBy, spectrum}` (the `SoundButton` popover state, so a scene object
   can open it; `clink({vel, pan}?)` sets a glass down on the `room` bus, `setPlace` is set by `StoryStage` from the
   street / the hub's room, `rattle(seconds)` shakes ice; `spectrum(into)` reads the music's
-  spectrum, false while off; `setMuffle` goes to 1.25 for "blinds down"),
+  spectrum, false while off; `setMuffle` goes to 1.25 for "blinds down"; `setDaze(0..1)` dulls the music, 18 kHz
+  down to 700 Hz and up to 30% quieter),
   saved in localStorage `bar.mix`; off by default, a remembered "on" starts at the first pointerdown outside
   `[data-sound-toggle]`; in dev the graph is on `window.__barAudio`.
 - `Jukebox` (play/pause, next tune, pixel faders styled by `.pixel-range` in `bar.css`) and `SoundButton` (fixed `♪`

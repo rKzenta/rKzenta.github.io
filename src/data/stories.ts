@@ -92,12 +92,21 @@ export function drawStory(slug: string): string {
   return line;
 }
 
-/** True the first time a project's drink is served this session (she gives her pitch only then); marks it served. */
-export function firstServe(slug: string): boolean {
+/** Whether `key` has had its first time this session (`firstTime`), without marking it. */
+export function wasSaid(key: string): boolean {
   bags ??= load();
-  const bag = bags[slug];
-  if (bag?.served) return false;
-  bags[slug] = { order: bag?.order ?? [], pos: bag?.pos ?? 0, served: true };
+  return !!bags[key]?.served;
+}
+
+/** True the first time `key` comes up this session (something she says only once); marks it. */
+export function firstTime(key: string): boolean {
+  if (wasSaid(key)) return false;
+  bags ??= load();
+  const bag = bags[key];
+  bags[key] = { order: bag?.order ?? [], pos: bag?.pos ?? 0, served: true };
   save();
   return true;
 }
+
+/** True the first time a project's drink is served this session (she gives her pitch only then); marks it served. */
+export const firstServe = (slug: string) => firstTime(slug);

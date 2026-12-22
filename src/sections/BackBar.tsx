@@ -6,6 +6,7 @@ import { Glow } from "../bar/Glow";
 import { Hotspot } from "../bar/Hotspot";
 import { composeLayers, PropLight } from "../bar/SceneLayer";
 import { Tv, type TvHandle } from "../bar/Tv";
+import { useTipsy } from "../bar/tipsy";
 import { drawSmall, smallWidth } from "../bar/pixelFont";
 import { seeded } from "../bar/random";
 import { useReducedMotion } from "../bar/useScrollProgress";
@@ -784,6 +785,7 @@ const TV_QUAD = TV_RECT
   : null;
 function TvSet({ live }: { live: boolean }) {
   const tv = useRef<TvHandle>(null);
+  const { clock } = useTipsy();
   if (!TV_RECT || !TV_QUAD) return null;
   return (
     <Hotspot
@@ -794,7 +796,7 @@ function TvSet({ live }: { live: boolean }) {
       onClick={() => tv.current?.next()}
       live={live}
     >
-      <Tv quad={TV_QUAD} interactive={false} handle={tv} className="transition-[filter] duration-150 group-hover:brightness-125 group-focus-visible:brightness-125" />
+      <Tv quad={TV_QUAD} interactive={false} handle={tv} clock={clock} className="transition-[filter] duration-150 group-hover:brightness-125 group-focus-visible:brightness-125" />
     </Hotspot>
   );
 }

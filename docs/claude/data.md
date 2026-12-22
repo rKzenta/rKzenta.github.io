@@ -3,7 +3,7 @@
 Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
 
 `src/data/`: `profile.ts` (the owner's texts, `about` the quick read's third-person About, `bartender` (her name and the dialog's aside), and `contacts` for the
-owner's business card), `dialog.ts` (the bartender's script: `greetingLine` by local hour, localStorage
+owner's business card), `dialog.ts` (the bartender's script: `greetingLine` by the bar clock's hour, localStorage
 `bar.visits` and tipsy tier, a first visit hears whose bar it is and (`firstVisit`) where the menu, the bottles and the
 board are; `DECOR` her lines on the show cocktails no project is served as
 (`decor:<id>` nodes, `decorName`); `bartenderScript` with the branches: the root always offers "What's on the menu?"
@@ -12,10 +12,11 @@ board are; `DECOR` her lines on the show cocktails no project is served as
 "Just a drink" (which leads on to "Last call?", the shot game); per project `served:<slug>` (lines
 as a function: `Project.pitch` on the first serve of a session, then a story) and `story:<slug>` ("Tell me more"),
 a `skill:<id>` node per bottle, a `tool:<id>` node per bar tool, `REMARK` nodes
-for the room's objects and `ARCADE` nodes for the arcade's ("Got any games?" after a drink turns there); "Water, please" once you've had something (`water`); from the cutoff tier every reply that
-would pour leads to `cutoff` instead (water, or "One more. Please." → a `double`, enough to black out), while
-ordering a project still serves it (its pitch and links stay reachable); `sipped` says the served drink's signature
-effect line; actions `music`/`github`/`drink`/`water`/`double`/`projects`/`board`/`skills`/`contacts`/`lastcall` (panels)/`card` (menu page)/
+for the room's objects and `ARCADE` nodes for the arcade's ("Got any games?" after a drink turns there); "Water, please" once you've had something (`water`); from `WARN_TIER` she still pours,
+warns (`TIPSY_LINES`, a line ahead of the drink), offers water first among the after-drink replies and admits the
+short pours once a session (`pourLines`, on `drink` or `sipped`; counted only when the line comes up, `lineShown`);
+sober mode never gets the blackout warning; `hangover` offers water at any level and softens "Anything else?" (`back-in` is
+always soft); `sipped` says the served drink's signature effect line; actions `music`/`github`/`drink`/`water`/`projects`/`board`/`skills`/`contacts`/`lastcall` (panels)/`card` (menu page)/
 `open`/`repo`/`sip`/`putBack` (the served glass)/`label`/`shelve` (the taken bottle)/`arcade` (turn there)/`game`
 (play Memory Leak); a drink is poured by the
 reply that leads to the `drink` node, since a node with choices fires no action of its own), `skills.ts` (the
@@ -23,10 +24,11 @@ skills as bottles: `Skill {id, name, category, abv, note, line?, since?, bottle?
 is, `strength(abv)` the drink and meaning, `skillLevel(abv)` the quick read's plain level (core ≥ 40, strong ≥ 18,
 working), `CATEGORY_TITLE` and `skillGroups()` the skills by category, strongest first (`SiteSummary`, `/cv/`), `bottleOf` the procedural bottle (shape by ABV, label color by category), `shelves` the
 two cabinet shelves, `projectsWith(id)`, `cocktailAbv(p)` the mean of the ingredients' ABVs with the base counted
-twice; `dose(abv, glass)` how hard a drink hits (strength × the glass's volume), `projectDose`, `HOUSE_POUR`, `SHOT`; `barTools` the dev tools as bar tools), `projects.ts` (`ingredients` are skill ids, base first; `pinned`
+twice; `dose(abv, glass)` how hard a drink hits (strength × the glass's volume), `projectDose`, `HOUSE_POUR`, `SHOT`,
+`poured(dose, tier)` three quarters of it from `WARN_TIER` (her pours, not the shot game's); `barTools` the dev tools as bar tools), `projects.ts` (`ingredients` are skill ids, base first; `pinned`
 makes a house signature, `showpiece` its show cocktail, `decanter` its look without one, `stories` her lore lines, `effect` its signature effect), `stories.ts` (generic `orderLines` by
 glass/strength with `{drink}`/`{name}`; `drawStory(slug)` from a shuffle bag in sessionStorage `bar.stories`,
-`firstServe`), `popularity.ts` (`projects.stats.json` from `tools/stats.ts`; `score` = downloads + 20 x stars, local
+`firstServe`; `firstTime(key)` for anything she says once a session, `wasSaid(key)` to ask without marking), `popularity.ts` (`projects.stats.json` from `tools/stats.ts`; `score` = downloads + 20 x stars, local
 `bar.orders` as tie-break; `sortProjects(mode)`, `signatures(slots)`, `topOrdered()` empty with one drink),
 `scenes.ts` (`street`: art grid, railing/floor lines and pose placement in art pixels, sign board, the door
 (`doorRect`) and glows in %;
