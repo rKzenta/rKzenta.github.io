@@ -197,7 +197,7 @@ export function MenuScene({ W, H, t, out, pointer, order }: { W: number; H: numb
   // pages: a spread or a sheet each. A turn has the pictures of the leaf's two faces
   // the booklet's drinks, the most popular first; the page the hub names (`#drink/<slug>`) is the one it opens on
   const drinks = useMemo(() => sortProjects("popular"), []);
-  const { card, turnTo } = useHub();
+  const { card, turnTo, label } = useHub();
   const last = drinks.length;
   const named = (slug: string | null) => (slug ? drinks.findIndex((d) => d.slug === slug) + 1 : 0);
   const [nav, setNav] = useState<{ page: number; from: number; faces: [HTMLCanvasElement, HTMLCanvasElement] | null }>(() => ({ page: named(card), from: 0, faces: null }));
@@ -214,7 +214,8 @@ export function MenuScene({ W, H, t, out, pointer, order }: { W: number; H: numb
 
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   keys.current = (e) => {
-    if (!ready || document.querySelector("dialog[open]")) return;
+    // the menu is a dialog itself; only a bottle's label card goes over it
+    if (!ready || label) return;
     if (e.key === "ArrowLeft") go(page - 1);
     if (e.key === "ArrowRight") go(page + 1);
   };
