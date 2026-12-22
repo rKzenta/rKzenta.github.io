@@ -32,6 +32,7 @@ import { Outside } from "./Outside";
 import { Passerby } from "./Passerby";
 import { Rooms } from "./Rooms";
 import { useEntrance } from "./useEntrance";
+import { ErrorBoundary } from "../ErrorBoundary";
 
 /*
  * One pinned stage for the opening: the street, then the bar, where the scroll ends. The scroll walks the street; going
@@ -443,7 +444,9 @@ export function Story() {
   return (
     <BarHub>
       <Stage />
-      <BarPanels />
+      <ErrorBoundary fallback={null}>
+            <BarPanels />
+          </ErrorBoundary>
       <Outside street={outsideStreet} />
     </BarHub>
   );
