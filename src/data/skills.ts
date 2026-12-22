@@ -37,7 +37,7 @@ export type Skill = {
   abv: number;
   /** What I did with it, printed on the label card. */
   note: string;
-  /** What she says when she takes the bottle down; defaults to the name and what its strength means. */
+  /** Her word on the bottle, quoted on the label card. */
   line?: string;
   /** The year the owner started with it; the card shows the years only when it is set. */
   since?: number;

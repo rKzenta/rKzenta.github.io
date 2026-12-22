@@ -49,7 +49,8 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   screen, arrows move focus, the current line goes to an `aria-live` region. Lines freeze on entering a node, choices
   are read live; `lines` may be a function, called once per entry (a line drawn fresh each visit). Actions go to
   `onAction`. A node's `pose` is a hint for the scene; `onState({id, pose, speaking})` reports the node and whether
-  its lines are still being said; `onLine(line)` is called as each line comes up.
+  its lines are still being said; `onLine(line)` is called as each line comes up. Without choices, a node with `end`
+  calls `onFinish` after its last line instead of going to `next`.
 - `PoseSprite`: a character in a scene from poses on one shared canvas (`PoseArt` `{src, blink?}`). Each frame is
   put together at sprite size (the pose, the old one dithering out in Bayer cells, or the closed eyes, a transparent
   layer of the same size) and scaled up in code, nearest neighbour, into a `<canvas>` whose buffer and CSS size are
@@ -89,10 +90,12 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   "23:47" without it),
   `GameFrame` (full-screen HUD over a scene: bevel inset, dialog at the bottom, the panel in a `▸ bar` drawer on
   every screen size so nothing covers the scene for good; `hud`/`frame` fade it; with `hidden`/`onHidden` a
-  "hide ui" toggle and the H key put the dialog, drawer and bevel frame away; with `dialogMode`/`onDialogMode` the
+  "hide ui" toggle and the H key (off, like Esc, under `inert`) put the dialog, drawer and bevel frame away; with `dialogMode`/`onDialogMode` the
   box has its own ▾ (lowered to its top edge with the speaker plate, ▴ raises it) and ✕ (closed: gone but mounted,
   `inert`), short slides, none under reduced motion; the bevel frame shows only while the box is open, the focus on
-  the conversation; its buttons, dialog and drawer are
+  the conversation; with `onDialogMode` an open box is also closed by a click or tap on the scene that hits no
+  control, and by Esc (an open drawer first; not while hidden, under a modal, under `inert` or from a form field); ▾ ▴ ✕ are 40 px on
+  touch and stand half above the box; its buttons, dialog and drawer are
   marked `data-hud`; the HUD layer comes before the scene in the DOM (drawn over it at `z-20`, the scene `isolate`d
   under it), so Tab reaches the conversation before the room), `Hotspot` (a clickable region of a scene in
   percent: a real button marked `data-hotspot` with pixel corner brackets and a name tag on hover/focus, `tagAt` top / bottom / inside,
@@ -155,4 +158,6 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   saved in localStorage `bar.mix`; off by default, a remembered "on" starts at the first pointerdown outside
   `[data-sound-toggle]`; in dev the graph is on `window.__barAudio`.
 - `Jukebox` (play/pause, next tune, pixel faders styled by `.pixel-range` in `bar.css`) and `SoundButton` (fixed `♪`
-  top-right, opens the jukebox as a popover, both `data-hud`; mounted in `App` outside `<main>`).
+  top-right, opens the jukebox as a popover, both `data-hud`; mounted in `App` outside `<main>`). The popover's Esc
+  is heard in the capture phase and marked `defaultPrevented`, so one press closes one layer; under an open modal it
+  is left to the modal.

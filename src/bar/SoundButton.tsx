@@ -17,15 +17,18 @@ export function SoundButton() {
       if (!root.current?.contains(t) && !t?.closest?.("[data-sound-toggle]")) setOpen(false);
     };
     const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      // an open modal is the top layer: Esc is its own then
+      if (e.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      // one layer a press: what listens after us leaves this one alone
+      e.preventDefault();
       setOpen(false);
       button.current?.focus();
     };
     window.addEventListener("pointerdown", outside);
-    window.addEventListener("keydown", esc);
+    window.addEventListener("keydown", esc, true);
     return () => {
       window.removeEventListener("pointerdown", outside);
-      window.removeEventListener("keydown", esc);
+      window.removeEventListener("keydown", esc, true);
     };
   }, [open, setOpen]);
 

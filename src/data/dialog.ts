@@ -2,7 +2,7 @@ import { effectOf } from "../bar/effects";
 import { OUT_TIER, TIPSY_LINES, WARN_TIER } from "../bar/tipsy";
 import { bartender, profile } from "./profile";
 import type { Project } from "./projects";
-import { barTools, skills, strength } from "./skills";
+import { barTools } from "./skills";
 import { SHOWPIECES_ART } from "./spriteArt";
 import { drawStory, firstServe, firstTime, wasSaid } from "./stories";
 import type { DialogChoice as Choice, DialogNode as Node, DialogScript as Script } from "../bar/VnDialog";
@@ -31,9 +31,6 @@ export type DialogAction =
   | "repo"
   | "sip"
   | "putBack"
-  /** The bottle on the counter: its label card, put it back on the shelf. */
-  | "label"
-  | "shelve"
   /** Turn to the arcade corner; play its working cabinet up close. */
   | "arcade"
   | "game";
@@ -72,8 +69,6 @@ export const servedNode = (slug: string) => `served:${slug}`;
 /** "Tell me more": another story about the drink. */
 export const storyNode = (slug: string) => `story:${slug}`;
 
-/** The node a skill bottle leads to. */
-export const skillNode = (id: string) => `skill:${id}`;
 /** The node a bar tool on the counter leads to. */
 export const toolNode = (id: string) => `tool:${id}`;
 
@@ -266,7 +261,7 @@ export function bartenderScript({
       id: "pour",
       lines: [
         "Everything on the shelves behind me. Every bottle is something the boss works with.",
-        "The stronger it is, the deeper it goes. Top shelf is the hard stuff. Pick one and I'll pour you the story.",
+        "The stronger it is, the deeper it goes. Top shelf is the hard stuff. Pick one and read the label.",
         "After hours the boss messes with cryptography and chat bots. The tools on the counter are the boss's too; I just keep them clean.",
       ],
       choices: [
@@ -314,7 +309,7 @@ export function bartenderScript({
         { label: "Not now", to: MORE },
       ],
     },
-    { id: ARCADE.merge, lines: ["Merge Conflict. Out of order till somebody resolves it. Don't look at me."], next: MORE },
+    { id: ARCADE.merge, lines: ["Merge Conflict. Out of order till somebody resolves it. Don't look at me."], end: true },
     {
       id: ARCADE.vending,
       lines: ["Soda and cold brew, for the ones pacing themselves. No booze in that one, I checked."],
@@ -323,29 +318,29 @@ export function bartenderScript({
         { label: "Something else", to: MORE },
       ],
     },
-    { id: ARCADE.soda, lines: ["Good call. Sugar and fizz, zero proof."], next: MORE },
+    { id: ARCADE.soda, lines: ["Good call. Sugar and fizz, zero proof."], end: true },
     // sitting a minute works like a glass of water (the sofa's hotspot calls `water()` itself)
-    { id: ARCADE.sofa, lines: ["Sit a while. The leather's cold and the room stops spinning. Boots off the cushions."], next: MORE },
-    { id: ARCADE.robot, lines: ["Mech poster. A regular brought it; swears the game had the best soundtrack to code to."], next: MORE },
-    { id: ARCADE.city, lines: ["The city from the river. Looks better on paper than out in the rain."], next: MORE },
-    { id: ARCADE.martini, lines: ["Our own poster. I drew the olive."], next: MORE },
-    { id: ARCADE.night, lines: ["Same skyline, later at night. The lights stay on because nobody ships on time."], next: MORE },
-    { id: ARCADE.music, lines: ["Records and notes. The jukebox's fan club."], next: MORE },
-    { id: ARCADE.figurine, lines: ["The little mech guards the shelf. Touch it and it files a bug report."], next: MORE },
-    { id: ARCADE.handheld, lines: ["Still runs on two batteries and spite."], next: MORE },
-    { id: ARCADE.cocktails, lines: ["Somebody left two drinks there and went to fight the high score. Not yours."], next: MORE },
-    { id: ARCADE.cartridges, lines: ["Blow on them first. It never helped, but it's tradition."], next: MORE },
-    { id: ARCADE.boxes, lines: ["Boxes only. The discs walked off years ago."], next: MORE },
+    { id: ARCADE.sofa, lines: ["Sit a while. The leather's cold and the room stops spinning. Boots off the cushions."], end: true },
+    { id: ARCADE.robot, lines: ["Mech poster. A regular brought it; swears the game had the best soundtrack to code to."], end: true },
+    { id: ARCADE.city, lines: ["The city from the river. Looks better on paper than out in the rain."], end: true },
+    { id: ARCADE.martini, lines: ["Our own poster. I drew the olive."], end: true },
+    { id: ARCADE.night, lines: ["Same skyline, later at night. The lights stay on because nobody ships on time."], end: true },
+    { id: ARCADE.music, lines: ["Records and notes. The jukebox's fan club."], end: true },
+    { id: ARCADE.figurine, lines: ["The little mech guards the shelf. Touch it and it files a bug report."], end: true },
+    { id: ARCADE.handheld, lines: ["Still runs on two batteries and spite."], end: true },
+    { id: ARCADE.cocktails, lines: ["Somebody left two drinks there and went to fight the high score. Not yours."], end: true },
+    { id: ARCADE.cartridges, lines: ["Blow on them first. It never helped, but it's tradition."], end: true },
+    { id: ARCADE.boxes, lines: ["Boxes only. The discs walked off years ago."], end: true },
     // the regulars in the corner: bar lore only, nothing a visitor needs lives here
     {
       id: ARCADE.juno,
       lines: ["That's Juno. Same end of the sofa, same pink drink, every night. Says she's waiting for someone. Three years now."],
-      next: MORE,
+      end: true,
     },
     {
       id: ARCADE.tam,
       lines: ["Tam. Plays one round of Memory Leak, loses, sulks at the rail for an hour. Then one more round."],
-      next: MORE,
+      end: true,
     },
     {
       id: "lastcall",
@@ -374,23 +369,7 @@ export function bartenderScript({
         { id: storyNode(p.slug), lines: () => [drawStory(p.slug)], choices: onTheBox },
       ];
     }),
-    ...skills.map((s) => ({
-      id: skillNode(s.id),
-      lines: [s.line ?? `${s.name}. ${s.abv}%: ${strength(s.abv).meaning}.`],
-      choices: [
-        { label: "Read the label", action: "label", to: "bottle" },
-        { label: "Put it back", action: "shelve", to: MORE },
-      ] satisfies DialogChoice[],
-    })),
-    {
-      id: "bottle",
-      lines: ["Take your time with it."],
-      choices: [
-        { label: "Read the label", action: "label", to: "bottle" },
-        { label: "Put it back", action: "shelve", to: MORE },
-      ],
-    },
-    ...barTools.map((t) => ({ id: toolNode(t.id), lines: [t.line], next: MORE })),
+    ...barTools.map((t) => ({ id: toolNode(t.id), lines: [t.line], end: true })),
     {
       id: "served",
       lines: ["It's yours as long as you like."],
@@ -416,15 +395,15 @@ export function bartenderScript({
           { label: "Something else", to: MORE },
         ] satisfies DialogChoice[],
       })),
-    { id: REMARK.blindsDown, lines: ["Fine, no city tonight. Just us and the neon."], next: MORE },
-    { id: REMARK.blindsUp, lines: ["There she is. Still raining."], next: MORE },
-    { id: REMARK.blindsHalf, lines: ["Halfway. Just enough city to know it's still out there."], next: MORE },
-    { id: REMARK.radioOn, lines: ["Jukebox takes no coins tonight. Turn the knobs if it's too loud."], next: MORE },
-    { id: REMARK.radioOff, lines: ["Quiet's good too. You can hear the rain."], next: MORE },
+    { id: REMARK.blindsDown, lines: ["Fine, no city tonight. Just us and the neon."], end: true },
+    { id: REMARK.blindsUp, lines: ["There she is. Still raining."], end: true },
+    { id: REMARK.blindsHalf, lines: ["Halfway. Just enough city to know it's still out there."], end: true },
+    { id: REMARK.radioOn, lines: ["Jukebox takes no coins tonight. Turn the knobs if it's too loud."], end: true },
+    { id: REMARK.radioOff, lines: ["Quiet's good too. You can hear the rain."], end: true },
     {
       id: REMARK.board,
       lines: ["House signatures up top. What people order most, under them."],
-      next: MORE,
+      end: true,
     },
   ];
   return Object.fromEntries(nodes.map((n) => [n.id, n]));

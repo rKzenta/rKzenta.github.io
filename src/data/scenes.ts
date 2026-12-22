@@ -154,7 +154,7 @@ export const barBack = {
    * the tap's pink reflection and left of the dialog box on wide screens.
    */
   /**
-   * Where the served glass or the taken bottle stands on the counter (wall px): just right of the dialog box (measured
+   * Where the served glass stands on the counter (wall px): just right of the dialog box (measured
    * live, `CounterTop`), no further right than `xMax` (the card holder starts at 420); the foot y on the lacquer.
    */
   counter: { xMax: 416, y: 268 },

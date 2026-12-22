@@ -9,11 +9,13 @@ import { behindModal } from "./behindModal";
  * and frame away so the scene can be looked at; `hidden` is the current state, owned by the caller. With
  * `onDialogMode`, the dialog box gets its own ▾ and ✕ on its top edge: `low` slides it down to that edge with the
  * speaker plate (▴ raises it), `closed` takes it away (kept mounted, so the caller can bring it back with what it says
- * next); `dialogMode` is owned by the caller too.
+ * next); `dialogMode` is owned by the caller too. An open box is also closed by a click on the scene that hits no
+ * control, and by Esc (which closes an open drawer first).
  */
 export type DialogMode = "open" | "low" | "closed";
 
-const BOX_BTN = "pixel-bevel cursor-pointer bg-cell px-2 py-0.5 font-pixel text-xs text-text hover:text-hot";
+const BOX_BTN =
+  "pixel-bevel cursor-pointer bg-cell px-2 py-0.5 font-pixel text-xs text-text hover:text-hot pointer-coarse:min-h-10 pointer-coarse:min-w-10";
 export function GameFrame({
   scene,
   dialog,
@@ -45,7 +47,17 @@ export function GameFrame({
   const shown = live && !hidden;
   const boxOpen = dialogMode === "open";
 
-  // H toggles the UI while the HUD is up and nothing else wants the key.
+  // Esc closes one layer: the drawer, then the box. Says whether it had one to close.
+  const escape = useRef<() => boolean>(() => false);
+  escape.current = () => {
+    if (!shown) return false;
+    if (drawer) setDrawer(false);
+    else if (boxOpen && onDialogMode) onDialogMode("closed");
+    else return false;
+    return true;
+  };
+
+  // H toggles the UI while the HUD is up and nothing else wants the key; Esc is taken the same way.
   const toggle = useRef<() => void>(() => {});
   toggle.current = () => {
     if (!onHidden || !live) return;
@@ -54,14 +66,18 @@ export function GameFrame({
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.key.toLowerCase() !== "h") return;
+      const esc = e.key === "Escape";
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || (!esc && e.key.toLowerCase() !== "h")) return;
+      // someone before us took this Esc (the jukebox popover)
+      if (esc && e.defaultPrevented) return;
       const t = e.target as HTMLElement | null;
       if (t?.closest("input, textarea, select, [contenteditable], dialog")) return;
       const el = root.current;
-      if (!el || behindModal(el)) return;
+      if (!el || behindModal(el) || el.closest("[inert]")) return;
       const r = el.getBoundingClientRect();
       if (r.bottom <= 0 || r.top >= innerHeight) return;
-      toggle.current();
+      if (!esc) toggle.current();
+      else if (escape.current()) e.preventDefault();
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
@@ -85,7 +101,7 @@ export function GameFrame({
                 {dialog}
               </div>
               {onDialogMode && dialogMode !== "closed" && (
-                <div className={`absolute top-0 right-6 z-20 flex gap-1.5 ${shown ? "pointer-events-auto" : ""}`}>
+                <div className={`absolute top-0 right-6 z-20 flex gap-1.5 pointer-coarse:-top-2 ${shown ? "pointer-events-auto" : ""}`}>
                   {boxOpen ? (
                     <button type="button" onClick={() => onDialogMode("low")} title="Lower the dialog" aria-label="Lower the dialog" className={BOX_BTN}>
                       ▾
@@ -135,7 +151,15 @@ export function GameFrame({
         </div>
       </div>
 
-      <div className="absolute inset-0 isolate">{scene}</div>
+      {/* a click or tap on an empty spot of the scene closes the box; its controls keep their own action */}
+      <div
+        className="absolute inset-0 isolate"
+        onClick={(e) => {
+          if (shown && boxOpen && !(e.target as Element).closest("button, a, input, select, textarea")) onDialogMode?.("closed");
+        }}
+      >
+        {scene}
+      </div>
       {/* the frame: a bevel inset around the screen, with rivets in the corners; it is there only while the dialog is
           open, the focus on the conversation (lowered, closed or hidden, the scene goes edge to edge) */}
       <div

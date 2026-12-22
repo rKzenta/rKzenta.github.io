@@ -11,13 +11,14 @@ board are; `DECOR` her lines on the show cocktails no project is served as
 "How do I reach the owner?" (contacts), music while it is off and
 "Just a drink" (which leads on to "Last call?", the shot game); per project `served:<slug>` (lines
 as a function: `Project.pitch` on the first serve of a session, then a story) and `story:<slug>` ("Tell me more"),
-a `skill:<id>` node per bottle, a `tool:<id>` node per bar tool, `REMARK` nodes
-for the room's objects and `ARCADE` nodes for the arcade's ("Got any games?" after a drink turns there); "Water, please" once you've had something (`water`); from `WARN_TIER` she still pours,
+a `tool:<id>` node per bar tool, `REMARK` nodes
+for the room's objects and `ARCADE` nodes for the arcade's (their one-line remarks, the bar tools' and the
+`REMARK` blinds, radio and board are `end` nodes: the chat closes after them) ("Got any games?" after a drink turns there); "Water, please" once you've had something (`water`); from `WARN_TIER` she still pours,
 warns (`TIPSY_LINES`, a line ahead of the drink), offers water first among the after-drink replies and admits the
 short pours once a session (`pourLines`, on `drink` or `sipped`; counted only when the line comes up, `lineShown`);
 sober mode never gets the blackout warning; `hangover` offers water at any level and softens "Anything else?" (`back-in` is
 always soft); `sipped` says the served drink's signature effect line; actions `music`/`github`/`drink`/`water`/`projects`/`board`/`skills`/`contacts`/`lastcall` (panels)/`card` (menu page)/
-`open`/`repo`/`sip`/`putBack` (the served glass)/`label`/`shelve` (the taken bottle)/`arcade` (turn there)/`game`
+`open`/`repo`/`sip`/`putBack` (the served glass)/`arcade` (turn there)/`game`
 (play Memory Leak); a drink is poured by the
 reply that leads to the `drink` node, since a node with choices fires no action of its own), `skills.ts` (the
 skills as bottles: `Skill {id, name, category, abv, note, line?, since?, bottle?}`; ABV 4..70 is how fundamental it

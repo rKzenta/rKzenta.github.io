@@ -238,7 +238,7 @@ const Bartender = memo(function Bartender({ live }: { live: boolean }) {
   const pose = poseSprite(hubPose);
   return (
     <>
-      <Hotspot rect={HER} label="Talk to her" onClick={() => say(MORE)} live={live} className="peer" />
+      <Hotspot rect={HER} label="Talk to her" onClick={() => say(MORE)} live={live} className="peer" data-talk-to-her="" />
       <PoseSprite
         poses={poseArt}
         pose={pose}
@@ -523,6 +523,35 @@ function useBarGuides(active: boolean) {
   }, [active]);
 }
 
+/**
+ * Closing the chat by keys leaves the focus nowhere (the box's buttons are gone or inert): it goes to her, whose hotspot
+ * brings the chat back. `closed`: the box is shut with nothing over it; `inBar`: the camera faces her.
+ */
+function useFocusBack(closed: boolean, inBar: boolean) {
+  const byKey = useRef(false);
+  useEffect(() => {
+    const key = () => (byKey.current = true);
+    const pointer = () => (byKey.current = false);
+    addEventListener("keydown", key, true);
+    addEventListener("pointerdown", pointer, true);
+    return () => {
+      removeEventListener("keydown", key, true);
+      removeEventListener("pointerdown", pointer, true);
+    };
+  }, []);
+  useEffect(() => {
+    if (!closed || !inBar) return;
+    // a frame later: a closing modal has given the focus back by then
+    const frame = requestAnimationFrame(() => {
+      const at = document.activeElement;
+      if (!byKey.current || (at && at !== document.body && !at.closest("[inert]"))) return;
+      document.querySelector<HTMLElement>("[data-talk-to-her]")?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+    // turning back to the bar is not a close
+  }, [closed]);
+}
+
 /** The music goes dull with the drinks: from tipsy up to out cold, and through a hangover; not in sober mode. */
 function useDaze() {
   const { setDaze } = useMixer();
@@ -544,6 +573,7 @@ function StoryStage() {
   useTrainSound();
   useDaze();
   const { uiHidden, setUiHidden, talk, setTalk, blinds, room, goRoom, panel: open, label } = useHub();
+  useFocusBack(talk === "closed" && !open && !label, room === "bar");
   const { out, setOutside } = useTipsy();
   const { phase, ms, y, enter } = useEntrance(ref, {
     door: T.door,

@@ -48,9 +48,11 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   - the bar with the HUD (dialog; drawer with time (the bar's clock, not the visitor's: `useBarClock`, as on the TVs'
     citycam), weather, your tab (drinks, tier and a meter, the signature
     effect's seconds left, sober mode) and `Jukebox`). The bar is a point-and-click hub (`BarHub`
-    context: served glass or taken bottle, the order in the making, her pose, blinds, hide UI, the dialog box's `talk` mode
+    context: served glass, the order in the making, her pose, blinds, hide UI, the dialog box's `talk` mode
     (`open` / `low` / `closed`, `GameFrame`'s `dialogMode`; `say(node)` and a blackout put it back `open`, the
-    dialog's number keys work only while open), `say(node)`, the open panel, the menu page (`card`) and label card,
+    dialog's number keys work only while open; a click on an empty spot and Esc close it, see `GameFrame`; closed by
+    keys, the focus goes to the "Talk to her" hotspot, `data-talk-to-her`, `useFocusBack`; closing it while she holds
+    a glass out sets the glass down), `say(node)`, the open panel, the menu page (`card`) and label card,
     phone view): she is a `PoseSprite` (`Bartender`, under a "Talk to her" `Hotspot` that brightens her and says
     `MORE`; `pose` by priority:
     the order step reach / shake / pour, `serve` while she holds the glass out (`handing`, until the dialog leaves
@@ -60,9 +62,8 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
     and at least 1 s after the last switch, so she never flips; poses without art fall back through
     `POSE_FALLBACK`, `poseSprite()`); `BackBar` draws the skill bottles (`SpriteArt.tsx` `BottleArt`: the skill's sprite from
     `BOTTLES_ART`, else the procedural `Bottle`) on the cabinet's two shelves (`barBack.cabinet`, one wall px per
-    bottle px, even gaps, 40% ABV and up on top; hover lifts it with a neon outline and its plate; a click takes it
-    down onto the counter (`CounterTop`), she talks about it and its label card opens; one thing on the counter at a
-    time), the wall's lights (`WallLights`,
+    bottle px, even gaps, 40% ABV and up on top; hover lifts it with a neon outline and its plate; a click opens its
+    label card, the bottle stays on the shelf and she says nothing), the wall's lights (`WallLights`,
     over the wall canvas and under the room's shading: the jukebox dark while the music is off, faintly warming up
     under the pointer, lit while it plays with its light and a 5-bar equalizer from `spectrum` in its little window
     (`barBack.jukebox.eq`, 12 fps; a still frame under reduced motion); only the jukebox changes state, the neon
@@ -144,7 +145,7 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   `CloseUpModal` (`scene` card / menu / shots) is a full-screen clear `BarModal` (`clear`: transparent; `onLeave`: ✕
   and Esc ask the content to leave, which plays its exit and only then closes the panel, or goes on to an order) whose
   content, `CloseUp`, keeps the clocks: the way in (`useTween`, a click skips it), the way out (`EXIT_MS`), the
-  pointer parallax (a mouse only, once a frame, not in lite mode); reduced motion makes both instant. It mounts hidden (the real bar shows through the clear panel) and goes on once its pictures are decoded, 400 ms at most (opened from the arcade, the camera first turns back to the bar); one `TipsyScene` wraps its own drawn things, swaying in phase with the bar's. While it is open `data-closeup-open` on `<html>` hides the HUD (`[data-hud]`, the bevel `[data-frame]`, the sound button); a plain close (✕, Esc, a click above) ends with her `MORE` ("Anything else?"), typed only then, and the card holder and booklet hotspots say nothing as they open the scenes. `stage.tsx`: `Stage` moves the real bar, no copy of it (a copy came up with blank canvases and doubled the live work): each frame it writes a transform onto `Rooms`' `[data-bar-camera]` element, plus `--gone`, `--hx/--hy/--hk` and `data-closeup*` attributes (`closeup.css`: the bar's own counter, the holder, booklet and `[data-counter-things]` go down as `gone` runs 0..1, her figure is hidden or walked toward her close-up head), and clears them at the standing view and on unmount, so the panel closes onto the bar the last frame showed. `standing(W, H)` is where the bar's wall stands, measured from `[data-bar-wall]` (`measureStanding`, when the scene is ready and on a resize), never worked out from the screen: on a phone CSS `100vh` is not `innerHeight`. `Reflections` is
+  pointer parallax (a mouse only, once a frame, not in lite mode); reduced motion makes both instant. It mounts hidden (the real bar shows through the clear panel) and goes on once its pictures are decoded, 400 ms at most (opened from the arcade, the camera first turns back to the bar); one `TipsyScene` wraps its own drawn things, swaying in phase with the bar's. While it is open `data-closeup-open` on `<html>` hides the HUD (`[data-hud]`, the bevel `[data-frame]`, the sound button); a plain close (✕, Esc, a click above) leaves the dialog box as it was (on its line, or closed), and the card holder and booklet hotspots say nothing as they open the scenes. `stage.tsx`: `Stage` moves the real bar, no copy of it (a copy came up with blank canvases and doubled the live work): each frame it writes a transform onto `Rooms`' `[data-bar-camera]` element, plus `--gone`, `--hx/--hy/--hk` and `data-closeup*` attributes (`closeup.css`: the bar's own counter, the holder, booklet and `[data-counter-things]` go down as `gone` runs 0..1, her figure is hidden or walked toward her close-up head), and clears them at the standing view and on unmount, so the panel closes onto the bar the last frame showed. `standing(W, H)` is where the bar's wall stands, measured from `[data-bar-wall]` (`measureStanding`, when the scene is ready and on a resize), never worked out from the screen: on a phone CSS `100vh` is not `innerHeight`. `Reflections` is
   the room's neon mirrored in a lacquered top. `SoftShadow` (in `closeup.tsx`) is the shadow of every moving thing: one soft square cut in nine by `border-image`, never a `drop-shadow` filter (redone each frame); none in lite mode. `closeup.tsx`: what the scenes share (the push in, `room()` its clock (`calm` on a phone, `calmFor`: the bar's counter fades instead of growing and falling, and the clocks run at `CALM_PACE`),
   `CloseRoom` the counter you lean on laid under the bar's one (`below` is what lies on it under her hands and arms, the holder, a card or booklet she pushes; `children` are over her), her frames of `art/closeup/her-*.png` on one canvas,
   `framing`, `walk`). Pictures are `public/art/closeup/` (plain string literals), their metadata
@@ -244,13 +245,17 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   or orders it), `SkillsPanel` (the two bottle shelves up close on `Plank`s, the strength scale and the bar tools; a
   bottle opens its label),
   `ArcadePanel` (full, the hub's `game`) and `LabelCard` on top of all (a skill bottle's label: ABV and what it means,
-  category, note, years when `since` is set, "in cocktails" → the menu on that drink, put it back). What is open is
+  category, note, Vesper's quote where the skill has a `line`, years when `since` is set, "in cocktails" → the menu on
+  that drink). What is open is
   kept in the hash with `replaceState`: `#on-tap` the menu, `#specials` the board, `#menu` skills, `#contact`
   contacts, `#last-call` the shots, `#drink/<slug>` the menu on a drink, `#bottle/<id>` a label, `#arcade` the arcade
   room, `#arcade/<game>` a cabinet up close; a link with one of them (also on a fresh load) jumps to `#inside` and
   opens it.
 - `BartenderDialog`: the HUD dialog (`bartender.name` on the speaker plate), a `VnDialog` on `dialog.ts` with actions wired to `useMixer`, `useTipsy` and
-  the hub (served glass, panels); its `ref` (`VnDialogHandle.go`) is the hub's `dialog`, so the scene can make her
+  the hub (served glass, panels); a reply that opens a panel
+  (menu, chalkboard, shelves, card, shots, cabinet, and "Read the recipe": the glass is then on the counter, a click on
+  it offers "Drink it") also closes the box, and so does clicking past
+  the last line of an `end` node (`onFinish`: the room's one-line remarks, the bar tools, blinds, radio and board); its `ref` (`VnDialogHandle.go`) is the hub's `dialog`, so the scene can make her
   speak; counts the visit in `bar.visits` once per load; her greeting takes the bar clock's hour, "Just a drink" is
 `poured` by the tier, and in a hangover she types at 26 chars/s instead of 40. While the camera is in another room (never in the bar, not even on a phone view away
 from her, user 2026-12-15) her bust, the `talk` pose with a light rim, stands behind the box on the right, as in a visual novel (a served glass on the box stands in front of her); not

@@ -1,11 +1,12 @@
 import { BottleArt } from "./SpriteArt";
 import { LABEL_COLOR, projectsWith, skillById, strength, type Skill } from "../data/skills";
 import { useHub } from "./BarHub";
+import { bartender } from "../data/profile";
 import { BarModal } from "./BarModal";
 import { ProjectArt } from "./ProjectArt";
 
 /** A skill bottle's label, read up close: strength and what it means, category, what I did with it, the cocktails it
- * goes into (links to their recipe cards). Opens over everything else. */
+ * goes into (links to their recipe cards), and Vesper's word on it where there is one. Opens over everything else. */
 export function LabelCard() {
   const { label, closeLabel } = useHub();
   const skill = label ? skillById(label) : undefined;
@@ -17,7 +18,7 @@ export function LabelCard() {
 }
 
 function Label({ s }: { s: Skill }) {
-  const { bottle, shelveBottle, closeLabel, openCard } = useHub();
+  const { openCard } = useHub();
   const { drink, meaning } = strength(s.abv);
   const cocktails = projectsWith(s.id);
   const years = s.since ? new Date().getFullYear() - s.since : 0;
@@ -39,6 +40,12 @@ function Label({ s }: { s: Skill }) {
         </p>
         <p className="mt-1 font-mono text-xs text-dim">{meaning}</p>
         <p className="mt-4 font-mono text-sm leading-relaxed text-text/90">{s.note}</p>
+        {s.line && (
+          <blockquote className="mt-3 border-l-2 border-pink pl-3">
+            <p className="font-mono text-sm leading-relaxed text-lilac-2">“{s.line}”</p>
+            <footer className="mt-1 font-pixel text-xs text-pink">{bartender.name}</footer>
+          </blockquote>
+        )}
         {years > 0 && (
           <p className="mt-2 font-mono text-xs text-lilac-2">
             aged {years} year{years === 1 ? "" : "s"} (since {s.since})
@@ -66,19 +73,6 @@ function Label({ s }: { s: Skill }) {
             <p className="mt-1 font-mono text-sm text-dim">none on the menu yet</p>
           )}
         </div>
-
-        {bottle === s.id && (
-          <button
-            type="button"
-            onClick={() => {
-              shelveBottle();
-              closeLabel();
-            }}
-            className="mt-6 cursor-pointer rounded border border-edge-2 px-4 py-2 font-pixel text-xs text-dim hover:border-pink hover:text-pink"
-          >
-            put it back
-          </button>
-        )}
       </div>
     </div>
   );

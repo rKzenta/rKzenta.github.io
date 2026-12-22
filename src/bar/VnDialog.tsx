@@ -20,6 +20,8 @@ export type DialogNode<A extends string = string> = {
   next?: string;
   /** Without choices: fired when the visitor clicks past the last line. */
   action?: A;
+  /** Without choices: clicking past the last line ends the chat (`onFinish`, instead of going to `next`). */
+  end?: boolean;
   /** A hint for the scene: the speaker's pose while she says this node (see `onState`). */
   pose?: string;
 };
@@ -38,6 +40,8 @@ type Props<A extends string> = {
   script: DialogScript<A>;
   start: string;
   onAction: (action: A) => void;
+  /** Called when the visitor clicks past the last line of an `end` node; without it that node goes to `next`. */
+  onFinish?: () => void;
   /** Called when the node or the speaking state changes, so the scene can pose the speaker. */
   onState?: (state: DialogState) => void;
   /** Called as each line comes up in the box; keep it stable. */
@@ -61,7 +65,7 @@ const CHOICE = "data-vn-choice";
  * buttons inside the box. Keys 1-9 pick a choice while the box is on screen, arrows move between them. The current line
  * is announced through a polite live region; choices are read live from `script`, so they can follow app state.
  */
-export function VnDialog<A extends string>({ ref, speaker, script, start, onAction, onState, onLine, aside, active, speed, className }: Props<A>) {
+export function VnDialog<A extends string>({ ref, speaker, script, start, onAction, onFinish, onState, onLine, aside, active, speed, className }: Props<A>) {
   const root = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<At>(() => ({ id: start, lines: linesOf(script[start]), visit: 0 }));
   const [live, setLive] = useState("");
@@ -138,7 +142,8 @@ export function VnDialog<A extends string>({ ref, speaker, script, start, onActi
     if (choices?.length) choiceButtons()[0]?.focus({ preventScroll: true });
     else {
       if (node?.action) onAction(node.action);
-      go(node?.next);
+      if (node?.end && onFinish) onFinish();
+      else go(node?.next);
     }
   };
 

@@ -73,9 +73,14 @@ export function BartenderDialog({ active = true, className }: { active?: boolean
         case "contacts":
         case "lastcall":
           hub.openPanel(a);
+          // the reply has done its job: closing the panel leaves the chat closed
+          hub.setTalk("closed");
           break;
         case "card":
-          if (glass) hub.openCard(glass.slug);
+          if (glass) {
+            hub.openCard(glass.slug);
+            hub.setTalk("closed");
+          }
           break;
         case "github":
           open(profile.github);
@@ -92,17 +97,12 @@ export function BartenderDialog({ active = true, className }: { active?: boolean
         case "putBack":
           hub.putBack();
           break;
-        case "label":
-          if (hub.bottle) hub.openLabel(hub.bottle);
-          break;
-        case "shelve":
-          hub.shelveBottle();
-          break;
         case "arcade":
           hub.goRoom("arcade");
           break;
         case "game":
           hub.openGame("memory-leak");
+          hub.setTalk("closed");
           break;
       }
     },
@@ -130,6 +130,7 @@ export function BartenderDialog({ active = true, className }: { active?: boolean
       script={script}
       start={START}
       onAction={onAction}
+      onFinish={() => hub.setTalk("closed")}
       onState={hub.setDialogState}
       onLine={lineShown}
       active={active && hub.talk === "open"}

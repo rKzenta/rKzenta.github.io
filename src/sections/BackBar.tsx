@@ -280,9 +280,7 @@ function shelfRects(row: Skill[], shelf: number) {
 const REACH_STAGGER = 220;
 
 function SkillBottle({ skill, rect, live }: { skill: Skill; rect: ReturnType<typeof pct>; live: boolean }) {
-  const { bottle, takeBottle, making } = useHub();
-  const taken = bottle === skill.id;
-  const away = useTween(taken ? 1 : 0, 420);
+  const { openLabel, making } = useHub();
   // an order in the making: its ingredients light up and lift, one after another in recipe order
   const k = making ? (projects.find((p) => p.slug === making.slug)?.ingredients.indexOf(skill.id) ?? -1) : -1;
   const reached = k >= 0;
@@ -290,15 +288,15 @@ function SkillBottle({ skill, rect, live }: { skill: Skill; rect: ReturnType<typ
   return (
     <Hotspot
       rect={rect}
-      label={`${skill.name}, ${skill.abv}% ABV. Take it down and read the label.`}
+      label={`${skill.name}, ${skill.abv}% ABV. Read the label.`}
       tag={<NamePlate name={skill.name} abv={`${skill.abv}%`} />}
-      onClick={() => takeBottle(skill.id)}
+      onClick={() => openLabel(skill.id)}
       data-dock=""
-      live={live && !taken}
+      live={live}
     >
       <span
         className="absolute inset-0 transition-[translate] duration-150 group-hover:-translate-y-[2.2%] group-focus-visible:-translate-y-[2.2%]"
-        style={{ ...ditherStyle(1 - away, 2), ...(reached ? { translate: "0 -4%", transitionDelay: delay } : {}) }}
+        style={reached ? { translate: "0 -4%", transitionDelay: delay } : undefined}
       >
         <BottleArt
           skill={skill}
@@ -562,7 +560,7 @@ const LIFT = "transition-[translate] duration-150 group-hover:-translate-y-[10%]
 
 /** Business cards on the counter: a click takes one (the contacts card). Drawn over the counter, so it is its own part. */
 export const CardHolder = memo(function CardHolder({ live }: { live: boolean }) {
-  // no line of hers: the close-up covers the dialog at once (she says "Anything else?" once it has gone)
+  // no line of hers: the close-up covers the dialog at once
   const { openPanel } = useHub();
   return (
     <Hotspot
@@ -847,13 +845,12 @@ export const WindowWall = memo(function WindowWall({ live }: { live: boolean }) 
  * bottom shelf, the bar tools, the TV and the chalkboard. `live`: the HUD is up and the room can be clicked.
  */
 export const BackBar = memo(function BackBar({ live }: { live: boolean }) {
-  const { say, served, making, putBack, bottle, shelveBottle, openPanel } = useHub();
-  // Leaving the bar (scrolling back out), the glass or the bottle goes back on its shelf, and an order is called off.
+  const { say, served, making, putBack, openPanel } = useHub();
+  // Leaving the bar (scrolling back out), the glass goes back on its shelf, and an order is called off.
   useEffect(() => {
     if (live) return;
     if (served || making) putBack();
-    if (bottle) shelveBottle();
-  }, [live, served, making, putBack, bottle, shelveBottle]);
+  }, [live, served, making, putBack]);
   return (
     <>
       <SkillShelves live={live} shelf={0} />

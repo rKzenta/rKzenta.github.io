@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { TipsyScene } from "../../bar/TipsyScene";
 import { useReducedMotion } from "../../bar/useScrollProgress";
-import { MORE } from "../../data/dialog";
 import { HOME_VIEW } from "../../data/rooms";
 import { useHub } from "../BarHub";
 import { BarModal } from "../BarModal";
@@ -47,7 +46,7 @@ function CloseUp({ scene, leaving }: { scene: CloseUpScene; leaving: MutableRefO
   const [W, H] = useViewport();
   const reduced = useReducedMotion();
   const hub = useHub();
-  const { closePanel, say } = hub;
+  const { closePanel } = hub;
 
   // the HUD is put away while a close-up is open (`closeup.css`)
   useEffect(() => {
@@ -121,16 +120,15 @@ function CloseUp({ scene, leaving }: { scene: CloseUpScene; leaving: MutableRefO
     return () => void (leaving.current = null);
   }, [leaving]);
 
-  // all the way out: the panel closes and she asks what's next, a line typed only now, when it can be read (or
-  // whatever was waiting for the scene to leave, an order, goes on)
+  // all the way out: the panel closes and the dialog box stays as it was (or whatever was waiting for the scene to
+  // leave, an order, goes on)
   const done = useRef(false);
   useEffect(() => {
     if (open || leftAt === null || gone < 1 || done.current) return;
     done.current = true;
     if (after.current) return after.current();
     closePanel();
-    say(MORE);
-  }, [open, leftAt, gone, closePanel, say]);
+  }, [open, leftAt, gone, closePanel]);
 
   const pointer = usePointer();
   // the shots' line of text and skill check: a layer beside `TipsyScene`, so they stay put and on the screen

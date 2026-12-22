@@ -4,7 +4,7 @@ import { effectOf } from "../bar/effects";
 import { tierOf, useTipsy, WARN_TIER } from "../bar/tipsy";
 import { useReducedMotion } from "../bar/useScrollProgress";
 import type { DialogState, VnDialogHandle } from "../bar/VnDialog";
-import { REMARK, servedNode, skillNode } from "../data/dialog";
+import { REMARK, servedNode } from "../data/dialog";
 import { countOrder } from "../data/popularity";
 import { poseArt, type PoseName } from "../data/poseArt";
 import { projects } from "../data/projects";
@@ -103,11 +103,6 @@ export type Hub = {
   making: Making | null;
   putBack(): void;
   sip(): void;
-  /** The skill bottle she took off the cabinet shelf (shown on the dialog box instead of a glass). */
-  bottle: string | null;
-  /** Takes a bottle down: it goes on the box, she talks about it and its label card opens. */
-  takeBottle(id: string): void;
-  shelveBottle(): void;
   blinds: BlindsState;
   /** Next blinds state: half → down → up → half. */
   toggleBlinds(): void;
@@ -180,7 +175,6 @@ export function BarHub({ children }: { children: ReactNode }) {
   roomRef.current = room;
   const [panel, setPanel] = useState<PanelKind | null>(null);
   const [card, setCard] = useState<string | null>(null);
-  const [bottle, setBottle] = useState<string | null>(null);
   const [label, setLabel] = useState<string | null>(null);
   const [making, setMaking] = useState<Making | null>(null);
   const [talk, setDialogState] = useState<DialogState | null>(null);
@@ -235,7 +229,6 @@ export function BarHub({ children }: { children: ReactNode }) {
       if (roomRef.current !== "bar") goRoom("bar");
       stopAll();
       setServed(null);
-      setBottle(null);
       setLabel(null);
       setCard(null);
       setPanel(null);
@@ -286,20 +279,6 @@ export function BarHub({ children }: { children: ReactNode }) {
     sipping.current = requestAnimationFrame(step);
   }, [drink, bac, putBack]);
 
-  // One thing on the box at a time: taking a bottle puts the glass back.
-  const takeBottle = useCallback(
-    (id: string) => {
-      stopAll();
-      setServed(null);
-      setBottle(id);
-      clink();
-      say(skillNode(id));
-      setLabel(id);
-    },
-    [stopAll, clink, say],
-  );
-  const shelveBottle = useCallback(() => setBottle(null), []);
-
   const toggleBlinds = useCallback(() => {
     const next = NEXT_BLINDS[blinds];
     setBlinds(next);
@@ -349,7 +328,6 @@ export function BarHub({ children }: { children: ReactNode }) {
     if (!out) return;
     stopAll();
     setServed(null);
-    setBottle(null);
     setLabel(null);
     setCard(null);
     setGame(null);
@@ -368,6 +346,10 @@ export function BarHub({ children }: { children: ReactNode }) {
     if (there && !serving.seen) setServing({ ...serving, seen: true });
     else if (!there && serving.seen) setServing(null);
   }, [talk, serving]);
+  // closing the chat while she holds it out sets it down too
+  useEffect(() => {
+    if (talkMode === "closed" && serving?.seen) setServing(null);
+  }, [talkMode, serving]);
   const handing = !!serving && serving.slug === served;
 
   // She faces you while you talk, and for a while after the dialog last moved.
@@ -407,12 +389,12 @@ export function BarHub({ children }: { children: ReactNode }) {
   const pose = useSettledPose(target, !!making || handing);
   const value = useMemo<Hub>(
     () => ({
-      uiHidden, setUiHidden, talk: talkMode, setTalk, served, handing, order, making, putBack, sip, bottle, takeBottle, shelveBottle, blinds,
+      uiHidden, setUiHidden, talk: talkMode, setTalk, served, handing, order, making, putBack, sip, blinds,
       toggleBlinds, radio, say, dialog, panel, card, openPanel, openCard, turnTo, closePanel, label, openLabel, closeLabel,
       view, setView, pose, setDialogState, room, goRoom, game, openGame,
     }),
     [
-      uiHidden, talkMode, served, handing, order, making, putBack, sip, bottle, takeBottle, shelveBottle, blinds, toggleBlinds, radio,
+      uiHidden, talkMode, served, handing, order, making, putBack, sip, blinds, toggleBlinds, radio,
       say, panel, card, openPanel, openCard, turnTo, closePanel, label, openLabel, closeLabel, view, pose, room, goRoom, game,
       openGame,
     ],
