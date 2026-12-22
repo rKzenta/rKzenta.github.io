@@ -15,7 +15,8 @@ const ORDERS = "bar.orders";
 /** How many of each drink this visitor ordered, on any visit. */
 export function localOrders(): Record<string, number> {
   try {
-    return JSON.parse(localStorage.getItem(ORDERS) ?? "{}") as Record<string, number>;
+    const stored = JSON.parse(localStorage.getItem(ORDERS) ?? "{}") as Record<string, number> | null;
+    return stored && typeof stored === "object" ? stored : {};
   } catch {
     return {};
   }

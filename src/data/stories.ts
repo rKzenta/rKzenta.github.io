@@ -38,7 +38,8 @@ type Bags = Record<string, Bag>;
 
 function load(): Bags {
   try {
-    return JSON.parse(sessionStorage.getItem(KEY) ?? "{}") as Bags;
+    const stored = JSON.parse(sessionStorage.getItem(KEY) ?? "{}") as Bags | null;
+    return stored && typeof stored === "object" ? stored : {};
   } catch {
     return {};
   }

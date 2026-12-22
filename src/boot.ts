@@ -181,7 +181,8 @@ async function start() {
 async function later(pictures: Promise<typeof import("./data/preload")>) {
   try {
     const { preload, LATER } = await pictures;
-    await preload(LATER);
+    // not ahead of time for someone who asked the browser to save data
+    if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) await preload(LATER);
     // with everything in, a look at how the scene runs decides whether lite mode is needed (once per device)
     const { probeLite } = await import("./bar/lite");
     await sleep(500);

@@ -11,8 +11,10 @@ import { useSyncExternalStore } from "react";
 export type LiteSetting = "auto" | "on" | "off";
 
 const KEY = "bar.lite";
-/** What the probe found, "1" slow or "0", so `auto` doesn't measure (and maybe flip) on every visit. */
+/** What the probe found, so `auto` doesn't measure (and maybe flip) on every visit: "0", or "1:<when>" for slow. */
 const FOUND = "bar.lite.auto";
+/** A "slow" is measured again after this: it may have been a battery saver capping the frames. */
+const RECHECK_MS = 7 * 24 * 3600 * 1000;
 
 function read(key: string) {
   try {
@@ -30,7 +32,7 @@ function write(key: string, value: string) {
 }
 
 let setting: LiteSetting = ((s) => (s === "on" || s === "off" ? s : "auto"))(read(KEY));
-let found: boolean | null = ((s) => (s === "1" ? true : s === "0" ? false : null))(read(FOUND));
+let found: boolean | null = ((s) => (s === "0" ? false : s?.startsWith("1:") && Date.now() - Number(s.slice(2)) < RECHECK_MS ? true : null))(read(FOUND));
 const listeners = new Set<() => void>();
 
 /** Whether lite mode is on now. */
@@ -79,7 +81,7 @@ export function probeLite(ms = 2000): Promise<void> {
       // nothing is decided from that run
       if (gaps.length >= 10 && at(1) < 500) {
         found = at(0.5) > 22 || at(0.9) > 50;
-        write(FOUND, found ? "1" : "0");
+        write(FOUND, found ? `1:${Date.now()}` : "0");
         publish();
       }
       done();
