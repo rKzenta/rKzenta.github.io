@@ -146,7 +146,7 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   the room's neon mirrored in a lacquered top. `SoftShadow` (in `closeup.tsx`) is the shadow of every moving thing: one soft square cut in nine by `border-image`, never a `drop-shadow` filter (redone each frame); none in lite mode. `closeup.tsx`: what the scenes share (the push in, `room()` its clock (`calm` on a phone, `calmFor`: the bar's counter fades instead of growing and falling, and the clocks run at `CALM_PACE`),
   `CloseRoom` the counter you lean on laid under the bar's one (`below` is what lies on it under her hands and arms, the holder, a card or booklet she pushes; `children` are over her), her frames of `art/closeup/her-*.png` on one canvas,
   `framing`, `walk`). Pictures are `public/art/closeup/` (plain string literals), their metadata
-  `src/data/closeupArt.json`, both cut by `tools/art/closeup.py`; the pictures the scenes need are in `LATER`.
+  `src/data/closeupArt.json`, both cut by `tools/art/closeup.py`; the pictures the scenes need are in `LATER`. `CloseUp` also has a `guard` a scene may set: `leave` asks it first and stays if it says so. `CloseUp` stacks: `Stage`'s dim (still, over the real bar), `TipsyScene` with the `--look` wrapper inside it (only the drawn things tilt, never a darkening), and for the shots an empty `data-menu` layer (no z-index: above the scene, below ✕) for the line of text, "another round" and the skill check, which so stay put and on the screen. The click that follows a press on the check's button (`data-check`) is dropped when it lands elsewhere (a winning tap takes the button away).
   - `CardScene`: she leans in, reaches to the holder on her right and slides the card to you; your gloved hand takes
     it, turns it face up and you keep it (`contacts` from `profile.ts`, `.selectable`).
   - `MenuScene` (`menuPages.tsx`, `leaf.tsx`, `pageShot.ts`): the bar's own booklet comes to lie in front of her, she
@@ -162,10 +162,25 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
     her forearms lie whole on the wood; that edge goes on the table's far edge); an empty tray flies in from the
     right and is loaded like a revolver's drum, a shot dropped on the place at the back and the tray turning one place
     after each, then spun; your glove takes a glass, tips it to you and sets it down upside down. One of the six is
-    spiked: a clean shot is a drink (`drink({dose: SHOT})`), the spiked one cracks and, after a beat, blacks you out at
-    bac 0.6 at least (`blackout`; in sober mode your eyelids close and she hands you water, another round). The sounds
-    are `room.ts`'s `ratchet`, `bang`, `slam`, `slide`, `gulp`, `ring` (short and quiet: `ring(2, 0.5)`). Clicking the table or the tray does nothing
-    (`--table-top`), clicking the bar above leaves; `data-busy` while a drink is on its way.
+    spiked: a clean shot is a drink (`drink({dose: SHOT})`); the spiked one crashes (SIGSEGV, shake and glitch for
+    1.1 s, no shake under reduced motion) and starts the skill check (`hit`: `holding` → `caught` or `out`). Caught: it
+    counts double (`max: 0.95`), the glass is gone, "another round". Out: after a beat you are blacked out at bac 0.6 at
+    least (`blackout`). Closing during the check gives up (✕, Esc, "let go"); a dialog forced shut (a second Esc) still
+    blacks you out, once (`owed`, flushed on unmount); leaving before the crash opens no check. Sober: no check, she
+    hands you water (`water()`), your eyelids close, another round. The sounds are `room.ts`'s `ratchet`, `bang`,
+    `slam`, `slide`, `gulp`, `ring` (short and quiet: `ring(2, 0.5)`). Clicking the table or the tray does nothing
+    (`--table-top`), clicking the bar above leaves; `data-busy` while a drink is on its way and until a check is over.
+    The line of text (the one live region) and "another round" are portalled into the close-up's layer (`z-1`: over the
+    check's dim and eyelids, under ✕, no drunk effects, no tilt).
+  - `HoldOn` (the skill check, portalled into the close-up's layer): a shot glass from above on a 120x120 canvas at a
+    whole scale, a ring of 48 cells with the shot's colours inside, a cocktail stick going one turn a check over an
+    amber zone with a pink sweet spot at its start. The level is read once: turn 1600 → 1100 ms, zone 80° → 46°, 3 hits
+    below 0.55 and 4 from there; the second miss loses, a sweet hit takes one back; presses are judged by the event's
+    timestamp (30 ms of grace, none for the sweet spot). One full-layer button (tap, Space, Enter; no repeats) and "let
+    go"; misses are eyelids, hits pips; a hidden tab stops it and the check starts again. A loss leaves only the lids
+    and sets `--lids` on `<html>`, so the blackout's eyes close on from there. Reduced motion: the stick jumps in 24
+    steps, a 1.5x turn, the zone aligned to the steps, misses as pips. Dev: `window.__holdOn` (`sweepAt`, `from`, `to`,
+    `turn`, ms).
 - `GlassSprite`: a project's drink on the rendered glassware (`glassArt.ts`): empty glass, liquid poured into its mask
   in the spec's colors and drained by `level`, ice in rocks and highball, salt or sugar rim, garnish; `Drink` /
   `useDrinkUrl`, every drink bottom-centered in one `GLASS_W`x`GLASS_H` (28x36) box. `ProjectArt` and `GlassArt` use
@@ -204,16 +219,21 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   beside it on wide screens; below 600 px wide only the screen in its bezel (`arcadeCabinet.tight`), the name in
   neon above it, the score and d-pad under it. The cabinet is sized to the largest fit, grown up to
   12% when that gives the game the next whole scale.
-- `Outside` (rendered by `Story` when `useTipsy().out`): the blackout. The eyelids close over the bar, a beat of
+- `Outside` (rendered by `Story` when `useTipsy().out`): the blackout. The eyelids close over the bar (from
+  `--lids`, removed on the street), sometimes `RetroCrash` (1 in 3, at most once a tab session, sessionStorage
+  `bar.crash`, decided once per blackout; dev `?crash` forces it), a beat of
   black, and they open (twice, groggy) on the street as its own view (`StreetScene` `standalone` at `T.door`: no
   poses, title or hints; the door `Hotspot` on `street.doorRect` in the gallery layer) with `LensRain` and a box
   (you slept it off, and the time you woke: held still, so the live region isn't read again each bar minute). The
   street's appearance calls `wake()`; the door is open at once
-  and "go back in" has the focus. It dithers back to the bar, the hangover starts and she says `REMARK.backIn`. The
+  and "go back in" has the focus (a key still held from skipping the crash doesn't press it: no repeats, no Space
+  release without a keydown of its own). It dithers back to the bar, the hangover starts and she says `REMARK.backIn`. The
   page is `inert` and doesn't scroll meanwhile; the rain isn't muffled. The hub puts everything back and closes the
-  panels when you black out. Reduced motion: straight cuts.
+  panels when you black out. Reduced motion: straight cuts (the crash, if any, then the street).
+- `RetroCrash`: the bar's own crash screen, "BARTENDER.SYS" on indigo (1.1 s) and then a boot log about the bar
+  (1.4 s); any key or press skips it; reduced motion: the first screen alone, 1.5 s.
 - `BarPanels` (rendered once inside `BarHub` by `Story`): the panels over the bar, each a `BarModal` (a native
-  `<dialog>`: Esc, ✕ or the backdrop close it; content mounted only while open; `full` makes it a whole screen
+  `<dialog>`: Esc, ✕ or the backdrop close it; content mounted only while open, also when the browser shuts the dialog on its own (a second Esc, Android Back); `full` makes it a whole screen
   whose content draws its own room, the boxed ones don't animate): the three close-ups (`CloseUpModal`: the menu
   for `projects`, the business card for `contacts`, the shot game for `lastcall`; a menu drink page: glass,
   `~cocktailAbv`, ingredients as mini bottles (→ labels), flavor, description, stars/downloads, "you've had n", links

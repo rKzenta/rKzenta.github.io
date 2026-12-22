@@ -44,7 +44,7 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 11c | [11c-quick-read.md](11c-quick-read.md) | a static quick-read page for recruiters (`/cv/`), from the bar's data | 11b | done |
 | 16 | [16-train.md](16-train.md) | a train on the viaduct, in the street and the bar window, with sound; the loading screen is the train | 10 | done |
 | 17 | [17-arcade-review.md](17-arcade-review.md) | why the arcade feels wrong next to the bar (discuss first) | 10 | done |
-| 15 | [15-drinking-v3.md](15-drinking-v3.md) | consequences of drinking: sleep it off, the bar clock, warnings, hangover, skill check, morning | 08, 14 | in progress (15a done; 15b, 15c left) |
+| 15 | [15-drinking-v3.md](15-drinking-v3.md) | consequences of drinking: sleep it off, the bar clock, warnings, hangover, skill check, morning | 08, 14 | in progress (15a, 15b done; 15c left) |
 | 18 | [18-framed-screen.md](18-framed-screen.md) | idea: the scene in a framed window with panels around it (discuss first) | 11 | todo |
 | 09c | [09c-back-room.md](09c-back-room.md) | #10 right room (rest of the bar) | 09b | deferred |
 | 26 | [26-outside-place.md](26-outside-place.md) | a place outside: going out for air, waking up there (discuss first) | 09c, 15 | todo |
@@ -149,6 +149,10 @@ touches the kit; remove it once copied. Planned: `PixelWeather` (12).
 - `audio/engine.ts`, `audio/useMixer.ts`: the music's `daze` lowpass and `setDaze`; `audio/room.ts`,
   `audio/useMixer.ts`: `ring(seconds, vel)` (phase 15a).
 - `VnDialog.tsx`: `onLine`, called as each line comes up (phase 15a).
+- `tipsy.tsx`: `drink()` takes `max`, a ceiling it never lifts the level past; `bar.css`: `eyes-close` starts from
+  `--lids` (phase 15b).
+- `TipsyScene.tsx`: the vignette and the hangover veil are siblings of the swaying box, so they stay still; wrap it in a
+  positioned box of the scene's size (phase 15b).
 
 ## References to look at (Pinterest / games)
 VA-11 Hall-A, Coffee Talk (bar + VN dialog), Necrobarista, Kathy Rain / Gemini Rue / Blackwell (2D point-and-click room changes and hotspot reveal), Thimbleweed Park (verb-free hotspots, edge exits). Pinterest searches: "pixel art bar interior", "pixel art arcade corner", "pixel liquor shelf", "pixel art chalkboard menu", "cyberpunk bar pixel crowd silhouettes", "pixel art snow street night".

@@ -52,7 +52,7 @@ The phase is three sessions, in order.
 
 ## Session 15b: skill check and retro crash
 
-- [ ] New `src/sections/closeup/HoldOn.tsx`, the check for the spiked shot.
+- [x] New `src/sections/closeup/HoldOn.tsx`, the check for the spiked shot.
   - Look (original): the rim of a shot glass seen from above, a ring of neon pixel cells with the shot's colour inside.
     A cocktail stick sweeps round it. Safe zone amber, pink sweet spot. Not Dead by Daylight's thin white ring, red
     needle, sounds or name.
@@ -70,13 +70,14 @@ The phase is three sessions, in order.
     blurs.
   - Reduced motion: the stick jumps in 24 steps, a 1.5x longer turn, the misses as pips.
   - Sober mode: no game, the same scene as today, but it calls `water()` (the text says she hands you water).
-- [ ] `ShotsScene.tsx`: `crashed` becomes `hit: null | "holding" | "caught" | "out"`; the shake and glitch stop after
+- [x] `ShotsScene.tsx`: `crashed` becomes `hit: null | "holding" | "caught" | "out"`; the shake and glitch stop after
   the first 1.1 s. A win: "Segfault caught", the shot counts double but never lifts the level past 0.95 (`drink` gets an
   optional `max`), then "another round". A loss: the existing blackout. Results go to the live region.
-- [ ] New `RetroCrash.tsx`, shown by `Outside.tsx` between the closing eyes and the dark: 1 in 3 on any blackout, at most
+- [x] New `RetroCrash.tsx`, shown by `Outside.tsx` between the closing eyes and the dark: 1 in 3 on any blackout, at most
   once per tab session, decided once per blackout in a ref. About 1.1 s of "BARTENDER.SYS" on blue, then 1.4 s of fake
   BIOS lines about the bar, the bar's name on the first line; original text, no Microsoft logo or wording. Any key or
   click skips; single cuts only, no flashing; reduced motion: one still for 1.5 s; a dev-only `?crash` forces it.
+- [ ] The user's own feel test: how hard the check is, and its sounds.
 
 **Done when:** the check is playable by keyboard and touch at every level, giving up always works, and the crash shows
 at most once a session.

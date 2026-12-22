@@ -6,7 +6,8 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
 
 - `bar.css`: Tailwind `@theme` (colors, fonts, keyframes) and utilities (`neon-text`, `neon-box`, `neon-glow`,
   `scanlines`, `pixelated`), rain, the whip-pan (`whipping` smear, `[data-whip-lead]`), the drink effects (scene sway and vignette from `--bac`, ghost drift
-  and Dock Flight's `--dock` scale on `[data-dock]`, the blackout eyelids, the hangover veil), glitch.
+  and Dock Flight's `--dock` scale on `[data-dock]`, the blackout eyelids, closing from `--lids` when something left them
+  half shut, the hangover veil), glitch.
 - `pixelFont.ts`: the 5x7 `GLYPHS` table (6 px advance) and `drawText(ctx, text, x, y, color)` / `textWidth` for
   canvas, `drawTight` / `tightWidth` the same font with proportional spacing; the 3x5 `SMALL_GLYPHS` (4 px advance, capitals and digits) with `drawSmall(ctx, text, x, y, color, pixel?)`
   (`pixel(x, y)` may skip a pixel or recolor it: chalk) / `smallWidth`. `NeonSign` (the font as a glowing SVG word), `DialogBox` (VN typewriter; plain `lines` loop, `onEnd` ends
@@ -16,6 +17,7 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   and `data-tipsy` (the tier, 0 in sober mode) on `<html>`, so only tier changes re-render; tiers sober / buzzed
   0.15 / tipsy 0.35 / drunk 0.55 / hammered 0.8 (`WARN_TIER`) / out 1 (`blackout`; `wake()` on the street, once a
   blackout, leaves at most `WAKE_BAC` 0.35; `comeBack()` starts the hangover);
+  `drink({dose, max?, effect?})`, where `max` is a ceiling the drink never lifts the level past (nor lowers it to),
   `water()`, signature `effect {id, until}`, `drinks`; the bar clock, minutes since 23:47 stopping at 04:50 (+1 per
   10 s with the tab visible, level or not, +10 a drink, +120 a blackout; `clock()`, `useBarClock()` "HH:MM");
   `hangover`, 60 s from `comeBack`, ended early by water or sober mode, `data-hangover` on `<html>`; sober mode
@@ -23,8 +25,8 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   `minutes`, `asleep`, `woken`, `hangoverUntil`, all optional; a reload while asleep counts as woken, and like one on
   the street it lands back in the bar with the hangover);
   `subscribe(fn)` fires on a level or clock change; `useBac(step)` for meters; `TIPSY_LINES` by tier),
-  `TipsyScene` (wrap a scene, never the HUD, in it; every one's sway starts at the document timeline's zero, so scenes laid over each other sway as one: the sway, the vignette, the hangover's grey-violet veil (`.hangover-veil`, a
-  plain overlay that fades out, no filter) and the signature effect's root;
+  `TipsyScene` (wrap a scene, never the HUD, in it; every one's sway starts at the document timeline's zero, so scenes laid over each other sway as one: the sway, then beside what sways (still, so their edges never show; the wrapper's parent must be a positioned box of the scene's size) the vignette and the hangover's grey-violet veil (`.hangover-veil`, a
+  plain overlay that fades out, no filter), and the signature effect's root;
   `TipsyGhost` over a `SceneLayer`: red and cyan copies a scene pixel aside from tipsy on, a drifting double from
   drunk on, from `composeLayers`; nothing under reduced motion), `effects.ts` (signature effects: `EFFECTS` id →
   `{name, ms, line, start(root, reduced)}`, `useSignatureEffect`; `dock-flight` scales the things on the shelves, the
