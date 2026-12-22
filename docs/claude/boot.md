@@ -32,3 +32,8 @@ elements over only when its train is within 2 px (`FOLLOW_PX`) of the screen's; 
 warning in dev).
 15 s at most; nothing visible if it takes under 0.2 s; a reload restores the scroll (`bar.scroll`). `?loader` in dev
 slows it down to be seen. With `LATER` in, `probeLite` measures 2 s of frames to decide lite mode.
+Failed downloads: pictures (and the `preload` chunk) are gone without; anything else that fails before the app is up
+reloads the page once (`bar.retried` in `sessionStorage`), then shows a line with a link to `/cv/` over the screen
+(`giveUp`).
+`main.tsx` wraps `App` in `ErrorBoundary` (`src/ErrorBoundary.tsx`), which shows a link to `/cv/`; `Story` wraps
+`BarPanels` in one that shows nothing, so a broken panel leaves the bar.

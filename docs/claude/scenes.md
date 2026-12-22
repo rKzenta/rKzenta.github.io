@@ -121,7 +121,7 @@ Part of the project notes linked from [`CLAUDE.md`](../../CLAUDE.md).
   bar's hotspots flashing their brackets (there is no show-all-hotspots toggle: removed 2026-12-20). `BarWall`'s children are in reading order
   for the keyboard: `WindowWall` (blinds, jukebox), her, `BackBar` (top shelf, display shelf, bottom shelf, bar tools,
   TV, board), the counter, `MenuBooklet`, `CounterTop`, `CardHolder`; the HUD comes before all of it (`GameFrame`).
-- `SiteSummary` (first in `<main>`, `sr-only`): the page's one `<h1>` (name, handle, role), a sentence on what the bar
+- `SiteSummary` (first in `<main>`, `sr-only`, its links `tabIndex={-1}`: unseen, they would pull the page about on Tab): the page's one `<h1>` (name, handle, role), a sentence on what the bar
   is, the projects (tagline, description, page, repo, `#drink/<slug>`), the skills by category with what their
   strength means, the contacts and "Skip to the bar" (`#inside`), from the data modules; for screen readers and search
   engines, with a link to the quick read (`/cv/`). The street's visible title is a `<p>`; under it a "quick read ▸"

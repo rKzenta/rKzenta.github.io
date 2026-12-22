@@ -153,6 +153,8 @@ touches the kit; remove it once copied. Planned: `PixelWeather` (12).
   `--lids` (phase 15b).
 - `TipsyScene.tsx`: the vignette and the hangover veil are siblings of the swaying box, so they stay still; wrap it in a
   positioned box of the scene's size (phase 15b).
+- `behindModal.ts` (new): `VnDialog.tsx`'s digit keys and `GameFrame.tsx`'s H are off under a modal dialog;
+  `arcade/ArcadeScreen.tsx`: the initials' storage is guarded (review fixes, 2026-12-22).
 
 ## References to look at (Pinterest / games)
 VA-11 Hall-A, Coffee Talk (bar + VN dialog), Necrobarista, Kathy Rain / Gemini Rue / Blackwell (2D point-and-click room changes and hotspot reveal), Thimbleweed Park (verb-free hotspots, edge exits). Pinterest searches: "pixel art bar interior", "pixel art arcade corner", "pixel liquor shelf", "pixel art chalkboard menu", "cyberpunk bar pixel crowd silhouettes", "pixel art snow street night".
