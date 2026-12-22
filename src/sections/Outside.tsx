@@ -81,13 +81,20 @@ export function Outside({ street: renderStreet }: { street: (door: ReactNode) =>
     return () => void (root.style.overflow = before);
   }, [shown]);
 
+  // going back in by keys carries the focus on to the dialog (the street's button goes with the street); after a click
+  // it stays off it, so the arrow keys still turn the camera
+  const byKey = useRef(false);
+  useEffect(() => {
+    if (shown || !byKey.current) return;
+    byKey.current = false;
+    document.querySelector<HTMLElement>('[data-bar-dialog] button[aria-label="Continue"]')?.focus({ preventScroll: true });
+  }, [shown]);
+
   const goIn = () => {
     const done = () => {
       setPhase(null);
       comeBack();
       say(REMARK.backIn);
-      // the street's button goes with the street: hand the keyboard back to the dialog
-      requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-bar-dialog] button")?.focus({ preventScroll: true }));
     };
     if (reduced) return done();
     setPhase("leaving");
@@ -96,7 +103,8 @@ export function Outside({ street: renderStreet }: { street: (door: ReactNode) =>
 
   if (!phase) return null;
   return (
-    <div role="dialog" aria-modal="true" aria-label="Outside the bar" className={`fixed inset-0 z-50 overflow-hidden ${phase === "closing" ? "" : "bg-black"}`}>
+    // `detail` 0 is a click from the keyboard
+    <div role="dialog" aria-modal="true" aria-label="Outside the bar" onClickCapture={(e) => (byKey.current = e.detail === 0)} className={`fixed inset-0 z-50 overflow-hidden ${phase === "closing" ? "" : "bg-black"}`}>
       {(phase === "street" || phase === "leaving") && <Street render={renderStreet} leaving={phase === "leaving"} onIn={goIn} />}
       {phase === "crash" && <RetroCrash onDone={() => setPhase(reduced ? "street" : "dark")} />}
       {phase === "dark" && (

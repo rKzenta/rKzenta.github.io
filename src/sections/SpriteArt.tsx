@@ -38,8 +38,9 @@ export function ArtImg({
   const outlined = useOutlined(lit ? art.src : undefined, LIT);
   const size: CSSProperties = px ? { width: art.w * px, height: art.h * px } : { width: "100%", height: "100%" };
   return (
-    <span data-sink={sink ? "" : undefined} className={`relative block ${className}`} style={{ ...size, ...style }} aria-hidden>
-      <img src={art.src} alt="" draggable={false} className="pixelated block h-full w-full" />
+    <span className={`relative block ${className}`} style={{ ...size, ...style }} aria-hidden>
+      {/* on the picture, not the box: the box may have a hover lift with a transition, which would lag behind the close-up */}
+      <img data-sink={sink ? "" : undefined} src={art.src} alt="" draggable={false} className="pixelated block h-full w-full" />
       {outlined && <img src={outlined} alt="" draggable={false} className={`pixelated absolute inset-0 h-full w-full ${litClassName}`} />}
     </span>
   );

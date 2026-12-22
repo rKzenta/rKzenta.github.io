@@ -133,7 +133,7 @@ export const Rooms = memo(function Rooms({ live, bar }: { live: boolean; bar: Re
   useEffect(() => {
     if (!live) return;
     let hold = 0;
-    let y0: number | null = null;
+    let from: { x: number; y: number } | null = null;
     const away = () => state.current.room !== "bar" || performance.now() < hold;
     const back = () => {
       if (state.current.room === "bar") return;
@@ -152,14 +152,19 @@ export const Rooms = memo(function Rooms({ live, bar }: { live: boolean; bar: Re
       back();
     };
     // a swipe that began in a dialog or a field is theirs
-    const onStart = (e: TouchEvent) => (y0 = e.touches.length === 1 && ours(e.target) ? e.touches[0].clientY : null);
+    const onStart = (e: TouchEvent) => (from = e.touches.length === 1 && ours(e.target) ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null);
     const onMove = (e: TouchEvent) => {
-      if (y0 === null || state.current.panel || !ours(e.target)) return;
-      if (e.touches[0].clientY - y0 > 8 && away()) e.preventDefault();
+      if (!from || state.current.panel || !ours(e.target)) return;
+      if (e.touches[0].clientY - from.y > 8 && away()) e.preventDefault();
     };
     const onEnd = (e: TouchEvent) => {
-      if (y0 !== null && e.changedTouches[0].clientY - y0 > 50 && !state.current.panel) back();
-      y0 = null;
+      const start = from;
+      from = null;
+      if (!start || state.current.panel) return;
+      const dx = e.changedTouches[0].clientX - start.x;
+      const dy = e.changedTouches[0].clientY - start.y;
+      // more down than across, as the sideways swipe is more across than down
+      if (dy > 50 && dy > 1.3 * Math.abs(dx)) back();
     };
     addEventListener("wheel", onWheel, { passive: false });
     addEventListener("keydown", onKey);
