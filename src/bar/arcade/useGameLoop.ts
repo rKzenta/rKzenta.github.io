@@ -65,7 +65,8 @@ export class GameInput {
   }
 }
 
-/** Keyboard on the window while mounted: arrows/WASD, Space/Enter, P. Typing in a field is left alone. */
+/** Keyboard on the window while mounted: arrows/WASD, Space/Enter, P. Typing in a field is left alone, and so are Space
+ * and Enter on a focused button or link: they press it. */
 export function useKeyboard(input: GameInput) {
   useEffect(() => {
     const target = (e: KeyboardEvent) =>
@@ -73,6 +74,7 @@ export function useKeyboard(input: GameInput) {
     const down = (e: KeyboardEvent) => {
       const b = KEYS[e.code];
       if (!b || target(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (b === "a" && e.target instanceof HTMLElement && e.target.closest("button, a")) return;
       e.preventDefault();
       if (!e.repeat) input.press(b);
     };

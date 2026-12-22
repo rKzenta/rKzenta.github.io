@@ -184,7 +184,7 @@ export function ArcadeGame({
     } else if (m.kind === "table") {
       const { y } = panel(ctx, 96, 70);
       center(ctx, "TOP 5", y + 6, "#ff5fb8");
-      const list = loadScores(id);
+      const list = table;
       if (!list.length) centerSmall(ctx, "NO SCORES YET", y + 30, "#5f9c72");
       list.forEach((s, i) => {
         const c = i === m.mark ? "#ff5fb8" : "#9dffb8";
@@ -201,7 +201,14 @@ export function ArcadeGame({
 
   const best = Math.max(score, table[0]?.score ?? 0);
   return (
-    <div className={`flex h-full min-h-0 flex-col gap-3 font-pixel text-text ${className}`} style={{ touchAction: "none" }} {...swipe}>
+    <div
+      // where a dialog's focus lands (`autofocus`, which React won't set itself), so Space and Enter are the game's
+      ref={(el) => el?.setAttribute("autofocus", "")}
+      tabIndex={-1}
+      className={`flex h-full min-h-0 flex-col gap-3 font-pixel text-text outline-none ${className}`}
+      style={{ touchAction: "none" }}
+      {...swipe}
+    >
       {cabinet ? (
         cabinet(<Crt canvasRef={canvas} bezel={false} className="h-full w-full" aria-label={entry ? `${entry.name}, arcade game` : "Arcade game"} role="img" />)
       ) : (
@@ -229,7 +236,7 @@ export function ArcadeGame({
             <li>no high scores yet</li>
           )}
         </ol>
-        {!coarse && <span className="text-dim">arrows/wasd · space · p pause</span>}
+        {!coarse && <span className="text-dim">arrows/wasd · space · p pause · esc leave</span>}
       </div>
       {failed && <p className="text-center text-xs text-pink">the cabinet won't boot (couldn't load the game)</p>}
       {coarse && <DPad input={input} className="mx-auto w-full max-w-xs" />}
