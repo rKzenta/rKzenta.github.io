@@ -9,6 +9,8 @@ second bartender gets a name and voice in the same way, and the notice board spe
 cover another full room for now. Phase 10 no longer waits for it; the right room's crowd and its louder murmur come
 with this phase.
 
+[Phase 26](26-outside-place.md), a new place outside, follows this one (user decision, 2026-12-22).
+
 **Right room (rest of the bar):** a second bartender (a non-alcoholic bar: water/coffee = sobering), tables with faceless NPC silhouettes (phase 10), interactive ideas: a **notice board** (contacts, CV, "now open to..." — the employer path), a phone booth (call → mailto/Telegram), a dartboard minigame, overheard chatter when you click a table (clearly fictional dev banter, never fake testimonials).
 
 **Waiting here from phase 10:** Okke, a regular leaning on a wall with a beer (`crowd.json` `lean`,

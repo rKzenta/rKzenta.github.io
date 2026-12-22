@@ -44,18 +44,22 @@ The site is a scroll story: street → door → bar hub → zoom onto the displa
 | 11c | [11c-quick-read.md](11c-quick-read.md) | a static quick-read page for recruiters (`/cv/`), from the bar's data | 11b | done |
 | 16 | [16-train.md](16-train.md) | a train on the viaduct, in the street and the bar window, with sound; the loading screen is the train | 10 | done |
 | 17 | [17-arcade-review.md](17-arcade-review.md) | why the arcade feels wrong next to the bar (discuss first) | 10 | done |
+| 15 | [15-drinking-v3.md](15-drinking-v3.md) | consequences of drinking: sleep it off, the bar clock, warnings, hangover, skill check, morning | 08, 14 | in progress (15a done; 15b, 15c left) |
 | 18 | [18-framed-screen.md](18-framed-screen.md) | idea: the scene in a framed window with panels around it (discuss first) | 11 | todo |
 | 09c | [09c-back-room.md](09c-back-room.md) | #10 right room (rest of the bar) | 09b | deferred |
+| 26 | [26-outside-place.md](26-outside-place.md) | a place outside: going out for air, waking up there (discuss first) | 09c, 15 | todo |
 | 12 | [12-weather-snow.md](12-weather-snow.md) | #12 snow (low priority) | — | todo |
-| 15 | [15-drinking-v3.md](15-drinking-v3.md) | consequences of drinking: morning, warnings, outside, mini-games (discuss first) | 08 (idea 4 after 14) | todo |
 
-The rows are in the order of work, not by number (user decision, 2026-12-15): after 11 come 13, 14, 11b, 16, 17, 18,
-09c, 12; 15 was not placed yet and stands last until the user decides. Phases 19-23 were added before 14 (user
+The rows are in the order of work, not by number (user decision, 2026-12-15): after 11 come 13, 14, 11b, 16, 17, 15,
+18, 09c, 26, 12. Phases 19-23 were added before 14 (user
 decision, 2026-12-17). 11c follows 11b (user decision, 2026-12-20). Phases 24 and 25 (loading fixes) follow 23 (user, 2026-12-20).
 
 Phases 06 and 07 can run in parallel with 04/05 (different files). Phase 09c (the right room) is deferred until after 18
-(user decision, 2026-12-14): a whole new room costs more image API calls than the budget allows for now. Phase 15 starts with a discussion that compares
-variants for each idea before anything is built.
+(user decision, 2026-12-14): a whole new room costs more image API calls than the budget allows for now.
+
+Phase 15 was discussed and split into three sessions, 15a-15c (user decision, 2026-12-22; an exception to one phase per
+session): a blackout is slept off, the bar keeps its own clock, she pours short instead of cutting you off, the spiked
+shot gets a skill check and only a late blackout brings the morning. The new place outside became phase 26, after 09c.
 
 ## How to start a session
 "Read `docs/roadmap/README.md` and `docs/roadmap/NN-*.md`, then the repo's `CLAUDE.md`, and implement phase NN." Each session ends with: `npm run build`, a check in the browser (desktop + phone width + reduced motion), an updated `CLAUDE.md` or `docs/claude/` note (layout/conventions it changed), a ticked checklist in the phase file and its Status above (`todo` → `in progress` → `done`). Shared kit rule: `src/bar/` is the source of truth that `NeoDock/site/src/bar/` copies; note kit changes for syncing in the log below.
@@ -139,6 +143,12 @@ touches the kit; remove it once copied. Planned: `PixelWeather` (12).
 - `arcade/useGameLoop.ts`: `swipeHandlers(input, tapOn?)` with pointer capture, a shorter threshold, an axis lock and
   controls left alone; `arcade/ArcadeScreen.tsx`: the swipes on `ArcadeGame`'s whole box, a tap is A only on the
   canvas (phase 23).
+- `tipsy.tsx`: the bar clock (`clock()`, `useBarClock`), `wake()` and `WAKE_BAC`, the hangover (`data-hangover`),
+  `CUTOFF_TIER` is now `WARN_TIER` (tier 4 "hammered"), `DOOR_BAC` gone, new `TIPSY_LINES` (phase 15a).
+- `TipsyScene.tsx`, `bar.css`: the hangover veil; `Tv.tsx`: `clock` (phase 15a).
+- `audio/engine.ts`, `audio/useMixer.ts`: the music's `daze` lowpass and `setDaze`; `audio/room.ts`,
+  `audio/useMixer.ts`: `ring(seconds, vel)` (phase 15a).
+- `VnDialog.tsx`: `onLine`, called as each line comes up (phase 15a).
 
 ## References to look at (Pinterest / games)
 VA-11 Hall-A, Coffee Talk (bar + VN dialog), Necrobarista, Kathy Rain / Gemini Rue / Blackwell (2D point-and-click room changes and hotspot reveal), Thimbleweed Park (verb-free hotspots, edge exits). Pinterest searches: "pixel art bar interior", "pixel art arcade corner", "pixel liquor shelf", "pixel art chalkboard menu", "cyberpunk bar pixel crowd silhouettes", "pixel art snow street night".
