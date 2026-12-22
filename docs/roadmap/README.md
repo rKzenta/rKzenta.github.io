@@ -156,7 +156,7 @@ touches the kit; remove it once copied. Planned: `PixelWeather` (12).
 - `behindModal.ts` (new): `VnDialog.tsx`'s digit keys and `GameFrame.tsx`'s H are off under a modal dialog;
   `arcade/ArcadeScreen.tsx`: the initials' storage is guarded (review fixes, 2026-12-22).
 - `loadImage.ts` (new), used by `SceneLayer.tsx`, `tint.ts`, `outline.ts`, `TipsyScene.tsx`; `audio/useMixer.ts`:
-  `useVolumes` apart from the mixer (`Jukebox.tsx`), a remembered "on" resumes on a key too; `arcade/useGameLoop.ts`:
+  `useVolumes` apart from the mixer (`Jukebox.tsx`), a remembered "on" resumes on a key too (one the browser takes for a gesture); `arcade/useGameLoop.ts`:
   Space and Enter are left to a focused button; `arcade/ArcadeScreen.tsx`: takes the dialog's focus; `lite.ts`: a
   "slow" is measured again after a week; `pixelFont.ts`: `/`; `bar.css`: lighter `--color-dim`; `PoseSprite.tsx`:
   `name` (review fixes, 2026-12-22).

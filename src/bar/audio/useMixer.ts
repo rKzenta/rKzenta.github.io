@@ -277,8 +277,8 @@ export function MixerProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("keydown", first);
     };
     const first = (e: Event) => {
-      // Tab and Esc don't count as a gesture the browser lets sound start on
-      if (e instanceof KeyboardEvent && (e.key === "Tab" || e.key === "Escape")) return;
+      // not every key is a gesture the browser lets sound start on (Esc, Shift, Ctrl are not): wait for one that is
+      if (e instanceof KeyboardEvent && (e.key === "Tab" || e.key === "Escape" || navigator.userActivation?.isActive === false)) return;
       if ((e.target as Element | null)?.closest?.("[data-sound-toggle]")) return;
       stop();
       if (wantOn.current && !onRef.current) turn(true);
